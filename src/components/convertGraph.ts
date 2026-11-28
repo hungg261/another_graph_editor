@@ -34,7 +34,28 @@ function snapshot(g: Graph): { nodes: string[]; edges: Edge[] } {
   };
 }
 
-export function convertGraph(g: Graph, to: View, directed: boolean): Converted {
+/* NOTE: the matrix can name its nodes 0..n-1 or 1..n. Returns the base the
+ * graph already fits (no renumbering needed), `current` when there are no
+ * nodes, or undefined when the nodes fit neither.
+ */
+export function matrixBaseFor(g: Graph, current: 0 | 1): 0 | 1 | undefined {
+  const names = new Set(g.nodes.map(stripNode));
+  const n = names.size;
+  if (n === 0) return current;
+  for (const base of [current, current === 0 ? 1 : 0] as (0 | 1)[]) {
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) ok = names.has(String(i + base));
+    if (ok) return base;
+  }
+  return undefined;
+}
+
+export function convertGraph(
+  g: Graph,
+  to: View,
+  directed: boolean,
+  base: 0 | 1 = 0,
+): Converted {
   const { nodes, edges } = snapshot(g);
   const rename = new Map<string, string>();
   const warnings: ConvertWarning[] = [];
@@ -83,12 +104,12 @@ export function convertGraph(g: Graph, to: View, directed: boolean): Converted {
     };
   }
 
-  // ---- matrix: nodes must be 0..n-1
+  // ---- matrix: nodes must be base..base+n-1
   const sorted = sortNodes(nodes);
   const index = new Map<string, number>();
   sorted.forEach((u, i) => {
     index.set(u, i);
-    if (u !== String(i)) rename.set(u, String(i));
+    if (u !== String(i + base)) rename.set(u, String(i + base));
   });
   if (rename.size > 0) warnings.push("renumbered");
 
@@ -122,7 +143,9 @@ export function convertGraph(g: Graph, to: View, directed: boolean): Converted {
 export function warningText(w: ConvertWarning, en: boolean): string {
   switch (w) {
     case "renumbered":
-      return en ? "Nodes renumbered 0…n-1 for the matrix" : "节点已重新编号为 0…n-1";
+      return en
+        ? "Nodes were renumbered for the matrix"
+        : "节点已为矩阵重新编号";
     case "merged":
       return en ? "Parallel edges merged into one entry" : "重边已合并为一项";
     case "weights":

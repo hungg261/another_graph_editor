@@ -322,7 +322,8 @@ export function parseGraphInputEdges(
 
 /* NOTE: <<- Summary ->>
  * Adjacency matrix: n rows of n integers, optionally preceded by a line
- * holding just n. Nodes are 0..n-1 and a[i][j] != 0 is an edge. If any entry
+ * holding just n. Nodes are 0..n-1 (or 1..n when `base` is 1) and a[i][j] != 0
+ * is an edge. If any entry
  * is not 0/1 it becomes the edge label (weight). Undirected graphs take the
  * pair i <= j when a[i][j] or a[j][i] is non-zero.
  *
@@ -335,6 +336,7 @@ export function parseGraphInputMatrix(
   nodeLabels: string,
   testCaseNumber: number,
   directed: boolean,
+  base: 0 | 1 = 0, // NOTE: name of the first node (row 1 is node `base`)
 ): ParsedGraph {
   const lineOf: number[] = [];
   let rows = input
@@ -371,13 +373,15 @@ export function parseGraphInputMatrix(
   const weighted = a.some((r) => r.some((x) => x !== 0 && x !== 1));
 
   const lines: string[] = [];
-  for (let i = 0; i < n; i++) lines.push(i.toString());
+  for (let i = 0; i < n; i++) lines.push((i + base).toString());
 
   for (let i = 0; i < n; i++) {
     for (let j = directed ? 0 : i; j < n; j++) {
       const w = directed ? a[i][j] : a[i][j] !== 0 ? a[i][j] : a[j][i];
       if (w === 0) continue;
-      lines.push(weighted ? `${i} ${j} ${w}` : `${i} ${j}`);
+      const u = i + base;
+      const v = j + base;
+      lines.push(weighted ? `${u} ${v} ${w}` : `${u} ${v}`);
     }
   }
 
