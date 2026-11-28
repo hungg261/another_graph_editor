@@ -25,6 +25,7 @@ interface Props {
 interface NodeInputProps {
   label: string;
   field: NodeField;
+  list?: boolean;
   graphInfo: GraphInfo | undefined;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
@@ -34,15 +35,20 @@ interface NodeInputProps {
 function NodeInput({
   label,
   field,
+  list = false,
   graphInfo,
   settings,
   setSettings,
 }: NodeInputProps) {
   const value = settings[field];
+  const tokens = list
+    ? value.trim().split(/\s+/).filter((t) => t.length)
+    : value.trim() === ""
+      ? []
+      : [value.trim()];
   const valid =
-    value.trim() === "" ||
     graphInfo === undefined ||
-    graphInfo.names.includes(value.trim());
+    tokens.every((t) => graphInfo.names.includes(t));
 
   return (
     <label className="flex items-center justify-between text-sm font-light">
@@ -50,9 +56,9 @@ function NodeInput({
       <input
         type="text"
         value={value}
-        placeholder="auto"
+        placeholder={list ? "marked" : "auto"}
         spellCheck={false}
-        className={`w-20 bg-ovr border-2 rounded-md px-1 text-center
+        className={`${list ? "w-28" : "w-20"} bg-ovr border-2 rounded-md px-1 text-center
           outline-none ${
           valid
               ? "border-border focus:border-border-hover"
@@ -151,6 +157,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
           toggleId={a.toggleId}
           directed={directed}
           gap="space-y-1"
+          reason={a.dimmedReason?.[lang]}
           settingsName={a.settingsName}
           settings={settings}
           setSettings={setSettings}
@@ -162,10 +169,33 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
                 key={inp.field}
                 label={inp.label[lang]}
                 field={inp.field}
+                list={inp.list}
                 graphInfo={graphInfo}
                 settings={settings}
                 setSettings={setSettings}
               />
+            ))}
+          </div>
+        ) : (
+          <></>
+        )}
+        {a.choice !== undefined && settings[a.settingsName] ? (
+          <div className="flex flex-wrap gap-1 text-sm">
+            {a.choice.options.map((o) => (
+              <button
+                key={o.value}
+                className={`px-2 rounded-md ${
+                  settings[a.choice!.field] === o.value
+                    ? "bg-clear-hover"
+                    : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+                      hover:bg-opacity-50`
+                }`}
+                onClick={() =>
+                  setSettings((s) => ({ ...s, [a.choice!.field]: o.value }))
+                }
+              >
+                {o.label[lang]}
+              </button>
             ))}
           </div>
         ) : (

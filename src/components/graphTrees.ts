@@ -123,9 +123,12 @@ export function buildTreeInfo(
   root: string | undefined,
   lca: [string, string] | undefined,
   ov: AlgoOverlay,
+  nodeWeights: Map<string, number> = new Map(),
 ): void {
   for (const comp of treeComponents(g)) {
     const inComp = new Set(comp);
+    // NOTE: integer node labels act as weights when every node has one
+    const weighted = comp.every((u) => nodeWeights.has(u));
 
     const r = root !== undefined && inComp.has(root) ? root : comp[0];
     const walk = walkTree(g, r, false);
@@ -138,21 +141,38 @@ export function buildTreeInfo(
       size.set(p, size.get(p)! + size.get(u)!);
     }
 
+    const subW = new Map<string, number>();
+    if (weighted) {
+      for (const u of comp) subW.set(u, nodeWeights.get(u)!);
+      for (let i = walk.order.length - 1; i > 0; i--) {
+        const u = walk.order[i];
+        const p = walk.parArc.get(u)!.from;
+        subW.set(p, subW.get(p)! + subW.get(u)!);
+      }
+    }
+
     addBadge(ov, r, "root");
     for (const u of comp) {
       addBadge(ov, u, "dep=" + walk.depth.get(u)!);
       addBadge(ov, u, "sz=" + size.get(u)!);
+      if (weighted) addBadge(ov, u, "sw=" + subW.get(u)!);
     }
 
     if (lca !== undefined && inComp.has(lca[0]) && inComp.has(lca[1])) {
       let [u, v] = lca;
+      let dist = 0;
+      let pathW = 0;
       while (u !== v) {
         if (walk.depth.get(u)! < walk.depth.get(v)!) [u, v] = [v, u];
         const p = walk.parArc.get(u)!;
         highlightEdge(ov, p.edge, "accent");
+        if (weighted) pathW += nodeWeights.get(u)!;
+        dist++;
         u = p.from;
       }
       addBadge(ov, u, "LCA");
+      addBadge(ov, u, "dist=" + dist);
+      if (weighted) addBadge(ov, u, "Σw=" + (pathW + nodeWeights.get(u)!));
     }
   }
 }

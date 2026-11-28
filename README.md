@@ -32,7 +32,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
-| **Algorithms** | 16 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share links, random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download, English / 简体中文 |
 
@@ -172,8 +172,17 @@ explaining the output.
 | | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
 | Trees | Minimum spanning tree(s) | undirected | MST edges bold; needs an integer weight on every edge | |
 | | Tree diameter | undirected | Diameter endpoints and centre | |
-| | Rooted tree | undirected | `dep`, `sz` per node and an LCA query | root, u, v |
+| | Rooted tree | undirected | `dep`, `sz` (and `sw` = subtree weight) per node; LCA query with `dist=` and `Σw=` | root, u, v |
 | | Tree centroid | undirected | Centroid(s) with `max=` | |
+| | Heavy-light decomposition | undirected | Heavy edges bold, light dashed, `pos=` in HLD order, chain `head`s; number of chains a u–v path crosses | root, u, v |
+| | Sack (DSU on tree) | undirected | Heavy child edges bold, `moves=` = light edges above a node (≤ log₂ n), total vs. n·log₂ n | root |
+| | Centroid decomposition | undirected | `lvl=` in the centroid tree, first centroid `C` and its cut edges | |
+| | Virtual tree | undirected | Key nodes plus the LCAs they need (`key` / `lca+`), compressed paths highlighted | root, keys (or marked nodes) |
+| | Tree DP | undirected | Max independent set / min vertex cover (✓ nodes) or max matching (edges), weighted when labels / weights are integers | MIS · cover · matching |
+
+Integer **node labels** double as node weights: Rooted Tree adds `sw=` and
+`Σw=`, Tree DP maximises / minimises the total weight. Matching in Tree DP
+uses edge weights when every edge has a non-negative integer one.
 
 Algorithms that take nodes read them from the small text boxes under the
 toggle (leave empty for the default) or from nodes you **marked** on the

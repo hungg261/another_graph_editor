@@ -19,7 +19,12 @@ export type InfoKey =
   | "dfsOrder"
   | "girth"
   | "condensation"
-  | "centroid";
+  | "centroid"
+  | "hld"
+  | "sack"
+  | "centroidDecomp"
+  | "virtualTree"
+  | "treeDp";
 
 // NOTE: tooltip texts shown by the (i) icon next to each algorithm
 const INFO: Record<InfoKey, Record<Lang, string>> = {
@@ -115,13 +120,18 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
     en:
       "dep: number of edges from the root.\n" +
       "sz: number of nodes in the subtree.\n" +
+      "sw: sum of the node labels in the subtree (when every label is an " +
+      "integer).\n" +
       "LCA(u, v): the deepest node that is an ancestor of both u and v; " +
-      "the u–v path is highlighted.\n" +
+      "the u–v path is highlighted, with dist= (edges) and Σw= (sum of node " +
+      "labels on the path).\n" +
       "Root defaults to the smallest node of each tree. Type nodes below, or " +
       "mark 1 node (root) / 2 nodes (LCA query) on click.",
     cn:
       "dep：到根的边数。\nsz：子树中的节点数。\n" +
-      "LCA(u, v)：u 和 v 最深的公共祖先，并高亮 u–v 路径。\n" +
+      "sw：子树中节点标签之和（所有标签都是整数时）。\n" +
+      "LCA(u, v)：u 和 v 最深的公共祖先，并高亮 u–v 路径，" +
+      "显示 dist=（边数）和 Σw=（路径上节点标签之和）。\n" +
       "默认以每棵树中编号最小的节点为根。可在下方输入节点，" +
       "或点击标记 1 个节点（根）/ 2 个节点（LCA 查询）。",
   },
@@ -199,6 +209,63 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
     cn:
       "重心：删除后剩余各部分大小都不超过 n/2 的节点（树有 1 或 2 个）。" +
       "max= 为最大剩余部分的大小。\n只处理是树的连通分量。",
+  },
+  hld: {
+    en:
+      "Heavy-light decomposition: each node's heavy child is the one with " +
+      "the largest subtree; heavy edges are bold, light edges dashed.\n" +
+      "pos= is the index in the HLD order (heavy child first), so every chain " +
+      "is a contiguous range; 'head' marks the top of a chain.\n" +
+      "Give u and v (or mark 2 nodes) to see how many chains their path " +
+      "crosses — always O(log n).",
+    cn:
+      "树链剖分：子树最大的孩子为重儿子，重边加粗、轻边为虚线。\n" +
+      "pos= 为重链优先 DFS 序中的位置，每条重链对应一段连续区间；head 标记链顶。\n" +
+      "输入 u、v（或标记 2 个点）可查看路径经过的链数，总是 O(log n)。",
+  },
+  sack: {
+    en:
+      "DSU on tree (small-to-large): keep the heavy child's data and re-add " +
+      "the light subtrees. moves= is the number of light edges above a node, " +
+      "i.e. how often its data is added again — at most log₂ n, so the total " +
+      "work is O(n log n).",
+    cn:
+      "树上启发式合并：保留重儿子的数据，重新加入轻子树。moves= 为该点到根路径上的" +
+      "轻边数，即它被重新加入的次数，至多 log₂ n，所以总复杂度为 O(n log n)。",
+  },
+  centroidDecomp: {
+    en:
+      "Centroid decomposition: remove the centroid (C, lvl=0), then recurse " +
+      "into each remaining part. lvl= is the depth in the centroid tree, " +
+      "which is at most log₂ n + 1. Edges cut by the first centroid are " +
+      "highlighted.",
+    cn:
+      "点分治：删去重心（C，lvl=0），再对剩下的每一部分递归。lvl= 为点分树中的深度，" +
+      "至多 log₂ n + 1。高亮第一个重心切断的边。",
+  },
+  virtualTree: {
+    en:
+      "Virtual (auxiliary) tree of the key nodes: sort them by DFS order and " +
+      "add the LCA of every adjacent pair. key = given node, lca+ = added " +
+      "node; the paths it compresses are highlighted. It has at most 2k − 1 " +
+      "nodes.\nKeys: type them below, or mark nodes on click.",
+    cn:
+      "关键点的虚树：按 DFS 序排序，加入相邻两点的 LCA。key 为关键点，lca+ 为新加入的点；" +
+      "高亮被压缩的路径。至多 2k − 1 个点。\n关键点：在下方输入，或点击标记。",
+  },
+  treeDp: {
+    en:
+      "Classic DP on trees:\n" +
+      "• MIS: maximum independent set (✓ nodes)\n" +
+      "• Vertex cover: minimum vertex cover (✓ nodes)\n" +
+      "• Matching: maximum matching (highlighted edges)\n" +
+      "Integer node labels are used as node weights, edge weights for matching.",
+    cn:
+      "经典树形 DP：\n" +
+      "• 独立集：最大独立集（✓ 标记的点）\n" +
+      "• 点覆盖：最小点覆盖（✓ 标记的点）\n" +
+      "• 匹配：最大匹配（高亮的边）\n" +
+      "整数节点标签作为点权，匹配使用边权。",
   },
 };
 

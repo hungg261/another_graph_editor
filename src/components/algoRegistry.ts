@@ -1,4 +1,4 @@
-import { GraphInfo, Settings } from "../types";
+import { GraphInfo, Settings, TreeDpKind } from "../types";
 import {
   InfoKey,
   Lang,
@@ -20,7 +20,8 @@ export type NodeField =
   | "lcaV"
   | "flowSource"
   | "flowSink"
-  | "dfsRoot";
+  | "dfsRoot"
+  | "vtNodes";
 
 export type GroupId = "connectivity" | "paths" | "flow" | "trees";
 
@@ -42,7 +43,17 @@ export interface AlgoEntry {
   info: (directed: boolean) => InfoKey;
   keywords: string[];
   dimmed?: () => boolean;
-  inputs?: { field: NodeField; label: Record<Lang, string> }[];
+  dimmedReason?: Record<Lang, string>;
+  inputs?: {
+    field: NodeField;
+    label: Record<Lang, string>;
+    list?: boolean; // several node names, space separated
+  }[];
+  // NOTE: a row of chips that sets a settings field
+  choice?: {
+    field: "treeDpKind";
+    options: { value: TreeDpKind; label: Record<Lang, string> }[];
+  };
 }
 
 const tr = (en: string, cn: string) => (_: boolean, lang: Lang) =>
@@ -50,6 +61,11 @@ const tr = (en: string, cn: string) => (_: boolean, lang: Lang) =>
 
 const suffix = (base: string, extra: string | undefined) =>
   extra === undefined ? base : `${base} · ${extra}`;
+
+const ROOT_INPUT: { field: NodeField; label: Record<Lang, string> } = {
+  field: "treeRoot",
+  label: { en: "Root", cn: "根" },
+};
 
 export const ALGOS: AlgoEntry[] = [
   // --- connectivity ---
@@ -254,6 +270,10 @@ export const ALGOS: AlgoEntry[] = [
     info: () => "mst",
     keywords: ["mst", "spanning", "kruskal", "prim", "最小生成树"],
     dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
+    dimmedReason: {
+      en: "Needs an integer weight on every edge",
+      cn: "需要每条边都有整数边权",
+    },
   },
   {
     group: "trees",
@@ -285,7 +305,110 @@ export const ALGOS: AlgoEntry[] = [
     applies: "undirected",
     name: tr("Tree Centroid", "树的重心"),
     info: () => "centroid",
-    keywords: ["centroid", "decomposition", "重心"],
+    keywords: ["centroid", "重心"],
+  },
+  {
+    group: "trees",
+    settingsName: "showHLD",
+    toggleId: "settingsShowHLD",
+    applies: "undirected",
+    name: tr("Heavy-Light Decomposition", "树链剖分"),
+    title: (info, lang) =>
+      info?.hldChains === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Heavy-Light Decomposition" : "树链剖分",
+            lang === "en" ? `${info.hldChains} chains` : `${info.hldChains} 条链`,
+          ),
+    info: () => "hld",
+    keywords: ["hld", "heavy light", "heavy-light", "chain", "pos", "树链剖分", "重链", "轻重链"],
+    inputs: [
+      ROOT_INPUT,
+      { field: "lcaU", label: { en: "Path: u", cn: "路径: u" } },
+      { field: "lcaV", label: { en: "Path: v", cn: "路径: v" } },
+    ],
+  },
+  {
+    group: "trees",
+    settingsName: "showSack",
+    toggleId: "settingsShowSack",
+    applies: "undirected",
+    name: tr("Sack (DSU on Tree)", "树上启发式合并"),
+    title: (info, lang) =>
+      info?.sackMoves === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Sack (DSU on Tree)" : "树上启发式合并",
+            `Σmoves=${info.sackMoves[0]} (n·log₂n≈${info.sackMoves[1]})`,
+          ),
+    info: () => "sack",
+    keywords: ["sack", "dsu on tree", "small to large", "small-to-large", "heavy child", "启发式合并", "dsu"],
+    inputs: [ROOT_INPUT],
+  },
+  {
+    group: "trees",
+    settingsName: "showCentroidDecomp",
+    toggleId: "settingsShowCentroidDecomp",
+    applies: "undirected",
+    name: tr("Centroid Decomposition", "点分治"),
+    title: (info, lang) =>
+      info?.cdDepth === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Centroid Decomposition" : "点分治",
+            `depth=${info.cdDepth}`,
+          ),
+    info: () => "centroidDecomp",
+    keywords: ["centroid decomposition", "centroid tree", "divide and conquer", "点分治", "点分树"],
+  },
+  {
+    group: "trees",
+    settingsName: "showVirtualTree",
+    toggleId: "settingsShowVirtualTree",
+    applies: "undirected",
+    name: tr("Virtual Tree", "虚树"),
+    title: (info, lang) =>
+      info?.vtSize === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Virtual Tree" : "虚树",
+            lang === "en" ? `${info.vtSize} nodes` : `${info.vtSize} 个点`,
+          ),
+    info: () => "virtualTree",
+    keywords: ["virtual tree", "auxiliary tree", "compressed tree", "虚树"],
+    inputs: [
+      ROOT_INPUT,
+      { field: "vtNodes", label: { en: "Keys", cn: "关键点" }, list: true },
+    ],
+  },
+  {
+    group: "trees",
+    settingsName: "showTreeDp",
+    toggleId: "settingsShowTreeDp",
+    applies: "undirected",
+    name: tr("Tree DP", "树形 DP"),
+    title: (info, lang) => {
+      if (info?.treeDp === undefined) return undefined;
+      const words = {
+        mis: { en: "MIS", cn: "最大独立集" },
+        cover: { en: "cover", cn: "最小点覆盖" },
+        matching: { en: "matching", cn: "最大匹配" },
+      };
+      return suffix(
+        lang === "en" ? "Tree DP" : "树形 DP",
+        `${words[info.treeDp.kind][lang]}=${info.treeDp.value}`,
+      );
+    },
+    info: () => "treeDp",
+    keywords: ["tree dp", "independent set", "vertex cover", "matching", "mis", "树形dp", "独立集", "点覆盖", "匹配"],
+    choice: {
+      field: "treeDpKind",
+      options: [
+        { value: "mis", label: { en: "MIS", cn: "独立集" } },
+        { value: "cover", label: { en: "Vertex cover", cn: "点覆盖" } },
+        { value: "matching", label: { en: "Matching", cn: "匹配" } },
+      ],
+    },
   },
 ];
 
