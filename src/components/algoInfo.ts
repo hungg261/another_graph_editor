@@ -120,18 +120,17 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
     en:
       "dep: number of edges from the root.\n" +
       "sz: number of nodes in the subtree.\n" +
-      "sw: sum of the node labels in the subtree (when every label is an " +
-      "integer).\n" +
+      "sw: sum of the node weights in the subtree (when every node has one).\n" +
       "LCA(u, v): the deepest node that is an ancestor of both u and v; " +
       "the u–v path is highlighted, with dist= (edges) and Σw= (sum of node " +
-      "labels on the path).\n" +
+      "weights on the path).\n" +
       "Root defaults to the smallest node of each tree. Type nodes below, or " +
       "mark 1 node (root) / 2 nodes (LCA query) on click.",
     cn:
       "dep：到根的边数。\nsz：子树中的节点数。\n" +
-      "sw：子树中节点标签之和（所有标签都是整数时）。\n" +
+      "sw：子树中点权之和（所有点都有点权时）。\n" +
       "LCA(u, v)：u 和 v 最深的公共祖先，并高亮 u–v 路径，" +
-      "显示 dist=（边数）和 Σw=（路径上节点标签之和）。\n" +
+      "显示 dist=（边数）和 Σw=（路径上点权之和）。\n" +
       "默认以每棵树中编号最小的节点为根。可在下方输入节点，" +
       "或点击标记 1 个节点（根）/ 2 个节点（LCA 查询）。",
   },
@@ -259,13 +258,14 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
       "• MIS: maximum independent set (✓ nodes)\n" +
       "• Vertex cover: minimum vertex cover (✓ nodes)\n" +
       "• Matching: maximum matching (highlighted edges)\n" +
-      "Integer node labels are used as node weights, edge weights for matching.",
+      "Node weights (the Node weights box) are used for MIS / cover, edge " +
+      "weights for matching.",
     cn:
       "经典树形 DP：\n" +
       "• 独立集：最大独立集（✓ 标记的点）\n" +
       "• 点覆盖：最小点覆盖（✓ 标记的点）\n" +
       "• 匹配：最大匹配（高亮的边）\n" +
-      "整数节点标签作为点权，匹配使用边权。",
+      "独立集 / 点覆盖使用点权（点权输入框），匹配使用边权。",
   },
 };
 

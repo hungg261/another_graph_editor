@@ -166,7 +166,8 @@ export type RandErr =
   | { code: "minNodes"; min: number }
   | { code: "tooLarge" }
   | { code: "labelRange" }
-  | { code: "weightRange" };
+  | { code: "weightRange" }
+  | { code: "nodeWeightRange" };
 
 export function randErrText(err: RandErr, lang: Lang): string {
   const en = lang === "en";
@@ -205,6 +206,8 @@ export function randErrText(err: RandErr, lang: Lang): string {
       return en ? "invalid node label range" : "节点标签的范围不合法";
     case "weightRange":
       return en ? "invalid edge weight range" : "边权的范围不合法";
+    case "nodeWeightRange":
+      return en ? "invalid node weight range" : "点权的范围不合法";
   }
 }
 
@@ -338,6 +341,9 @@ export function validateRandomizer(cfg: Randomizer): RandErr | undefined {
   }
   if (cfg.hasEdgeLabel && !intRangeOk(cfg.edgeLabelMin, cfg.edgeLabelMax)) {
     return { code: "weightRange" };
+  }
+  if (cfg.hasNodeWeight && !intRangeOk(cfg.nodeWeightMin, cfg.nodeWeightMax)) {
+    return { code: "nodeWeightRange" };
   }
   return undefined;
 }
@@ -596,6 +602,7 @@ export interface RandomResult {
   edges: Edge[]; // node ids already include `indexing`
   weights?: number[]; // one per edge
   nodeLabels?: string; // one per node, space separated
+  nodeWeights?: string; // one per node, space separated
 }
 
 export function generateRandom(cfg: Randomizer): RandomResult {
@@ -653,6 +660,13 @@ export function generateRandom(cfg: Randomizer): RandomResult {
       " ",
     );
   }
+  if (cfg.hasNodeWeight) {
+    const lo = parseInt(cfg.nodeWeightMin);
+    const hi = parseInt(cfg.nodeWeightMax);
+    result.nodeWeights = Array.from({ length: n }, () => randInt(lo, hi)).join(
+      " ",
+    );
+  }
   return result;
 }
 
@@ -689,6 +703,9 @@ export function summarizeRandomizer(cfg: Randomizer, lang: Lang): string {
   if (cfg.hasEdgeLabel) {
     parts.push(`w ${cfg.edgeLabelMin.trim()}..${cfg.edgeLabelMax.trim()}`);
   }
-  if (cfg.hasNodeLabel) parts.push(en ? "labels" : "点权");
+  if (cfg.hasNodeWeight) {
+    parts.push(`nw ${cfg.nodeWeightMin.trim()}..${cfg.nodeWeightMax.trim()}`);
+  }
+  if (cfg.hasNodeLabel) parts.push(en ? "labels" : "标签");
   return parts.join(" · ");
 }

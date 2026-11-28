@@ -14,6 +14,7 @@ interface SharedTab {
   roots: string;
   edges: string;
   nodeLabels: string;
+  nodeWeights: string;
   parent: string;
   child: string;
   edgeLabels: string;
@@ -86,6 +87,7 @@ const FIELDS: [keyof SharedTab, string[]][] = [
   ["parent", ["graphInputParent"]],
   ["child", ["graphInputChild"]],
   ["edgeLabels", ["graphInputEdgeLabels"]],
+  ["nodeWeights", ["graphInputNodeWeights"]],
 ];
 
 // NOTE: id of the textarea holding `field` for a tab of this format

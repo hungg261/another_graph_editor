@@ -18,11 +18,13 @@ export interface ExportOptions {
   indexing: ExportIndexing;
   weights: boolean;
   multiTest: boolean; // prepend t and print every testcase
+  nodeWeights?: boolean; // add a line of node weights after the header
 }
 
 interface Simple {
   names: string[]; // printed name of node i
   edges: [number, number, string | undefined][];
+  weights: (number | undefined)[]; // node weight of node i
 }
 
 function simplify(g: Graph, indexing: ExportIndexing): Simple {
@@ -39,7 +41,9 @@ function simplify(g: Graph, indexing: ExportIndexing): Simple {
     return [idx.get(u)!, idx.get(v)!, g.edgeLabels.get(e)];
   });
 
-  return { names, edges };
+  const weights = nodes.map((u) => g.nodeWeights?.get(u));
+
+  return { names, edges, weights };
 }
 
 function exportOne(
@@ -48,13 +52,20 @@ function exportOne(
   opt: ExportOptions,
 ): string | { error: string } {
   const n = s.names.length;
+  const lines: string[] = [];
+  const hasWeights =
+    opt.nodeWeights !== false && s.weights.some((w) => w !== undefined);
+  // NOTE: CP inputs usually give node values right after the header
+  const weightLine = () => {
+    if (hasWeights) lines.push(s.weights.map((w) => w ?? 0).join(" "));
+  };
   const w = (label: string | undefined) =>
     opt.weights && label !== undefined ? " " + label : "";
-  const lines: string[] = [];
 
   switch (opt.format) {
     case "edges": {
       lines.push(`${n} ${s.edges.length}`);
+      weightLine();
       for (const [u, v, l] of s.edges) {
         lines.push(`${s.names[u]} ${s.names[v]}${w(l)}`);
       }
@@ -69,6 +80,7 @@ function exportOne(
         }
       }
       lines.push(`${n}`);
+      weightLine();
       for (const list of adj) lines.push([list.length, ...list].join(" "));
       break;
     }
@@ -83,6 +95,7 @@ function exportOne(
         if (!directed && u !== v) add(v, u, l);
       }
       lines.push(`${n}`);
+      weightLine();
       for (const r of a) lines.push(r.join(" "));
       break;
     }
@@ -109,13 +122,21 @@ function exportOne(
       if (q.length !== n) return { error: "not a tree" };
       const none = opt.indexing === 1 ? "0" : "-1";
       lines.push(`${n}`);
+      weightLine();
       lines.push(par.map((p) => (p < 0 ? none : s.names[p])).join(" "));
       break;
     }
     case "dot": {
       const q = (x: string) => JSON.stringify(x);
       lines.push(directed ? "digraph G {" : "graph G {");
-      for (const name of s.names) lines.push(`  ${q(name)};`);
+      s.names.forEach((name, i) => {
+        const w = s.weights[i];
+        lines.push(
+          hasWeights && w !== undefined
+            ? `  ${q(name)} [w=${w}];`
+            : `  ${q(name)};`,
+        );
+      });
       for (const [u, v, l] of s.edges) {
         const attr =
           opt.weights && l !== undefined ? ` [label=${q(l)}]` : "";

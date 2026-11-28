@@ -75,6 +75,7 @@ export function getDefaultGraph() {
     edges: new Array<string>(),
     edgeLabels: new Map<string, string>(),
     nodeLabels: new Map<string, string>(),
+    nodeWeights: new Map<string, number>(),
   };
 }
 

@@ -61,7 +61,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(1 + "en", "[single] array (edges)");
+initNameMap.set(1 + "en", "[single] node weights (edges)");
 initNameMap.set(1 + "cn", "[单组] 带点权 (边集)");
 initPreviewMap.set("1 0", "n [...]\na₀ ... aₙ₋₁\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
 initPreviewMap.set("1 1", "n [...]\na₁ ... aₙ\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
@@ -88,7 +88,7 @@ initBuildMap.set(
     for (let u = 0; u < n; u++) {
       edgesInput += u + indexing + "\n";
     }
-    edges["nodeLabels"] = rows[1].join(" ");
+    edges["nodeWeights"] = rows[1].join(" ");
     for (let i = 2; i < rows.length; i++) {
       edgesInput += rows[i].join(" ");
       if (i != rows.length - 1) edgesInput += "\n";
@@ -154,7 +154,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(3 + "en", "[single] array (parent-child)");
+initNameMap.set(3 + "en", "[single] node weights (parent-child)");
 initNameMap.set(3 + "cn", "[单组] 带点权 (父-子节点)");
 initPreviewMap.set("3 0", "n [...]\na₀ ... aₙ₋₁\np₁ ... pₙ₋₁");
 initPreviewMap.set("3 1", "n [...]\na₁ ... aₙ\np₂ ... pₙ");
@@ -179,7 +179,7 @@ initBuildMap.set(
       edgeLabels: "",
     };
     const n = parseInt(rows[0][0]);
-    parChild["nodeLabels"] = rows[1].join(" ");
+    parChild["nodeWeights"] = rows[1].join(" ");
     let parRow = indexing.toString();
     let childRow = "";
     for (let i = 0; i < n; i++) {
@@ -264,7 +264,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(5 + "en", "[multiple] array (edges)");
+initNameMap.set(5 + "en", "[multiple] node weights (edges)");
 initNameMap.set(5 + "cn", "[多组] 带点权 (边集)");
 initPreviewMap.set(
   "5 0",
@@ -301,7 +301,7 @@ initBuildMap.set(
           roots: "",
           edges: "",
         };
-        edges["nodeLabels"] = rows[rowIdx++].join(" ");
+        edges["nodeWeights"] = rows[rowIdx++].join(" ");
         let edgesInput = "";
         for (let u = 0; u < n; u++) {
           edgesInput += u + indexing + "\n";
@@ -387,7 +387,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(7 + "en", "[multiple] tree w/ array (edges)");
+initNameMap.set(7 + "en", "[multiple] tree w/ weights (edges)");
 initNameMap.set(7 + "cn", "[多组] 树 边权和点权 (边集)");
 initPreviewMap.set(
   "7 0",
@@ -424,7 +424,7 @@ initBuildMap.set(
           roots: "",
           edges: "",
         };
-        edges["nodeLabels"] = rows[rowIdx++].join(" ");
+        edges["nodeWeights"] = rows[rowIdx++].join(" ");
         let edgesInput = "";
         for (let u = 0; u < n; u++) {
           edgesInput += u + indexing + "\n";
@@ -513,7 +513,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(9 + "en", "[multiple] array (parent-child)");
+initNameMap.set(9 + "en", "[multiple] node weights (parent-child)");
 initNameMap.set(9 + "cn", "[多组] 带点权 (父-子节点)");
 initPreviewMap.set(
   "9 0",
@@ -550,7 +550,7 @@ initBuildMap.set(
           edgeLabels: "",
         };
         const n = parseInt(rows[rowIdx++][0]);
-        parChild["nodeLabels"] = rows[rowIdx++].join(" ");
+        parChild["nodeWeights"] = rows[rowIdx++].join(" ");
         let parRow = indexing.toString();
         let childRow = "";
         for (let i = 0; i < n; i++) {

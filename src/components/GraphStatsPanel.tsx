@@ -52,6 +52,11 @@ function Row({
         <span>
           {en ? "comp" : "分量"}={s.components}
         </span>
+        {s.nodeWeightMin !== undefined ? (
+          <span>nw={range(s.nodeWeightMin, s.nodeWeightMax!)}</span>
+        ) : (
+          <></>
+        )}
         {s.weightMin !== undefined ? (
           <span>w={range(s.weightMin, s.weightMax!)}</span>
         ) : (

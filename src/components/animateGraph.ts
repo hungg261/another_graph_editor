@@ -332,6 +332,7 @@ let testCaseMap = new Map<number, number>();
 let nodeDist: number = 40;
 
 let nodeLabels = new Map<string, string>();
+let nodeWeightMap = new Map<string, number>(); // from the Node weights box
 
 let labelOffset = 0;
 
@@ -695,7 +696,7 @@ function buildAlgoOverlay(): void {
     spAlgo: detectShortestPathAlgo(g),
     isDAG: directed ? isDAG(g) : true,
     names: g.nodes.map((u) => displayName(u, labelOffset)),
-    stats: buildStats(g, directed, edgeLabels),
+    stats: buildStats(g, directed, edgeLabels, nodeWeightMap),
   };
 
   const want = {
@@ -736,11 +737,11 @@ function buildAlgoOverlay(): void {
 
   const ov = newOverlay();
 
-  // NOTE: integer node labels double as node weights
+  // NOTE: node weights of the visible nodes (labels are only for display)
   const nodeWeights = new Map<string, number>();
   for (const u of g.nodes) {
-    const l = nodeLabels.get(u);
-    if (l !== undefined && isInteger(l)) nodeWeights.set(u, parseInt(l));
+    const w = nodeWeightMap.get(u);
+    if (w !== undefined) nodeWeights.set(u, w);
   }
 
   // NOTE: root for the rooted-tree tools; a single marked node also works
@@ -828,6 +829,7 @@ export function updateGraph(testCases: TestCases) {
 
   let rawEdgeLabels = new Map<string, string>();
   let rawNodeLabels = new Map<string, string>();
+  const rawNodeWeights = new Map<string, number>();
 
   testCases.forEach((testCase, _) => {
     if (testCase.inputFormat === "edges") {
@@ -868,6 +870,13 @@ export function updateGraph(testCases: TestCases) {
     });
     testCase.graphParChild.nodeLabels.forEach((v, k) => {
       rawNodeLabels.set(k, v);
+    });
+
+    testCase.graphEdges.nodeWeights.forEach((v, k) => {
+      rawNodeWeights.set(k, v);
+    });
+    testCase.graphParChild.nodeWeights.forEach((v, k) => {
+      rawNodeWeights.set(k, v);
     });
   });
 
@@ -910,6 +919,7 @@ export function updateGraph(testCases: TestCases) {
   }
 
   nodeLabels = new Map<string, string>(rawNodeLabels);
+  nodeWeightMap = rawNodeWeights;
   edgeLabels = new Map<string, string>(rawEdgeLabels);
 
   let isBipartite: boolean;
@@ -1053,6 +1063,21 @@ function renderNodes(renderer: GraphRenderer) {
         nodeRadius,
         nodeLabelColor,
         nodeLabelOutlineColor,
+      );
+    }
+
+    // NOTE: node weight as small text at the top-right of the node
+    const nodeWeight = nodeWeightMap.get(u);
+    if (nodeWeight !== undefined) {
+      const weightFontSize = Math.max(settings.fontSize - 3, 9);
+      renderer.font = `${weightFontSize}px JB`;
+      renderer.textBaseline = "middle";
+      renderer.textAlign = "left";
+      renderer.fillStyle = edgeLabelColor;
+      renderer.fillText(
+        nodeWeight.toString(),
+        node.pos.x + nodeRadius * 0.75,
+        node.pos.y - nodeRadius * 0.95,
       );
     }
 

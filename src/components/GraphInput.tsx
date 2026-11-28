@@ -1,12 +1,13 @@
 import { parseGraphInputEdges } from "./parseGraphInput";
 import { parseGraphInputParentChild } from "./parseGraphInput";
-import { parseGraphInputMatrix } from "./parseGraphInput";
+import { parseGraphInputMatrix, parseNodeWeights } from "./parseGraphInput";
 import { useState, useEffect, useRef } from "react";
 import { initialEdgesMode } from "./shareState";
 import { convertGraph, warningText } from "./convertGraph";
+import { InfoTitle } from "./InfoTitle";
 
 import { EdgesMode, Settings } from "../types";
-import { ParsedGraph } from "../types";
+import { Graph, ParsedGraph } from "../types";
 import { TestCases } from "../types";
 import { Randomizer } from "../types";
 import { padNode, sortNodes } from "./utils";
@@ -66,6 +67,39 @@ export function GraphInput({
     if (filled) setExtraOpen(true);
   };
 
+  // NOTE: node weights come from their own box, shared by all three views
+  const weightsText = () =>
+    (
+      document.getElementById(
+        "graphInputNodeWeights" + inputId,
+      ) as HTMLTextAreaElement | null
+    )?.value ?? "";
+
+  const attachWeights = (g: Graph) => {
+    g.nodeWeights = parseNodeWeights(sortNodes(g.nodes, false), weightsText());
+  };
+
+  const processNodeWeights = () => {
+    if (testCases.get(inputId) === undefined) return;
+    syncExtra();
+    const text = weightsText();
+    setTestCases((testCases) => {
+      const newTestCases = new Map(testCases);
+      const cur = newTestCases.get(inputId);
+      if (cur === undefined) return testCases;
+      const withWeights = (g: Graph): Graph => ({
+        ...g,
+        nodeWeights: parseNodeWeights(sortNodes(g.nodes, false), text),
+      });
+      newTestCases.set(inputId, {
+        ...cur,
+        graphEdges: withWeights(cur.graphEdges),
+        graphParChild: withWeights(cur.graphParChild),
+      });
+      return newTestCases;
+    });
+  };
+
   const [edgesMode, setEdgesMode] = useState<EdgesMode>(() =>
     initialEdgesMode(inputId),
   );
@@ -115,6 +149,7 @@ export function GraphInput({
       } else {
         setInputStatus(true);
         setErrorLine(undefined);
+        attachWeights(parsedGraph.graph!);
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -156,6 +191,7 @@ export function GraphInput({
       } else {
         setInputStatus(true);
         setErrorLine(undefined);
+        attachWeights(parsedGraph.graph!);
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -207,6 +243,7 @@ export function GraphInput({
       set("graphInputEdgeLabels", r.weights ? r.weights.join(" ") : "");
       set("graphInputNodeLabelsParChild", r.nodeLabels ?? "");
     }
+    set("graphInputNodeWeights", r.nodeWeights ?? "");
     processGraphInput();
   };
 
@@ -458,6 +495,16 @@ export function GraphInput({
           ? `line ${errorLine}: expected "u v [w]"`
           : `第 ${errorLine} 行：应为 "u v [w]"`;
 
+  const weightVsLabelInfo = en
+    ? "Node weight: an integer attached to a node. The algorithms use it " +
+      "(sw=, Σw=, Tree DP), it is drawn small at the node's top-right, and " +
+      "it can be exported as a line of node values.\n" +
+      "Node label: free text shown in a box above the node. It is only for " +
+      "display (names, notes) and no algorithm reads it."
+    : "点权：附在点上的整数。算法会使用它（sw=、Σw=、树形 DP），以小字显示在点的右上角，" +
+      "导出时也可以输出为一行点权。\n" +
+      "节点标签：显示在点上方方框里的任意文字，只用于展示（名字、备注），算法不会读取。";
+
   const labelsPlaceholder = en ? "TIP: '_' -> empty label" : "提示：'_' -> 空标签";
 
   const sectionTitle = (text: string, visible: boolean) => (
@@ -554,15 +601,36 @@ export function GraphInput({
           ></textarea>
         </div>
 
+        <InfoTitle
+          title={en ? "Node Weights" : "点权"}
+          info={weightVsLabelInfo}
+        />
+        <textarea
+          wrap="off"
+          name="graphInputNodeWeights"
+          id={"graphInputNodeWeights" + inputId}
+          rows={1}
+          onChange={processNodeWeights}
+          onKeyDown={handleTextAreaKeyDown}
+          placeholder={
+            en ? "e.g. 5 3 _ 8  ('_' = none)" : "例如 5 3 _ 8（'_' 表示无）"
+          }
+          className={taClass(true)}
+        ></textarea>
+
         <button
           className="text-left text-sm font-light text-border-hover
             hover:text-text"
           onClick={() => setExtraOpen((o) => !o)}
         >
-          {extraOpen ? "▾" : "▸"} {en ? "Node labels · Roots" : "点权 · 根"}
+          {extraOpen ? "▾" : "▸"}{" "}
+          {en ? "Node labels · Roots" : "标签 · 根"}
         </button>
         <div className={extraOpen ? "flex flex-col space-y-3" : "hidden"}>
-          {sectionTitle(en ? "Node Labels" : "节点标签", true)}
+          <InfoTitle
+            title={en ? "Node Labels" : "节点标签"}
+            info={weightVsLabelInfo}
+          />
           <textarea
             wrap="off"
             name="graphInputNodeLabelsEdges"
