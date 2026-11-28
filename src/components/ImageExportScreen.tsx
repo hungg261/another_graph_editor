@@ -103,8 +103,8 @@ export function ImageExportScreen({
 
   return (
     <div
-      className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-50 flex
-        font-jetbrains overflow-scroll"
+      className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex
+        font-jetbrains overflow-auto p-2"
       onClick={close}
       onKeyDown={(e) => {
         if (e.key === "Escape") close();

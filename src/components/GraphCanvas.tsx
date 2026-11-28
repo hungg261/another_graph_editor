@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useEffect } from "react";
 
 import { GraphPalette } from "./GraphPalette";
+import { ModalPortal } from "./ModalPortal";
 
 import { updateDirected } from "./animateGraph";
 import { updateSettings } from "./animateGraph";
@@ -708,15 +709,17 @@ export function GraphCanvas({
         </div>
       </div>
       {imageExport !== undefined ? (
-        <ImageExportScreen
-          settings={settings}
-          initialFormat={imageExport}
-          close={() => setImageExport(undefined)}
-          render={(format, opt) =>
-            format === "png" ? renderPng(opt) : renderSvg(opt)
-          }
-          canvasColor={canvasColor()}
-        />
+        <ModalPortal>
+          <ImageExportScreen
+            settings={settings}
+            initialFormat={imageExport}
+            close={() => setImageExport(undefined)}
+            render={(format, opt) =>
+              format === "png" ? renderPng(opt) : renderSvg(opt)
+            }
+            canvasColor={canvasColor()}
+          />
+        </ModalPortal>
       ) : (
         <></>
       )}

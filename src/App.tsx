@@ -9,6 +9,7 @@ import { RandomizerScreen } from "./components/RandomizerScreen";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
+import { ModalPortal } from "./components/ModalPortal";
 
 import { Settings } from "./types";
 import { SettingsFormat } from "./types";
@@ -255,48 +256,59 @@ function App() {
               no-scrollbar`
         }
       >
+        {/* NOTE: modals render here (see ModalPortal), above every column */}
+        <div id="modal-root"></div>
+
         {init ? (
-          <InitScreen
-            settings={settings}
-            setInit={setInit}
-            testCaseNumber={testCaseNumber}
-            setTestCaseNumber={setTestCaseNumber}
-            setTestCases={setTestCases}
-            setTabs={setTabs}
-            setCurrentId={setCurrentId}
-          />
+          <ModalPortal>
+            <InitScreen
+              settings={settings}
+              setInit={setInit}
+              testCaseNumber={testCaseNumber}
+              setTestCaseNumber={setTestCaseNumber}
+              setTestCases={setTestCases}
+              setTabs={setTabs}
+              setCurrentId={setCurrentId}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {randomizer ? (
-          <RandomizerScreen
-            settings={settings}
-            setRandomizer={setRandomizer}
-            randomizerConfig={randomizerConfig}
-            setRandomizerConfig={setRandomizerConfig}
-            currentId={currentId}
-            setDirected={setDirected}
-          />
+          <ModalPortal>
+            <RandomizerScreen
+              settings={settings}
+              setRandomizer={setRandomizer}
+              randomizerConfig={randomizerConfig}
+              setRandomizerConfig={setRandomizerConfig}
+              currentId={currentId}
+              setDirected={setDirected}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {exportOpen ? (
-          <ExportScreen
-            settings={settings}
-            setExport={setExportOpen}
-            testCases={testCases}
-            directed={directed}
-            tabs={tabs}
-            currentId={currentId}
-          />
+          <ModalPortal>
+            <ExportScreen
+              settings={settings}
+              setExport={setExportOpen}
+              testCases={testCases}
+              directed={directed}
+              tabs={tabs}
+              currentId={currentId}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {importOpen ? (
-          <ImportScreen settings={settings} setImport={setImportOpen} />
+          <ModalPortal>
+            <ImportScreen settings={settings} setImport={setImportOpen} />
+          </ModalPortal>
         ) : (
           <></>
         )}
