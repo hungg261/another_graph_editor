@@ -9,6 +9,9 @@ import { RandomizerScreen } from "./components/RandomizerScreen";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
+import { ModalPortal } from "./components/ModalPortal";
+import { ShortcutsScreen } from "./components/ShortcutsScreen";
+import { useShortcuts } from "./components/useShortcuts";
 
 import { Settings } from "./types";
 import { SettingsFormat } from "./types";
@@ -77,7 +80,7 @@ function App() {
       localStorage.getItem("language") !== null
         ? (localStorage.getItem("language")! as "en" | "cn")
         : "en",
-    drawMode: "node",
+    drawMode: "move",
     expandedCanvas: false,
     markBorder: "double",
     markColor: 1,
@@ -188,6 +191,9 @@ function App() {
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+
+  useShortcuts(setSettings, () => setShortcutsOpen((open) => !open));
 
   const [randomizerConfig, setRandomizerConfig] = useState<Randomizer>({
     indexing:
@@ -249,54 +255,78 @@ function App() {
       <div
         className={
           settings.darkMode
-            ? `dark bg-ovr text-text absolute w-full overflow-scroll
+            ? `dark bg-ovr text-text absolute w-full flex flex-col lg:block
+              lg:h-screen overflow-x-hidden overflow-y-auto lg:overflow-hidden
               no-scrollbar`
-            : `light bg-ovr text-text absolute w-full overflow-scroll
+            : `light bg-ovr text-text absolute w-full flex flex-col lg:block
+              lg:h-screen overflow-x-hidden overflow-y-auto lg:overflow-hidden
               no-scrollbar`
         }
       >
+        {/* NOTE: modals render here (see ModalPortal), above every column */}
+        <div id="modal-root"></div>
+
         {init ? (
-          <InitScreen
-            settings={settings}
-            setInit={setInit}
-            testCaseNumber={testCaseNumber}
-            setTestCaseNumber={setTestCaseNumber}
-            setTestCases={setTestCases}
-            setTabs={setTabs}
-            setCurrentId={setCurrentId}
-          />
+          <ModalPortal>
+            <InitScreen
+              settings={settings}
+              setInit={setInit}
+              testCaseNumber={testCaseNumber}
+              setTestCaseNumber={setTestCaseNumber}
+              setTestCases={setTestCases}
+              setTabs={setTabs}
+              setCurrentId={setCurrentId}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {randomizer ? (
-          <RandomizerScreen
-            settings={settings}
-            setRandomizer={setRandomizer}
-            randomizerConfig={randomizerConfig}
-            setRandomizerConfig={setRandomizerConfig}
-            currentId={currentId}
-            setDirected={setDirected}
-          />
+          <ModalPortal>
+            <RandomizerScreen
+              settings={settings}
+              setRandomizer={setRandomizer}
+              randomizerConfig={randomizerConfig}
+              setRandomizerConfig={setRandomizerConfig}
+              currentId={currentId}
+              setDirected={setDirected}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {exportOpen ? (
-          <ExportScreen
-            settings={settings}
-            setExport={setExportOpen}
-            testCases={testCases}
-            directed={directed}
-            tabs={tabs}
-            currentId={currentId}
-          />
+          <ModalPortal>
+            <ExportScreen
+              settings={settings}
+              setExport={setExportOpen}
+              testCases={testCases}
+              directed={directed}
+              tabs={tabs}
+              currentId={currentId}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
 
         {importOpen ? (
-          <ImportScreen settings={settings} setImport={setImportOpen} />
+          <ModalPortal>
+            <ImportScreen settings={settings} setImport={setImportOpen} />
+          </ModalPortal>
+        ) : (
+          <></>
+        )}
+
+        {shortcutsOpen ? (
+          <ModalPortal>
+            <ShortcutsScreen
+              settings={settings}
+              close={() => setShortcutsOpen(false)}
+            />
+          </ModalPortal>
         ) : (
           <></>
         )}
@@ -322,7 +352,7 @@ function App() {
           setHiddenTabs={setHiddenTabs}
         />
 
-        <div className="relative z-0">
+        <div className="relative z-0 order-first lg:order-none">
           <GraphCanvas
             testCases={testCases}
             directed={directed}
@@ -347,6 +377,7 @@ function App() {
         <CornerBar
           settings={settings}
           setSettings={setSettings}
+          onShortcuts={() => setShortcutsOpen(true)}
           extra={
             <ShareButtons
               settings={settings}

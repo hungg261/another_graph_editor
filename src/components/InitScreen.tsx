@@ -37,19 +37,19 @@ export function InitScreen({
   return (
     <>
       <div
-        className="fixed w-full h-full bg-ovr-darkened bg-opacity-80 z-50
-          flex font-jetbrains overflow-scroll"
+        className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100]
+          flex font-jetbrains overflow-auto p-2"
         onClick={() => setInit(false)}
       >
         <div
-          className="flex-col flex lg:flex-row space-x-0 lg:space-x-16
-            space-y-16 lg:space-y-0 m-auto items-start"
+          className="flex-col flex lg:flex-row gap-4 lg:gap-6 m-auto
+            items-center lg:items-start max-w-[95vw]"
         >
           <div
             className={`font-jetbrains flex flex-col border-2 rounded-lg
               bg-block shadow-shadow shadow border-border
-              hover:border-border-hover p-3 space-y-3 w-100 max-h-200
-              overflow-scroll no-scrollbar`}
+              hover:border-border-hover p-3 space-y-3 w-full max-w-md
+              lg:w-72 xl:w-96 max-h-[85vh] overflow-y-auto no-scrollbar`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center">
@@ -102,7 +102,8 @@ export function InitScreen({
           <div
             className={`font-jetbrains flex flex-col border-2 rounded-lg
               bg-block shadow-shadow shadow border-border
-              hover:border-border-hover p-3 space-y-3 w-80`}
+              hover:border-border-hover p-3 space-y-3 w-full max-w-md lg:w-64
+              xl:w-80`}
             onClick={(e) => e.stopPropagation()}
           >
             <h4 className="text-base font-semibold">
@@ -127,7 +128,8 @@ export function InitScreen({
           <div
             className={`font-jetbrains flex flex-col border-2 rounded-lg
               bg-block shadow-shadow shadow border-border
-              hover:border-border-hover p-3 space-y-3 w-80`}
+              hover:border-border-hover p-3 space-y-3 w-full max-w-md lg:w-64
+              xl:w-80`}
             onClick={(e) => e.stopPropagation()}
           >
             <h4 className="text-base font-semibold">
@@ -137,11 +139,11 @@ export function InitScreen({
               wrap="off"
               name="initInput"
               id={"initInput"}
-              rows={20}
+              rows={10}
               className={`bg-ovr font-semibold font-jetbrains resize-none
                 border-2 rounded-md px-2 py-1 border-single focus:outline-none
                 text-lg border-border focus:border-border-active w-auto
-                no-scrollbar`}
+                h-[min(28rem,45vh)] no-scrollbar`}
             ></textarea>
             <div className="text-format-bad-border text-sm">
               {settings.language == "en"

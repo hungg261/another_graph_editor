@@ -30,8 +30,8 @@ export function ImportScreen({ settings, setImport }: Props) {
 
   return (
     <div
-      className="fixed w-full h-full bg-ovr-darkened bg-opacity-80 z-50 flex
-        font-jetbrains overflow-scroll"
+      className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex
+        font-jetbrains overflow-auto p-2"
       onClick={() => setImport(false)}
       onKeyDown={(e) => {
         if (e.key === "Escape") setImport(false);

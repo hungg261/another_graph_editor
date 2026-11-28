@@ -1,0 +1,71 @@
+/* NOTE: <<- Summary ->>
+ * App-level undo / redo. Every undoable action pushes an entry; applying an
+ * entry performs it and returns the entry that reverses it, so undo and redo
+ * share one mechanism (undo pops from `past` and pushes the inverse to
+ * `future`, redo does the opposite). Pushing a new action clears `future`.
+ *
+ * Entries that hold a full bitmap are flagged `heavy` and are capped
+ * separately so the pen layer cannot eat the memory.
+ */
+
+export interface HistoryEntry {
+  apply: () => HistoryEntry;
+  heavy?: boolean;
+}
+
+const MAX_ENTRIES = 50;
+const MAX_HEAVY = 10;
+
+let past: HistoryEntry[] = [];
+let future: HistoryEntry[] = [];
+let version = 0;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  version++;
+  listeners.forEach((fn) => fn());
+}
+
+function trim(): void {
+  while (past.length > MAX_ENTRIES) past.shift();
+  let heavy = past.filter((e) => e.heavy).length;
+  while (heavy > MAX_HEAVY) {
+    const idx = past.findIndex((e) => e.heavy);
+    past.splice(idx, 1);
+    heavy--;
+  }
+}
+
+export function pushHistory(entry: HistoryEntry): void {
+  past.push(entry);
+  future = [];
+  trim();
+  emit();
+}
+
+export function undo(): void {
+  const entry = past.pop();
+  if (entry === undefined) return;
+  future.push(entry.apply());
+  emit();
+}
+
+export function redo(): void {
+  const entry = future.pop();
+  if (entry === undefined) return;
+  past.push(entry.apply());
+  trim();
+  emit();
+}
+
+export const canUndo = (): boolean => past.length > 0;
+export const canRedo = (): boolean => future.length > 0;
+
+export function subscribeHistory(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+export const getHistoryVersion = (): number => version;

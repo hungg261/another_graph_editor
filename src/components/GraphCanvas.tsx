@@ -1,10 +1,20 @@
 import { TestCases } from "../types";
 import { Settings } from "../types";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useEffect } from "react";
 
 import { GraphPalette } from "./GraphPalette";
+import { ModalPortal } from "./ModalPortal";
+import {
+  canRedo,
+  canUndo,
+  getHistoryVersion,
+  redo,
+  subscribeHistory,
+  undo,
+} from "./history";
 
+import { clearAnnotations } from "./animateGraph";
 import { updateDirected } from "./animateGraph";
 import { updateSettings } from "./animateGraph";
 import { animateGraph } from "./animateGraph";
@@ -87,6 +97,11 @@ export function GraphCanvas({
   const [imageExport, setImageExport] = useState<ImageFormat | undefined>(
     undefined,
   );
+
+  // NOTE: re-render when the undo / redo stacks change
+  useSyncExternalStore(subscribeHistory, getHistoryVersion);
+  const undoable = canUndo();
+  const redoable = canRedo();
 
   // NOTE: true when the pen layer has at least one visible pixel
   const hasAnnotation = (): boolean => {
@@ -374,21 +389,60 @@ export function GraphCanvas({
   };
 
   return (
-    <div className="flex h-screen">
+    <div className="flex h-[88vh] min-h-[28rem] pt-3 lg:pt-0 lg:h-screen">
       <div
         className={
           settings.expandedCanvas
-            ? `flex flex-col sm:w-7/8 sm:h-3/4 sm:top-1/8 sm:left-1/16
-              lg:h-[calc(100vh-2rem)] lg:top-4 xl:left-1/4 xl:w-29/40
-              lg:left-1/3 lg:w-5/8 m-auto sm:absolute lg:absolute`
-            : `flex flex-col sm:w-7/8 sm:h-3/4 lg:w-1/3 xl:w-1/2
-              lg:h-[calc(100vh-2rem)] m-auto sm:top-1/8 sm:left-1/16 lg:top-4
-              lg:left-1/2 lg:-translate-x-1/2 sm:absolute lg:absolute`
+            ? `flex flex-col w-[95%] h-full lg:h-[calc(100vh-2rem)] lg:top-4
+              xl:left-1/4 xl:w-29/40 lg:left-1/3 lg:w-5/8 m-auto lg:absolute`
+            : `flex flex-col w-[95%] h-full lg:w-1/3 xl:w-1/2
+              lg:h-[calc(100vh-2rem)] m-auto lg:top-4 lg:left-1/2
+              lg:-translate-x-1/2 lg:absolute`
         }
       >
         <div className="flex justify-between items-end font-jetbrains">
           <GraphPalette settings={settings} setSettings={setSettings} />
-          <div className="flex space-x-3 mb-3">
+          <div className="flex flex-wrap justify-end items-center gap-x-3 gap-y-1.5 mb-3">
+            <div className="flex gap-1.5 shrink-0">
+            <button
+              className={
+                settings.drawMode === "move"
+                  ? `inline-flex transition-[border] duration-500 ease-in-out
+                    hover:rounded-3xl border-2 border-clear-normal
+                    bg-clear-hover text-center text-lg hover:border-border-hover
+                    hover:bg-clear-active rounded-md w-7 h-7 items-center
+                    justify-center active:bg-tab-active`
+                  : `inline-flex transition duration-500 ease-in-out
+                    hover:rounded-3xl border-2 border-border text-center text-lg
+                    hover:border-border-hover hover:bg-bg-tab-hover rounded-md
+                    w-7 h-7 items-center justify-center active:bg-tab-active`
+              }
+              title={
+                settings.language == "en"
+                  ? "Move (Alt+1): drag nodes, drag empty space to pan"
+                  : "移动 (Alt+1)：拖动点，拖动空白处平移"
+              }
+              onClick={() => {
+                setSettings({
+                  ...settings,
+                  drawMode: "move",
+                });
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="stroke-text w-4/5 h-4/5"
+              >
+                <path
+                  d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
             <button
               className={
                 settings.drawMode === "node"
@@ -402,7 +456,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Paint" : "涂"}
+              title={settings.language == "en" ? "Paint (Alt+2)" : "涂 (Alt+2)"}
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -451,7 +505,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Pen" : "画笔"}
+              title={settings.language == "en" ? "Pen (Alt+3)" : "画笔 (Alt+3)"}
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -489,7 +543,7 @@ export function GraphCanvas({
                     w-7 h-7 items-center justify-center active:bg-tab-active
                     pb-[5px]`
               }
-              title={settings.language == "en" ? "Eraser" : "橡皮擦"}
+              title={settings.language == "en" ? "Eraser (Alt+4)" : "橡皮擦 (Alt+4)"}
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -521,23 +575,7 @@ export function GraphCanvas({
                   ? "Clear ALL Annotations"
                   : "清除所有笔迹"
               }
-              onClick={() => {
-                let canvas = refAnnotation.current;
-
-                if (canvas === null) {
-                  console.log("Error: `canvas` is null!");
-                  return;
-                }
-
-                let ctx = canvas.getContext("2d");
-
-                if (ctx === null) {
-                  console.log("Error: `ctx` is null!");
-                  return;
-                }
-
-                ctx.clearRect(0, 0, 5000, 5000);
-              }}
+              onClick={() => clearAnnotations()}
             >
               <svg
                 width="800px"
@@ -569,11 +607,64 @@ export function GraphCanvas({
                 />
               </svg>
             </button>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+            <button
+              className="inline-flex transition duration-500 ease-in-out
+                hover:rounded-3xl border-2 border-border text-center
+                hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
+                h-7 items-center justify-center active:bg-tab-active
+                disabled:opacity-40 disabled:pointer-events-none"
+              title={
+                settings.language == "en" ? "Undo (Ctrl+Z)" : "撤销 (Ctrl+Z)"
+              }
+              disabled={!undoable}
+              onClick={undo}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="stroke-text w-4/5 h-4/5"
+              >
+                <path
+                  d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              className="inline-flex transition duration-500 ease-in-out
+                hover:rounded-3xl border-2 border-border text-center
+                hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
+                h-7 items-center justify-center active:bg-tab-active
+                disabled:opacity-40 disabled:pointer-events-none"
+              title={
+                settings.language == "en" ? "Redo (Ctrl+Y)" : "重做 (Ctrl+Y)"
+              }
+              disabled={!redoable}
+              onClick={redo}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="stroke-text w-4/5 h-4/5"
+              >
+                <path
+                  d="m15 14 5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            </div>
 
-            <div className="hidden xl:inline-flex"></div>
-            <div className="hidden xl:inline-flex"></div>
-            <div className="hidden xl:inline-flex"></div>
 
+            <div className="flex shrink-0">
             <button
               className="hidden lg:inline-flex transition duration-500
                 ease-in-out hover:rounded-3xl border-2 border-border text-center
@@ -621,6 +712,7 @@ export function GraphCanvas({
                 </svg>
               )}
             </button>
+            </div>
           </div>
         </div>
         <div onMouseEnter={loseInputFocus} className="h-full w-full relative">
@@ -633,7 +725,7 @@ export function GraphCanvas({
           <canvas
             ref={refAnnotation}
             className={
-              settings.drawMode === "node"
+              settings.drawMode === "node" || settings.drawMode === "move"
                 ? `active:cursor-pointer border-2 border-transparent
                   pointer-events-none hover:border-border-hover rounded-lg
                   shadow shadow-shadow touch-none top-0 bottom-0 left-0 right-0
@@ -708,15 +800,17 @@ export function GraphCanvas({
         </div>
       </div>
       {imageExport !== undefined ? (
-        <ImageExportScreen
-          settings={settings}
-          initialFormat={imageExport}
-          close={() => setImageExport(undefined)}
-          render={(format, opt) =>
-            format === "png" ? renderPng(opt) : renderSvg(opt)
-          }
-          canvasColor={canvasColor()}
-        />
+        <ModalPortal>
+          <ImageExportScreen
+            settings={settings}
+            initialFormat={imageExport}
+            close={() => setImageExport(undefined)}
+            render={(format, opt) =>
+              format === "png" ? renderPng(opt) : renderSvg(opt)
+            }
+            canvasColor={canvasColor()}
+          />
+        </ModalPortal>
       ) : (
         <></>
       )}

@@ -173,8 +173,8 @@ export function ExportScreen({
 
   return (
     <div
-      className="fixed w-full h-full bg-ovr-darkened bg-opacity-80 z-50 flex
-        font-jetbrains overflow-scroll"
+      className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex
+        font-jetbrains overflow-auto p-2"
       onClick={() => setExport(false)}
       onKeyDown={(e) => {
         if (e.key === "Escape") setExport(false);

@@ -237,8 +237,11 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
           <input
             type="text"
             value={query}
+            id="algoSearch"
             spellCheck={false}
-            placeholder={en ? "Search algorithms…" : "搜索算法…"}
+            placeholder={
+              en ? "Search algorithms… (Ctrl+K)" : "搜索算法…（Ctrl+K）"
+            }
             className="w-full bg-ovr border-2 border-border rounded-md px-2 py-0.5
               pr-7 text-sm outline-none focus:border-border-hover"
             onChange={(e) => setQuery(e.target.value)}

@@ -38,6 +38,7 @@ interface TabLayout {
 interface SharedTab {
   format: InputFormat;
   edgesMode: EdgesMode;
+  matrixBase?: 0 | 1; // NOTE: absent in older links, which meant 0
   roots: string;
   edges: string;
   nodeLabels: string;
@@ -257,6 +258,10 @@ export function initialEdgesMode(id: number): EdgesMode {
   return shared?.tabs[id]?.edgesMode === "matrix" ? "matrix" : "list";
 }
 
+export function initialMatrixBase(id: number): 0 | 1 {
+  return shared?.tabs[id]?.matrixBase === 1 ? 1 : 0;
+}
+
 /* <<- Pen annotations ->>
  * GraphCanvas owns the annotation canvas and registers how to read / restore
  * it here.
@@ -369,6 +374,7 @@ export function buildShareState(
       format,
       edgesMode:
         el?.getAttribute("data-edges-mode") === "matrix" ? "matrix" : "list",
+      matrixBase: el?.getAttribute("data-matrix-base") === "1" ? 1 : 0,
     } as SharedTab;
     for (const [field] of FIELDS) {
       (tab[field] as string) = value(fieldId(field, format) + id);

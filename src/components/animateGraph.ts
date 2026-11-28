@@ -12,7 +12,7 @@ import {
   VBCCEdgeMap,
 } from "../types";
 
-import { isNumeric, stripNode } from "./utils";
+import { getTestCase, isNumeric, stripNode } from "./utils";
 
 import { buildComponents } from "./graphComponents";
 import { buildSCComponents } from "./graphComponents";
@@ -71,6 +71,7 @@ import { FILL_PALETTE_DARK } from "./palettes";
 import { Bounds, buildTestCaseBoundingBoxes } from "./testCaseBoundingBoxes";
 
 import { getIdealCurvature } from "./utils";
+import { HistoryEntry, pushHistory } from "./history";
 
 interface Vector2D {
   x: number;
@@ -217,12 +218,13 @@ const FILL_COLORS_DARK = [
 
 const FILL_COLORS_LENGTH = 20;
 
-const MAX_UNDO = 15; // WARN: tweak later if needed (should be ok for now)
-
-let undoStates: ImageData[] = [];
-
 let saveMS = performance.now();
-let undoMS = performance.now();
+
+// NOTE: set by animateGraph, used by the "Clear ALL Annotations" button
+let annotationClear: (() => void) | undefined = undefined;
+export function clearAnnotations(): void {
+  annotationClear?.();
+}
 
 let prevMS = performance.now();
 let latestColorChangeMS = performance.now();
@@ -265,7 +267,7 @@ let rainbowHue = 0;
 
 let settings: Settings = {
   language: "en",
-  drawMode: "node",
+  drawMode: "move",
   expandedCanvas: false,
   markBorder: "double",
   markColor: 1,
@@ -523,7 +525,105 @@ function updateEdges(graphEdges: string[], graphLoops: string[]): void {
   }
 }
 
+// NOTE: free space kept around auto-layouts (Grid / Tree), enough for a
+// curved edge and its label above the first row
+function getLayoutPad(): number {
+  return Math.max(CANVAS_FIELD_DIST, nodeRadius + 2 * settings.fontSize + 8);
+}
+
+// NOTE: gap between a testcase's nodes and its dashed frame
+function casePad(): number {
+  return settings.fontSize + 16;
+}
+
+// NOTE: with several testcases on screen, keeps their dashed frames apart and
+// inside the canvas. It works on positions with a small cap per frame, so
+// nothing builds up: a velocity push used to pile up against the walls and
+// could throw whole graphs off screen.
+function separateTestCases(): void {
+  // NOTE: the grid already gives every node its own cell
+  if (positionMap !== undefined) return;
+  const boxes = buildTestCaseBoundingBoxes(nodeMap, nodesToConceal);
+  if (boxes === undefined) return;
+
+  const m = nodeRadius + casePad();
+  const MAX_STEP = 3; // px per frame, between two overlapping frames
+  const IN_STEP = 4; // px per frame, back into the canvas
+  const xOnly = layerMap !== undefined; // NOTE: tree layers own the y axis
+
+  // NOTE: a testcase being dragged, or holding a fixed node, does not move
+  const frozen = new Set<number>();
+  for (const u of nodes) {
+    if (nodesToConceal.has(u)) continue;
+    if (
+      draggedNodes.includes(u) ||
+      (nodeMap.get(u)!.selected && settings.fixedMode)
+    ) {
+      frozen.add(getTestCase(u));
+    }
+  }
+
+  const shift = new Map<number, Vector2D>();
+  const move = (id: number, dx: number, dy: number) => {
+    if (frozen.has(id)) return;
+    const cur = shift.get(id) ?? { x: 0, y: 0 };
+    shift.set(id, { x: cur.x + dx, y: xOnly ? 0 : cur.y + dy });
+  };
+
+  const ids = [...boxes.keys()];
+
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = boxes.get(ids[i])!;
+      const b = boxes.get(ids[j])!;
+      const ox = Math.min(a.xMax, b.xMax) - Math.max(a.xMin, b.xMin) + 2 * m;
+      const oy = Math.min(a.yMax, b.yMax) - Math.max(a.yMin, b.yMin) + 2 * m;
+      if (ox <= 0 || oy <= 0) continue;
+
+      const wa = frozen.has(ids[i]) ? 0 : frozen.has(ids[j]) ? 1 : 0.5;
+      const wb = frozen.has(ids[j]) ? 0 : frozen.has(ids[i]) ? 1 : 0.5;
+
+      // NOTE: separate along the axis with the smaller overlap
+      if (xOnly || ox <= oy) {
+        const d = Math.min(ox * 0.1, MAX_STEP);
+        const s = b.xMin + b.xMax >= a.xMin + a.xMax ? 1 : -1;
+        move(ids[i], -s * d * wa, 0);
+        move(ids[j], s * d * wb, 0);
+      } else {
+        const d = Math.min(oy * 0.1, MAX_STEP);
+        const s = b.yMin + b.yMax >= a.yMin + a.yMax ? 1 : -1;
+        move(ids[i], 0, -s * d * wa);
+        move(ids[j], 0, s * d * wb);
+      }
+    }
+  }
+
+  // NOTE: bring a frame that sticks out back in (or center it if it is
+  // bigger than the canvas)
+  const inward = (lo: number, hi: number, size: number): number => {
+    if (hi - lo + 2 * m >= size) return clamp(size / 2 - (lo + hi) / 2, -IN_STEP, IN_STEP);
+    if (lo - m < 0) return Math.min(m - lo, IN_STEP);
+    if (hi + m > size) return -Math.min(hi + m - size, IN_STEP);
+    return 0;
+  };
+  for (const id of ids) {
+    const b = boxes.get(id)!;
+    move(id, inward(b.xMin, b.xMax, canvasWidth), inward(b.yMin, b.yMax, canvasHeight));
+  }
+
+  for (const u of nodes) {
+    const s = shift.get(getTestCase(u));
+    if (s === undefined || (s.x === 0 && s.y === 0)) continue;
+    const node = nodeMap.get(u)!;
+    node.pos = {
+      x: clamp(node.pos.x + s.x, nodeRadius, canvasWidth - nodeRadius),
+      y: clamp(node.pos.y + s.y, nodeRadius, canvasHeight - nodeRadius),
+    };
+  }
+}
+
 function updateVelocities() {
+  const layoutPad = getLayoutPad();
   const bucketSize = Math.sqrt(
     (canvasWidth * canvasHeight) / Math.max(nodes.length, 1),
   );
@@ -631,11 +731,11 @@ function updateVelocities() {
 
       let layerHeight = (nodeDist * 4) / 5;
 
-      if (maxDepth * layerHeight >= canvasHeight - 2 * CANVAS_FIELD_DIST) {
-        layerHeight = (canvasHeight - 2 * CANVAS_FIELD_DIST) / maxDepth;
+      if (maxDepth * layerHeight >= canvasHeight - 2 * layoutPad) {
+        layerHeight = (canvasHeight - 2 * layoutPad) / maxDepth;
       }
 
-      const yTarget = CANVAS_FIELD_DIST + (depth - 0.5) * layerHeight;
+      const yTarget = layoutPad + (depth - 0.5) * layerHeight;
       const y = nodeMap.get(u)!.pos.y;
 
       let ay = Math.pow(Math.abs(y - yTarget), 1.75) / 100;
@@ -649,20 +749,21 @@ function updateVelocities() {
         y: clamp((nodeMap.get(u)!.vel.y + ay) * (1 - NODE_FRICTION), -100, 100),
       };
     } else if (positionMap !== undefined) {
+      // NOTE: cells are indexed 0..gridWidth-1, so the grid spans
+      // (gridWidth - 1) steps; shrink the step to keep layoutPad free on
+      // every side, then center the grid in the canvas
       const cellSide = (nodeDist * 4) / 5;
-      const xSize =
-        positionMap.gridWidth * cellSide > canvasWidth - 2 * CANVAS_FIELD_DIST
-          ? (canvasWidth - 2 * CANVAS_FIELD_DIST) / positionMap.gridWidth
-          : cellSide;
-      const ySize =
-        positionMap.gridHeight * cellSide > canvasHeight - 2 * CANVAS_FIELD_DIST
-          ? (canvasHeight - 2 * CANVAS_FIELD_DIST) / positionMap.gridHeight
-          : cellSide;
+      const stepFor = (cells: number, size: number): number =>
+        cells > 1
+          ? Math.min(cellSide, Math.max(0, size - 2 * layoutPad) / (cells - 1))
+          : 0;
+      const xSize = stepFor(positionMap.gridWidth, canvasWidth);
+      const ySize = stepFor(positionMap.gridHeight, canvasHeight);
+      const xOff = (canvasWidth - (positionMap.gridWidth - 1) * xSize) / 2;
+      const yOff = (canvasHeight - (positionMap.gridHeight - 1) * ySize) / 2;
 
-      const xTarget =
-        positionMap.positions.get(u)![0] * xSize + CANVAS_FIELD_DIST;
-      const yTarget =
-        positionMap.positions.get(u)![1] * ySize + CANVAS_FIELD_DIST;
+      const xTarget = positionMap.positions.get(u)![0] * xSize + xOff;
+      const yTarget = positionMap.positions.get(u)![1] * ySize + yOff;
 
       const x = nodeMap.get(u)!.pos.x;
       const y = nodeMap.get(u)!.pos.y;
@@ -689,6 +790,8 @@ function updateVelocities() {
       y: uPos.y + uVel.y,
     };
   }
+
+  separateTestCases();
 }
 
 function buildSettings(): void {
@@ -810,11 +913,13 @@ function buildAlgoOverlay(): void {
     base.mstWeight = total;
   }
   if (settings.showBridges && bridgeMap !== undefined && cutMap !== undefined) {
-    const visible = new Set(g.edges);
     const names = new Set(g.nodes);
-    base.bridgeCount = [...bridgeMap].filter(
-      ([e, b]) => b && visible.has(e),
-    ).length;
+    // NOTE: g.edges keys are "u v r" while bridgeMap keys are "u v" (stored in
+    // both directions), so count over the visible edges, once per edge
+    base.bridgeCount = g.edges.filter((e) => {
+      const [u, v] = e.split(" ");
+      return u !== v && bridgeMap!.get(`${u} ${v}`) === true;
+    }).length;
     base.cutCount = [...cutMap].filter(([u, c]) => c && names.has(u)).length;
   }
 
@@ -1096,8 +1201,14 @@ export function updateSettings(s: Settings) {
 
 function resetMisplacedNodes() {
   nodes.map((u) => {
-    if (!nodeMap.get(u)!.inBounds()) {
-      nodeMap.get(u)!.resetPos();
+    const node = nodeMap.get(u)!;
+    // NOTE: clamp() keeps NaN, so a node that ever got a non-finite position
+    // would stay invisible forever; give it a fresh one
+    if (!Number.isFinite(node.pos.x) || !Number.isFinite(node.pos.y)) {
+      node.pos = generateRandomCoords();
+      node.vel = { x: 0, y: 0 };
+    } else if (!node.inBounds()) {
+      node.resetPos();
     }
   });
 }
@@ -1621,7 +1732,7 @@ function renderTestcaseBoundingBoxes(renderer: GraphRenderer) {
       ? FILL_COLORS_DARK[fixedCaseNumber % FILL_COLORS_LENGTH]
       : FILL_COLORS_LIGHT[fixedCaseNumber % FILL_COLORS_LENGTH];
 
-    const PAD = 52;
+    const PAD = casePad();
     renderer.setLineDash([2, 4]);
 
     renderer.textBaseline = "middle";
@@ -1636,10 +1747,11 @@ function renderTestcaseBoundingBoxes(renderer: GraphRenderer) {
       yPrint = bounds.yMin - settings.nodeRadius - PAD - settings.fontSize;
     }
 
+    // NOTE: keep the caption inside the canvas
     renderer.fillText(
       "#" + (fixedCaseNumber + 1).toString(),
-      bounds.xMin - settings.nodeRadius - PAD,
-      yPrint,
+      Math.max(4, bounds.xMin - settings.nodeRadius - PAD),
+      clamp(yPrint, settings.fontSize, canvasHeight - 4),
     );
 
     renderer.beginPath();
@@ -1697,19 +1809,11 @@ export function animateGraph(
 
     const curMS = performance.now();
 
-    if (curMS - saveMS >= 250) {
-      const savedState = ctxAnnotation.getImageData(
-        0,
-        0,
-        canvasWidth,
-        canvasHeight,
-      );
-      undoStates.push(savedState);
-
-      if (undoStates.length > MAX_UNDO) {
-        undoStates.shift();
-      }
-
+    if (
+      curMS - saveMS >= 250 &&
+      (settings.drawMode === "pen" || settings.drawMode === "erase")
+    ) {
+      pushHistory(annotationEntry(captureAnnotation()));
       saveMS = curMS;
     }
 
@@ -1752,32 +1856,89 @@ export function animateGraph(
     inErase = false;
   });
 
-  const undo = () => {
-    if (undoStates.length === 0) return;
+  // NOTE: the whole bitmap, so undo restores everything the pen layer holds
+  const captureAnnotation = (): ImageData =>
+    ctxAnnotation.getImageData(
+      0,
+      0,
+      ctxAnnotation.canvas.width,
+      ctxAnnotation.canvas.height,
+    );
 
-    const lastState = undoStates.pop();
+  const annotationEntry = (saved: ImageData): HistoryEntry => ({
+    heavy: true,
+    apply: () => {
+      const current = captureAnnotation();
+      // NOTE: a resize since the snapshot changes the bitmap size; paint it
+      // into the top-left corner like putImageData always does
+      ctxAnnotation.putImageData(saved, 0, 0);
+      return annotationEntry(current);
+    },
+  });
 
-    ctxAnnotation.putImageData(lastState as ImageData, 0, 0);
+  // NOTE: "Clear ALL Annotations" is undoable too
+  annotationClear = () => {
+    pushHistory(annotationEntry(captureAnnotation()));
+    ctxAnnotation.clearRect(
+      0,
+      0,
+      ctxAnnotation.canvas.width,
+      ctxAnnotation.canvas.height,
+    );
   };
 
-  window.addEventListener("keydown", (event: KeyboardEvent) => {
-    const isCtrl = event.ctrlKey || event.metaKey;
-    const isZ = event.key.toLowerCase() === "z";
-    const inInput = document.activeElement instanceof HTMLTextAreaElement;
-
-    if (isCtrl && isZ) {
-      if (inInput) return;
-
-      event.preventDefault();
-      const curMS = performance.now();
-
-      if (curMS - undoMS <= 100) return;
-
-      undo();
-
-      undoMS = curMS;
-    }
+  const nodeColorEntry = (u: string, color: number | undefined): HistoryEntry => ({
+    apply: () => {
+      const node = nodeMap.get(u);
+      if (node === undefined) return nodeColorEntry(u, color);
+      const current = node.markColor;
+      node.markColor = color;
+      return nodeColorEntry(u, current);
+    },
   });
+
+  const edgeColorEntry = (e: string, color: number | undefined): HistoryEntry => ({
+    apply: () => {
+      if (!edgeMap.has(e)) return edgeColorEntry(e, color);
+      const current = edgeMap.get(e);
+      edgeMap.set(e, color);
+      return edgeColorEntry(e, current);
+    },
+  });
+
+  // NOTE: Move tool: dragging empty space slides the whole drawing
+  let panning = false;
+  let panLast: Vector2D = { x: 0, y: 0 };
+
+  const panBy = (dxRaw: number, dyRaw: number) => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const u of nodes) {
+      if (nodesToConceal.has(u)) continue;
+      const p = nodeMap.get(u)!.pos;
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
+    if (minX === Infinity) return;
+
+    // NOTE: keep every visible node inside the canvas (and, with several
+    // testcases, their frames too)
+    const margin =
+      testCaseBoundingBoxes !== undefined ? nodeRadius + casePad() : nodeRadius;
+    const limit = (d: number, lo: number, hi: number) =>
+      lo > hi ? 0 : clamp(d, lo, hi);
+    const dx = limit(dxRaw, margin - minX, canvasWidth - margin - maxX);
+    const dy = limit(dyRaw, margin - minY, canvasHeight - margin - maxY);
+
+    for (const u of nodes) {
+      const node = nodeMap.get(u)!;
+      node.pos = { x: node.pos.x + dx, y: node.pos.y + dy };
+    }
+  };
 
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -1799,6 +1960,10 @@ export function animateGraph(
     if (draggedNodes.length) {
       draggedNodes = [draggedNodes[draggedNodes.length - 1]];
       canvas.style.cursor = "pointer";
+    } else if (settings.drawMode === "move") {
+      panning = true;
+      panLast = mousePos;
+      canvas.style.cursor = "grabbing";
     }
   });
 
@@ -1810,6 +1975,12 @@ export function animateGraph(
       y: event.offsetY,
     };
 
+    if (panning) {
+      panBy(mousePos.x - panLast.x, mousePos.y - panLast.y);
+      panLast = mousePos;
+      return;
+    }
+
     if (draggedNodes.length === 0) {
       let hasNode = false;
       nodes.map((u) => {
@@ -1820,7 +1991,7 @@ export function animateGraph(
       if (hasNode) {
         canvas.style.cursor = "pointer";
       } else {
-        canvas.style.cursor = "default";
+        canvas.style.cursor = settings.drawMode === "move" ? "grab" : "default";
       }
     }
   });
@@ -1838,28 +2009,47 @@ export function animateGraph(
           if (!sel) markOrder.push(u);
           buildAlgoOverlay();
         }
-        if (settings.markColor === 2) {
-          nodeMap.get(u)!.markColor = undefined;
-        } else if (settings.markColor >= 3) {
-          nodeMap.get(u)!.markColor = settings.markColor;
+        // NOTE: only the Paint tool colors; Move just drags and pans
+        if (settings.drawMode === "node") {
+          const prev = nodeMap.get(u)!.markColor;
+          let next = prev;
+          if (settings.markColor === 2) {
+            next = undefined;
+          } else if (settings.markColor >= 3) {
+            next = settings.markColor;
+          }
+          if (next !== prev) {
+            pushHistory(nodeColorEntry(u, prev));
+            nodeMap.get(u)!.markColor = next;
+          }
         }
         latestColorChangeMS = performance.now();
       } else if (coloredEdge) {
-        if (settings.markColor === 2) {
-          edgeMap.set(coloredEdge, undefined);
-        } else if (settings.markColor >= 3) {
-          edgeMap.set(coloredEdge, settings.markColor);
+        if (settings.drawMode === "node") {
+          const prev = edgeMap.get(coloredEdge);
+          let next = prev;
+          if (settings.markColor === 2) {
+            next = undefined;
+          } else if (settings.markColor >= 3) {
+            next = settings.markColor;
+          }
+          if (next !== prev) {
+            pushHistory(edgeColorEntry(coloredEdge, prev));
+            edgeMap.set(coloredEdge, next);
+          }
         }
         latestColorChangeMS = performance.now();
       }
     }
     draggedNodes = [];
+    panning = false;
     canvas.style.cursor = "default";
   });
 
   canvas.addEventListener("pointerleave", (event) => {
     event.preventDefault();
     draggedNodes = [];
+    panning = false;
     canvas.style.cursor = "default";
   });
 

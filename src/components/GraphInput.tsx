@@ -2,11 +2,12 @@ import { parseGraphInputEdges } from "./parseGraphInput";
 import { parseGraphInputParentChild } from "./parseGraphInput";
 import { parseGraphInputMatrix, parseNodeWeights } from "./parseGraphInput";
 import { useState, useEffect, useRef } from "react";
-import { initialEdgesMode } from "./shareState";
-import { convertGraph, warningText } from "./convertGraph";
+import { initialEdgesMode, initialMatrixBase } from "./shareState";
+import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
+import { HistoryEntry, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
 
-import { EdgesMode, Settings } from "../types";
+import { EdgesMode, InputFormat, Settings } from "../types";
 import { Graph, ParsedGraph } from "../types";
 import { TestCases } from "../types";
 import { Randomizer } from "../types";
@@ -18,6 +19,28 @@ import {
   summarizeRandomizer,
   validateRandomizer,
 } from "./generator";
+
+// NOTE: every box that holds user input; Clear / Random / view switches
+// snapshot them so they can be undone
+const SNAPSHOT_BOXES = [
+  "graphInputEdges",
+  "graphInputParent",
+  "graphInputChild",
+  "graphInputEdgeLabels",
+  "graphInputNodeWeights",
+  "graphInputNodeLabelsEdges",
+  "graphInputNodeLabelsParChild",
+  "graphInputRootsEdges",
+  "graphInputRootsParChild",
+];
+
+interface InputSnapshot {
+  values: Record<string, string>;
+  edgesMode: EdgesMode;
+  matrixBase: 0 | 1;
+  format: InputFormat;
+  directed: boolean;
+}
 
 interface Props {
   settings: Settings;
@@ -106,6 +129,69 @@ export function GraphInput({
   const edgesModeRef = useRef<EdgesMode>(edgesMode);
   edgesModeRef.current = edgesMode;
 
+  // NOTE: the matrix names its nodes base..base+n-1 (0 or 1)
+  const [matrixBase, setMatrixBase] = useState<0 | 1>(() =>
+    initialMatrixBase(inputId),
+  );
+  const matrixBaseRef = useRef<0 | 1>(matrixBase);
+  matrixBaseRef.current = matrixBase;
+
+  // NOTE: shown when the matrix would have to rename the nodes
+  const [renumberPrompt, setRenumberPrompt] = useState<boolean>(false);
+
+  const captureInput = (): InputSnapshot | undefined => {
+    const tc = testCases.get(inputId);
+    if (tc === undefined) return undefined;
+    const values: Record<string, string> = {};
+    for (const id of SNAPSHOT_BOXES) {
+      const el = document.getElementById(
+        id + inputId,
+      ) as HTMLTextAreaElement | null;
+      if (el !== null) values[id] = el.value;
+    }
+    return {
+      values,
+      edgesMode: edgesModeRef.current,
+      matrixBase: matrixBaseRef.current,
+      format: tc.inputFormat,
+      directed,
+    };
+  };
+
+  // NOTE: puts a snapshot back and returns the one it replaced (undefined if
+  // this tab is gone), so the history entry can be applied both ways
+  const applyInput = (snap: InputSnapshot): InputSnapshot | undefined => {
+    const previous = captureInput();
+    if (previous === undefined) return undefined;
+    for (const [id, value] of Object.entries(snap.values)) {
+      const el = document.getElementById(
+        id + inputId,
+      ) as HTMLTextAreaElement | null;
+      if (el !== null) el.value = value;
+    }
+    edgesModeRef.current = snap.edgesMode;
+    setEdgesMode(snap.edgesMode);
+    matrixBaseRef.current = snap.matrixBase;
+    setMatrixBase(snap.matrixBase);
+    setConvertNote(undefined);
+    setRenumberPrompt(false);
+    setFormat(snap.format);
+    setDirected(snap.directed);
+    setParseTick((t) => t + 1);
+    return previous;
+  };
+  const applyInputRef = useRef(applyInput);
+  applyInputRef.current = applyInput;
+
+  const inputEntry = (snap: InputSnapshot): HistoryEntry => ({
+    apply: () => inputEntry(applyInputRef.current(snap) ?? snap),
+  });
+
+  const recordInput = () => {
+    const snap = captureInput();
+    if (snap !== undefined) pushHistory(inputEntry(snap));
+  };
+
   const processGraphInput = () => {
     if (testCases.get(inputId) === undefined) return;
     syncExtra();
@@ -141,7 +227,14 @@ export function GraphInput({
       ).value;
       parsedGraph =
         edgesModeRef.current === "matrix"
-          ? parseGraphInputMatrix(roots, edgesText, labelsText, inputId, directed)
+          ? parseGraphInputMatrix(
+              roots,
+              edgesText,
+              labelsText,
+              inputId,
+              directed,
+              matrixBaseRef.current,
+            )
           : parseGraphInputEdges(roots, edgesText, labelsText, inputId);
       if (parsedGraph.status === "BAD") {
         setInputStatus(false);
@@ -207,6 +300,7 @@ export function GraphInput({
 
   // NOTE: writes a generated graph into this tab's textareas
   const writeRandomGraph = (r: RandomResult) => {
+    recordInput();
     const inputFormat = testCases.get(inputId)!.inputFormat;
 
     const isolated = new Set<number>();
@@ -403,15 +497,34 @@ export function GraphInput({
   // NOTE: switching view rewrites the boxes of the new view from the graph
   // of the old one, so both views always describe the same graph. If the
   // current text is invalid there is no graph to convert and nothing changes.
-  const chooseView = (v: "edges" | "matrix" | "parentChild") => {
+  const chooseView = (
+    v: "edges" | "matrix" | "parentChild",
+    confirmedRenumber = false,
+  ) => {
     if (v === view) return;
     const tc = testCases.get(inputId);
     if (tc === undefined) return;
     setConvertNote(undefined);
+    setRenumberPrompt(false);
+
+    let base = matrixBaseRef.current;
 
     if (isParChild || inputStatus) {
       const source = isParChild ? tc.graphParChild : tc.graphEdges;
-      const out = convertGraph(source, v, directed);
+
+      // NOTE: the matrix names nodes 0..n-1 or 1..n; keep the graph's own
+      // names when they already fit, otherwise ask before renumbering
+      if (v === "matrix") {
+        const fit = matrixBaseFor(source, base);
+        if (fit === undefined && !confirmedRenumber) {
+          setRenumberPrompt(true);
+          return;
+        }
+        if (fit !== undefined) base = fit;
+      }
+
+      recordInput();
+      const out = convertGraph(source, v, directed, base);
 
       const box = (id: string) =>
         document.getElementById(id + inputId) as HTMLTextAreaElement | null;
@@ -446,6 +559,11 @@ export function GraphInput({
       }
     }
 
+    if (v === "matrix") {
+      matrixBaseRef.current = base;
+      setMatrixBase(base);
+    }
+
     if (v === "parentChild") {
       setFormat("parentChild");
     } else {
@@ -453,6 +571,15 @@ export function GraphInput({
       edgesModeRef.current = v === "matrix" ? "matrix" : "list";
       setEdgesMode(edgesModeRef.current);
     }
+    setParseTick((t) => t + 1);
+  };
+
+  // NOTE: 0-indexed <-> 1-indexed matrix; the text stays, the node names shift
+  const chooseBase = (b: 0 | 1) => {
+    if (b === matrixBaseRef.current) return;
+    recordInput();
+    matrixBaseRef.current = b;
+    setMatrixBase(b);
     setParseTick((t) => t + 1);
   };
 
@@ -518,7 +645,7 @@ export function GraphInput({
           inputId === currentId
             ? `font-jetbrains flex flex-col border-2 rounded-lg bg-block
               shadow-shadow shadow border-border p-3 space-y-3 list-none
-              hover:border-border-hover mb-12`
+              hover:border-border-hover mb-2`
             : "hidden"
         }
       >
@@ -540,6 +667,51 @@ export function GraphInput({
           ))}
         </div>
 
+        {view === "matrix" ? (
+          <div className="flex flex-wrap items-center gap-1 text-xs">
+            <span className="font-light text-border-hover">
+              {en ? "Nodes" : "点编号"}
+            </span>
+            {([0, 1] as (0 | 1)[]).map((b) => (
+              <button
+                key={b}
+                className={chip(matrixBase === b)}
+                onClick={() => chooseBase(b)}
+              >
+                {en ? `${b}-indexed` : `${b}-索引`}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <></>
+        )}
+
+        {renumberPrompt ? (
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="text-format-bad-border">
+              {en
+                ? "A matrix needs nodes named 0…n-1 or 1…n, so your nodes would be renumbered. Continue?"
+                : "矩阵要求点编号为 0…n-1 或 1…n，继续将重新编号。是否继续？"}
+            </span>
+            <div className="flex gap-1">
+              <button
+                className={chip(true)}
+                onClick={() => chooseView("matrix", true)}
+              >
+                {en ? "Renumber" : "重新编号"}
+              </button>
+              <button
+                className={chip(false)}
+                onClick={() => setRenumberPrompt(false)}
+              >
+                {en ? "Cancel" : "取消"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <></>
+        )}
+
         {convertNote !== undefined ? (
           <div className="text-xs text-format-bad-border">{convertNote}</div>
         ) : (
@@ -551,6 +723,7 @@ export function GraphInput({
           name="graphInputEdges"
           id={"graphInputEdges" + inputId}
           data-edges-mode={edgesMode}
+          data-matrix-base={matrixBase}
           placeholder={
             view === "matrix"
               ? "[n]\na11 a12 ...\na21 a22 ..."
@@ -707,6 +880,15 @@ export function GraphInput({
                       "graphInputChild",
                       "graphInputEdgeLabels",
                     ];
+              const hasText = boxes.some(
+                (id) =>
+                  (
+                    document.getElementById(
+                      id + inputId,
+                    ) as HTMLTextAreaElement | null
+                  )?.value.trim() !== "",
+              );
+              if (hasText) recordInput();
               for (const id of boxes) {
                 const el = document.getElementById(
                   id + inputId,
