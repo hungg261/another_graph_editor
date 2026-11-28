@@ -231,6 +231,9 @@ function App() {
       localStorage.getItem("randomizerEdgeLabelMax") !== null
         ? localStorage.getItem("randomizerEdgeLabelMax")!
         : "",
+    hasNodeWeight: localStorage.getItem("randomizerHasNodeWeight") === "true",
+    nodeWeightMin: localStorage.getItem("randomizerNodeWeightMin") ?? "",
+    nodeWeightMax: localStorage.getItem("randomizerNodeWeightMax") ?? "",
   });
 
   return (

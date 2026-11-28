@@ -16,6 +16,7 @@ export function buildStats(
   g: ArcGraph,
   directed: boolean,
   edgeLabels: Map<string, string>,
+  nodeWeights: Map<string, number> = new Map(),
 ): TestCaseStats[] {
   const groups = new Map<number, string[]>();
   for (const u of g.nodes) {
@@ -89,6 +90,7 @@ export function buildStats(
       multiEdges,
       weightMin,
       weightMax,
+      ...nodeWeightRange(nodes, nodeWeights),
       connected: comps <= 1,
       tree: forest && comps === 1,
       forest,
@@ -98,4 +100,15 @@ export function buildStats(
   }
 
   return out;
+}
+
+function nodeWeightRange(
+  nodes: string[],
+  nodeWeights: Map<string, number>,
+): { nodeWeightMin?: number; nodeWeightMax?: number } {
+  const ws = nodes
+    .map((u) => nodeWeights.get(u))
+    .filter((w): w is number => w !== undefined);
+  if (ws.length === 0) return {};
+  return { nodeWeightMin: Math.min(...ws), nodeWeightMax: Math.max(...ws) };
 }

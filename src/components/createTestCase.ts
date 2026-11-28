@@ -3,12 +3,14 @@ import { getDefaultGraph } from "./utils";
 
 export interface EdgesParams {
   nodeLabels: string;
+  nodeWeights?: string;
   roots: string;
   edges: string;
 }
 
 export interface ParChildParams {
   nodeLabels: string;
+  nodeWeights?: string;
   roots: string;
   parent: string;
   child: string;
@@ -44,6 +46,7 @@ export function createTestCase(
     construct("graphInputNodeLabelsEdges", edges.nodeLabels, newTabId);
     construct("graphInputRootsEdges", edges.roots, newTabId);
     construct("graphInputEdges", edges.edges, newTabId);
+    construct("graphInputNodeWeights", edges.nodeWeights ?? "", newTabId);
   }
 
   if (parChild) {
@@ -52,6 +55,7 @@ export function createTestCase(
     construct("graphInputParent", parChild.parent, newTabId);
     construct("graphInputChild", parChild.child, newTabId);
     construct("graphInputEdgeLabels", parChild.edgeLabels, newTabId);
+    construct("graphInputNodeWeights", parChild.nodeWeights ?? "", newTabId);
   }
 }
 

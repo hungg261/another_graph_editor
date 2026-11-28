@@ -36,6 +36,7 @@ function loadOptions(): ExportOptions {
     indexing: "keep",
     weights: true,
     multiTest: false,
+    nodeWeights: true,
   };
   try {
     const raw = localStorage.getItem("exportOptions");
@@ -163,6 +164,11 @@ export function ExportScreen({
         <div className="flex space-x-4">
           {check(en ? "weights" : "边权", opt.weights, (weights) =>
             update({ weights }),
+          )}
+          {check(
+            en ? "node weights" : "点权",
+            opt.nodeWeights !== false,
+            (nodeWeights) => update({ nodeWeights }),
           )}
           {check(
             en ? "all testcases (t first)" : "所有测试用例（首行 t）",

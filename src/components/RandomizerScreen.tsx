@@ -504,6 +504,81 @@ export function RandomizerScreen({
               <div
                 title={
                   en
+                    ? "Give every node a random integer weight (written to Node weights)"
+                    : "给每个点一个随机整数点权（写入点权）"
+                }
+              >
+                {en ? "Node Weights" : "生成点权"}
+              </div>
+              <label className="relative inline w-12">
+                <input
+                  type="checkbox"
+                  checked={randomizerConfig.hasNodeWeight}
+                  id="randomizerHasNodeWeight"
+                  className="peer invisible"
+                  onChange={() => {
+                    const flipped = !randomizerConfig.hasNodeWeight;
+                    setRandomizerConfig((c) => ({ ...c, hasNodeWeight: flipped }));
+                    store("randomizerHasNodeWeight", String(flipped));
+                  }}
+                />
+                <span
+                  className="absolute top-0 left-0 w-12 h-6 cursor-pointer
+                    rounded-full bg-toggle-uncheck border-none transition-all
+                    duration-75 hover:bg-toggle-hover
+                    peer-checked:bg-toggle-check"
+                ></span>
+                <span
+                  className="absolute top-0.5 left-0.5 w-5 h-5 bg-toggle-circle
+                    rounded-full transition-all duration-75 cursor-pointer
+                    peer-checked:translate-x-6"
+                ></span>
+              </label>
+            </div>
+
+            {!randomizerConfig.hasNodeWeight ? (
+              <></>
+            ) : (
+              <div className="flex justify-between items-center">
+                <div>{en ? "Weight range [min, max]" : "点权范围 [min, max]"}</div>
+                <div className="flex space-x-3 items-center">
+                  <input
+                    type="text"
+                    placeholder="min"
+                    id="randomizerNodeWeightMin"
+                    defaultValue={randomizerConfig.nodeWeightMin}
+                    className="outline-none px-2 py-1 bg-ovr-darkened rounded-md
+                      w-12 opacity-50 focus:opacity-100 text-center"
+                    onKeyDown={handleTextAreaKeyDown}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setRandomizerConfig((c) => ({ ...c, nodeWeightMin: v }));
+                      store("randomizerNodeWeightMin", v);
+                    }}
+                  ></input>
+                  <div className="font-bold text-toggle-uncheck">{"=>"}</div>
+                  <input
+                    type="text"
+                    placeholder="max"
+                    id="randomizerNodeWeightMax"
+                    defaultValue={randomizerConfig.nodeWeightMax}
+                    className="outline-none px-2 py-1 bg-ovr-darkened rounded-md
+                      w-12 opacity-50 focus:opacity-100 text-center"
+                    onKeyDown={handleTextAreaKeyDown}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setRandomizerConfig((c) => ({ ...c, nodeWeightMax: v }));
+                      store("randomizerNodeWeightMax", v);
+                    }}
+                  ></input>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-between items-center">
+              <div
+                title={
+                  en
                     ? "Give every edge a random integer weight (off = unweighted)"
                     : "给每条边一个随机整数边权（关闭则无权）"
                 }

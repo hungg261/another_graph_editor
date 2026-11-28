@@ -5,6 +5,7 @@ export interface Graph {
   edges: string[];
   edgeLabels: Map<string, string>;
   nodeLabels: Map<string, string>;
+  nodeWeights: Map<string, number>; // from the Node weights box
 }
 
 export interface TestCase {
@@ -136,6 +137,8 @@ export interface TestCaseStats {
   multiEdges: number; // edges beyond the first between the same pair
   weightMin?: number;
   weightMax?: number;
+  nodeWeightMin?: number;
+  nodeWeightMax?: number;
   connected: boolean;
   tree: boolean;
   forest: boolean;
@@ -210,4 +213,7 @@ export interface Randomizer {
   hasEdgeLabel: boolean;
   edgeLabelMin: string;
   edgeLabelMax: string;
+  hasNodeWeight: boolean;
+  nodeWeightMin: string;
+  nodeWeightMax: string;
 }

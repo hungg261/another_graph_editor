@@ -52,7 +52,8 @@ non-integer weights are dropped) and says so under the buttons.
 | **LeetCode style** | A single line such as `[[2,4],[1,3],[2,1],[4,3]]` (no spaces inside). Works inside *Edges*. |
 | **Matrix** | The same box read as an adjacency matrix: `n` rows of `n` integers, optionally preceded by a line with just `n`. Nodes are `0 … n-1`, a non-zero entry is an edge, and values other than 0/1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or `a[j][i]`). |
 | **Parent-Child** | Two arrays `p` and `c`, where `p[i] → c[i]` is an edge, plus an optional array of edge labels. |
-| **Node labels** | (Under *Node labels · Roots*, which opens by itself when filled.) Values attached to nodes, in sorted node order (paste an array `a` straight in). Use `_` to skip a node. |
+| **Node weights** | Integers in sorted node order (paste an array `a` straight in), drawn small at the top-right of each node and used by the algorithms. `_` skips a node. One box per tab, always visible and shared by all three views. |
+| **Node labels** | (Under the collapsed *Node labels · Roots*, which opens by itself when filled.) Free text shown in a box above a node, in sorted node order. Use `_` to skip a node. Labels are only for display — no algorithm reads them. The **(i)** next to both titles explains the difference. |
 | **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
 
 > [!IMPORTANT]
@@ -61,7 +62,8 @@ non-integer weights are dropped) and says so under the buttons.
 > For parent arrays, make sure `p` lines up with `c`.
 
 The **Init** button imports a whole test case in a common contest format
-(with or without node values, one or many testcases).
+(with or without node values, one or many testcases); node values go to
+**Node weights**.
 
 <p align="center">
     <img src="screenshots/parentChild.png?" />
@@ -178,11 +180,12 @@ explaining the output.
 | | Sack (DSU on tree) | undirected | Heavy child edges bold, `moves=` = light edges above a node (≤ log₂ n), total vs. n·log₂ n | root |
 | | Centroid decomposition | undirected | `lvl=` in the centroid tree, first centroid `C` and its cut edges | |
 | | Virtual tree | undirected | Key nodes plus the LCAs they need (`key` / `lca+`), compressed paths highlighted | root, keys (or marked nodes) |
-| | Tree DP | undirected | Max independent set / min vertex cover (✓ nodes) or max matching (edges), weighted when labels / weights are integers | MIS · cover · matching |
+| | Tree DP | undirected | Max independent set / min vertex cover (✓ nodes) or max matching (edges), weighted by node / edge weights when given | MIS · cover · matching |
 
-Integer **node labels** double as node weights: Rooted Tree adds `sw=` and
-`Σw=`, Tree DP maximises / minimises the total weight. Matching in Tree DP
-uses edge weights when every edge has a non-negative integer one.
+**Node weights** (their own box, not the labels) feed the algorithms: Rooted
+Tree adds `sw=` and `Σw=`, Tree DP maximises / minimises the total weight.
+Matching in Tree DP uses edge weights when every edge has a non-negative
+integer one.
 
 Algorithms that take nodes read them from the small text boxes under the
 toggle (leave empty for the default) or from nodes you **marked** on the
@@ -243,7 +246,7 @@ configuration is valid.
 - **Ranges:** the **⚄** button next to a count turns it into a `min => max`
   range that is drawn on every generation (with *connected*, an impossibly
   small `m` is raised to `n - 1`).
-- Optional **node labels** and **edge weights** with their own ranges,
+- Optional **node weights**, **edge weights** and **node labels**, each with its own range,
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
 - Graphs are simple (no self-loops or repeated edges) and capped at 10 000
   nodes and 10 000 edges.
@@ -261,8 +264,9 @@ paste into a solution or a stress test.
 | Parent array | `n`, then each node's parent (undirected trees, rooted at the smallest node) |
 | DOT | Graphviz `graph` / `digraph` |
 
-Options: keep names / 0-indexed / 1-indexed, include weights, and export all
-testcases with the count `t` first.
+Options: keep names / 0-indexed / 1-indexed, include edge weights, include
+node weights (a line `a₁ … aₙ` right after the header, `[w=…]` in DOT), and
+export all testcases with the count `t` first.
 
 ### Share Links
 
@@ -285,6 +289,8 @@ the default settings; any static host serving `dist/` will do. If you host it
 under a sub-path, change `base` in `vite.config.ts`.
 
 ## Credits
+
+The same credits are shown in the app (**Credits**, bottom left).
 
 - [anAcc22/another_graph_editor](https://github.com/anAcc22/another_graph_editor), the original project this fork is based on
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)

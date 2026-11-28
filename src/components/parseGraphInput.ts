@@ -156,6 +156,7 @@ export function parseGraphInputParentChild(
       edges,
       edgeLabels,
       nodeLabels: mp,
+      nodeWeights: new Map<string, number>(),
     },
   };
 }
@@ -302,6 +303,7 @@ export function parseGraphInputEdges(
       edges,
       edgeLabels,
       nodeLabels: mp,
+      nodeWeights: new Map<string, number>(),
     },
   };
 }
@@ -368,4 +370,25 @@ export function parseGraphInputMatrix(
   }
 
   return parseGraphInputEdges(roots, lines.join("\n"), nodeLabels, testCaseNumber);
+}
+
+/* NOTE: node weights are given in sorted node order, like node labels: the
+ * i-th number belongs to the i-th node. `_` (or anything that is not an
+ * integer) leaves that node without a weight.
+ */
+export function parseNodeWeights(
+  sortedNodes: string[],
+  text: string,
+): Map<string, number> {
+  const tokens = text
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length);
+  const out = new Map<string, number>();
+  const len = Math.min(sortedNodes.length, tokens.length);
+  for (let i = 0; i < len; i++) {
+    const t = tokens[i];
+    if (parseInt(t).toString() === t) out.set(sortedNodes[i], parseInt(t));
+  }
+  return out;
 }
