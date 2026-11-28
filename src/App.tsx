@@ -11,7 +11,8 @@ import { ExportScreen } from "./components/ExportScreen";
 import { Settings } from "./types";
 import { SettingsFormat } from "./types";
 import { TestCase, TestCases } from "./types";
-import { Randomizer } from "./types";
+import { Randomizer, RandomDirection, GraphKind } from "./types";
+import { KINDS } from "./components/generator";
 import { SettingsFormatList } from "./types";
 
 import { getDefaultGraph } from "./components/utils";
@@ -26,6 +27,19 @@ import {
 
 const SHARED = sharedTestCases();
 const SHARED_IDS = SHARED === undefined ? [0] : [...SHARED.keys()];
+
+function loadKind(): GraphKind {
+  const saved = localStorage.getItem("randomizerKind");
+  const found = KINDS.find((k) => k.id === saved);
+  if (found !== undefined) return found.id;
+  // NOTE: older versions had a "tree" toggle instead of graph kinds
+  return localStorage.getItem("randomizerTree") === "true" ? "tree" : "general";
+}
+
+function loadDirection(): RandomDirection {
+  const saved = localStorage.getItem("randomizerDirection");
+  return saved === "directed" || saved === "random" ? saved : "undirected";
+}
 
 function App() {
   const [testCaseNumber, setTestCaseNumber] = useState<number>(
@@ -183,10 +197,9 @@ function App() {
       localStorage.getItem("randomizerConnected") !== null
         ? localStorage.getItem("randomizerConnected")! == "true"
         : false,
-    tree:
-      localStorage.getItem("randomizerTree") !== null
-        ? localStorage.getItem("randomizerTree")! == "true"
-        : false,
+    kind: loadKind(),
+    direction: loadDirection(),
+    shuffle: localStorage.getItem("randomizerShuffle") !== "false",
     hasNodeLabel:
       localStorage.getItem("randomizerHasNodeLabel") !== null
         ? localStorage.getItem("randomizerHasNodeLabel")! == "true"
@@ -245,6 +258,7 @@ function App() {
             randomizerConfig={randomizerConfig}
             setRandomizerConfig={setRandomizerConfig}
             currentId={currentId}
+            setDirected={setDirected}
           />
         ) : (
           <></>

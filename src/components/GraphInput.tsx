@@ -8,13 +8,13 @@ import { EdgesMode, Settings } from "../types";
 import { ParsedGraph } from "../types";
 import { TestCases } from "../types";
 import { Randomizer } from "../types";
-import { isInteger, padNode, randInt, sortNodes } from "./utils";
+import { padNode, sortNodes } from "./utils";
 
 import {
-  generateRandomGraph,
-  generateRandomNodeLabels,
-  resolveRandomizer,
+  RandomResult,
+  generateRandom,
   summarizeRandomizer,
+  validateRandomizer,
 } from "./generator";
 
 interface Props {
@@ -42,9 +42,6 @@ export function GraphInput({
   randomizerConfig,
 }: Props) {
   const [inputStatus, setInputStatus] = useState<boolean>(true);
-  const [randomizerError, setRandomizerError] = useState<string | undefined>(
-    undefined,
-  );
 
   const [edgesMode, setEdgesMode] = useState<EdgesMode>(() =>
     initialEdgesMode(inputId),
@@ -144,179 +141,71 @@ export function GraphInput({
     }
   };
 
-  // NOTE: fills the edges / parent-child textareas of this tab with a
-  // random graph built from the Randomizer configuration
+  // NOTE: writes a generated graph into this tab's textareas
+  const writeRandomGraph = (r: RandomResult) => {
+    const inputFormat = testCases.get(inputId)!.inputFormat;
+
+    const isolated = new Set<number>();
+    for (let u = 0; u < r.n; u++) isolated.add(u + r.indexing);
+    for (const [u, v] of r.edges) {
+      isolated.delete(u);
+      isolated.delete(v);
+    }
+
+    const set = (id: string, value: string) => {
+      (document.getElementById(id + inputId) as HTMLTextAreaElement).value =
+        value;
+    };
+
+    if (inputFormat === "edges") {
+      // NOTE: the output is an edge list, so leave matrix mode
+      edgesModeRef.current = "list";
+      setEdgesMode("list");
+      const lines = [...isolated].map(String);
+      r.edges.forEach(([u, v], i) => {
+        lines.push(r.weights ? `${u} ${v} ${r.weights[i]}` : `${u} ${v}`);
+      });
+      set("graphInputEdges", lines.join("\n"));
+      set("graphInputNodeLabelsEdges", r.nodeLabels ?? "");
+    } else {
+      const parents = r.edges.map(([u]) => u);
+      const children = r.edges.map(([, v]) => v);
+      for (const u of isolated) {
+        parents.push(u);
+        children.push(u);
+      }
+      set("graphInputParent", parents.join(" "));
+      set("graphInputChild", children.join(" "));
+      set("graphInputEdgeLabels", r.weights ? r.weights.join(" ") : "");
+      set("graphInputNodeLabelsParChild", r.nodeLabels ?? "");
+    }
+    processGraphInput();
+  };
+
+  // NOTE: the Random button; a configuration that does not validate opens
+  // the dialog, which shows what is wrong
   const fillRandomGraph = () => {
-    if (randomizerConfig.nodeCount.trim() === "") {
-      // NOTE: nothing to generate yet, so let the user configure it
+    if (validateRandomizer(randomizerConfig) !== undefined) {
       setRandomizer(true);
       return;
     }
-    const inputFormat = testCases.get(inputId)!.inputFormat;
     try {
-      const cfg = resolveRandomizer(randomizerConfig);
-      const graphEdges = generateRandomGraph(cfg);
-      let nodeLabels = "";
-      if (cfg.hasNodeLabel) {
-        nodeLabels = generateRandomNodeLabels(cfg);
-      }
-      let edgeL = 0;
-      let edgeR = 0;
-      if (cfg.hasEdgeLabel) {
-        if (
-          !isInteger(cfg.edgeLabelMin) ||
-          !isInteger(cfg.edgeLabelMax)
-        ) {
-          throw Error("invalid edge label range");
-        }
-        edgeL = parseInt(cfg.edgeLabelMin);
-        edgeR = parseInt(cfg.edgeLabelMax);
-        if (edgeR < edgeL) {
-          throw Error("invalid edge label range");
-        }
-      }
-      const left = new Set<number>();
-      for (
-        let u = 0;
-        u < parseInt(cfg.nodeCount);
-        u++
-      ) {
-        left.add(u + cfg.indexing);
-      }
-      for (const e of graphEdges) {
-        left.delete(e[0]);
-        left.delete(e[1]);
-      }
-      if (inputFormat === "edges") {
-        let edges = document.getElementById(
-          "graphInputEdges" + inputId,
-        ) as HTMLTextAreaElement;
-        let ans = "";
-        for (const u of left) ans += u + "\n";
-        for (let i = 0; i < graphEdges.length; i++) {
-          ans += graphEdges[i].join(" ");
-          if (cfg.hasEdgeLabel) {
-            ans += " " + randInt(edgeL, edgeR);
-          }
-          if (i != graphEdges.length - 1) ans += "\n";
-        }
-        edges.value = ans;
-        (
-          document.getElementById(
-            "graphInputNodeLabelsEdges" + inputId,
-          ) as HTMLTextAreaElement
-        ).value = nodeLabels;
-      } else {
-        let ps = document.getElementById(
-          "graphInputParent" + inputId,
-        ) as HTMLTextAreaElement;
-        let cs = document.getElementById(
-          "graphInputChild" + inputId,
-        ) as HTMLTextAreaElement;
-        let pAns = "";
-        let cAns = "";
-        let eAns = "";
-        for (let i = 0; i < graphEdges.length; i++) {
-          pAns += graphEdges[i][0];
-          cAns += graphEdges[i][1];
-          if (cfg.hasEdgeLabel) {
-            eAns += randInt(edgeL, edgeR);
-          }
-          if (i != graphEdges.length - 1) {
-            pAns += " ";
-            cAns += " ";
-            if (cfg.hasEdgeLabel) {
-              eAns += " ";
-            }
-          }
-        }
-        for (const u of left) {
-          pAns += " " + u;
-          cAns += " " + u;
-        }
-        ps.value = pAns;
-        cs.value = cAns;
-        (
-          document.getElementById(
-            "graphInputNodeLabelsParChild" + inputId,
-          ) as HTMLTextAreaElement
-        ).value = nodeLabels;
-        (
-          document.getElementById(
-            "graphInputEdgeLabels" + inputId,
-          ) as HTMLTextAreaElement
-        ).value = eAns;
-      }
-      setRandomizerError(undefined);
-      processGraphInput();
-    } catch (error: any) {
-      console.log(error);
-      if (error.message === `n must be an integer >= 0!`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `n must be an integer >= 0!`
-            : `n 必须是非负整数!`,
-        );
-      }
-      if (error.message === `m must be an integer >= 0!`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `m must be an integer >= 0!`
-            : `m 必须是非负整数!`,
-        );
-      }
-      if (error.message === `too many edges!`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `too many edges!`
-            : `边的数量过多!`,
-        );
-      }
-      if (error.message === `insufficient edges!`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `insufficient edges!`
-            : `边的数量过少!`,
-        );
-      }
-      if (error.message === `invalid node count range`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `invalid node count range`
-            : `节点数的范围不合法`,
-        );
-      }
-      if (error.message === `invalid edge count range`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `invalid edge count range`
-            : `边数的范围不合法`,
-        );
-      }
-      if (error.message === `invalid node label range`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `invalid node label range`
-            : `节点标签的范围不合法`,
-        );
-      }
-      if (error.message === `invalid edge label range`) {
-        setRandomizerError(
-          settings.language === "en"
-            ? `invalid edge label range`
-            : `边的标签的范围不合法`,
-        );
-      }
+      const result = generateRandom(randomizerConfig);
+      setDirected(result.directed);
+      writeRandomGraph(result);
+    } catch {
+      setRandomizer(true);
     }
-
   };
 
-  const fillRef = useRef(fillRandomGraph);
-  fillRef.current = fillRandomGraph;
+  // NOTE: the dialog's Generate button sends its result here
+  const writeRef = useRef(writeRandomGraph);
+  writeRef.current = writeRandomGraph;
 
   useEffect(() => {
     const onRandomize = (e: Event) => {
-      if ((e as CustomEvent<number>).detail === inputId) fillRef.current();
+      const d = (e as CustomEvent<{ id: number; result: RandomResult }>).detail;
+      if (d.id === inputId) writeRef.current(d.result);
     };
     window.addEventListener("randomize", onRandomize);
     return () => window.removeEventListener("randomize", onRandomize);
@@ -610,10 +499,6 @@ export function GraphInput({
                   className="p-0 hover:cursor-pointer"
                   onClick={() => {
                     setDirected(false);
-                    let checkbox = document.getElementById(
-                      "directedCheckbox" + inputId,
-                    ) as HTMLInputElement;
-                    checkbox.checked = false;
                   }}
                 >
                   {settings.language == "en" ? "Undirected" : "无向"}
@@ -631,10 +516,6 @@ export function GraphInput({
                   className="p-0 hover:cursor-pointer"
                   onClick={() => {
                     setDirected(true);
-                    let checkbox = document.getElementById(
-                      "directedCheckbox" + inputId,
-                    ) as HTMLInputElement;
-                    checkbox.checked = true;
                   }}
                 >
                   {settings.language == "en" ? "Directed" : "有向"}
@@ -644,11 +525,11 @@ export function GraphInput({
           </span>
           <label className="relative inline w-9">
             <input
-              onClick={() => setDirected(!directed)}
               type="checkbox"
               id={"directedCheckbox" + inputId}
               className="peer invisible"
-              defaultChecked={directed}
+              checked={directed}
+              onChange={() => setDirected(!directed)}
             />
             <span
               className="absolute top-0 left-0 w-9 h-5 cursor-pointer
@@ -930,13 +811,6 @@ export function GraphInput({
         >
           {summary}
         </button>
-        {randomizerError ? (
-          <footer className="text-format-bad-border">
-            ERROR: {randomizerError}
-          </footer>
-        ) : (
-          <></>
-        )}
       </li>
     </>
   );

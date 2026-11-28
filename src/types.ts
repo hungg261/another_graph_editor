@@ -162,6 +162,21 @@ export interface PositionMap {
 
 export type MarkBorder = "single" | "double";
 
+export type GraphKind =
+  | "general"
+  | "tree"
+  | "binaryTree"
+  | "path"
+  | "star"
+  | "cycle"
+  | "complete"
+  | "bipartite"
+  | "dag"
+  | "grid"
+  | "functional";
+
+export type RandomDirection = "undirected" | "directed" | "random";
+
 export interface Randomizer {
   indexing: number;
   nodeCount: string; // the value, or the lower end when nodeRandom
@@ -171,7 +186,9 @@ export interface Randomizer {
   edgeCountMax: string;
   edgeRandom: boolean;
   connected: boolean;
-  tree: boolean;
+  kind: GraphKind;
+  direction: RandomDirection;
+  shuffle: boolean; // randomly relabel the nodes (and shuffle edge order)
   hasNodeLabel: boolean;
   nodeLabelMin: string;
   nodeLabelMax: string;

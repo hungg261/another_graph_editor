@@ -5,9 +5,10 @@
 </p>
 
 A graph editor inspired by [CS Academy's graph editor](https://csacademy.com/app/graph_editor/),
-designed with competitive programming in mind.
+built for competitive programming: paste a test case, see the graph, run an
+algorithm on it, and copy it back out in the format your solution reads.
 
-Made with React, Typescript, Tailwind CSS, and HTML Canvas.
+Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 <p align="center">
     <img src="screenshots/main.png?" />
@@ -17,36 +18,45 @@ Made with React, Typescript, Tailwind CSS, and HTML Canvas.
 <em>A Multi-Component Graph</em>
 </p>
 
-## Features
+## Features at a Glance
 
-- Common input formats:
-  - A list of edges `u v [w]`, denoting an edge from node `u` to node `v`, where
-  `w` is an optional edge label.
-  - Leetcode-style edge list strings such as `[[2,4],[1,3],[2,1],[4,3]]`;
-  ensure that you do **not** put any spaces inside the string.
-  - A parent and child array, where `p[i]` and `c[i]` denote an edge from
-  node `p[i]` to `c[i]`.
-  - Assuming a nonzero number of nodes, you may also label each node. This
-  is useful in scenarios where you are offered an array `a`, where `a[i]`
-  corresponds to the value at node `i` (simply copy and paste the given array into
-  **node labels**).
-- Label offset (to convert a zero-indexed input to one-indexed and vice versa)
-- Dark/light themes
-- Undirected/directed graphs
-- Normal/tree/bipartite modes
-- Lock mode (fix all nodes in place)
-- Bridges and cut vertices
-- (Strongly-connected) components
-- Minimum spanning tree(s)
-- Multi-edge support
-- Multi-testcase support
+| Area | What you get |
+| --- | --- |
+| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
+| **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
+| **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
+| **Algorithms** | 16 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **CP tools** | Graph stats, export as problem input / DOT, share links, random graph generator with presets |
+| **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download, English / 简体中文 |
+
+## Input
+
+Pick an input format per tab and type away. The status badge turns red when
+the text cannot be parsed.
+
+| Format | Syntax |
+| --- | --- |
+| **Edges** | One edge per line: `u v` or `u v w` (`w` is the edge label / weight). `u` or `u u` alone adds a single node. |
+| **LeetCode style** | A single line such as `[[2,4],[1,3],[2,1],[4,3]]` (no spaces inside). Works inside *Edges*. |
+| **Edges → Matrix** | Switch the *Edges* box to **Matrix**: `n` rows of `n` integers, optionally preceded by a line with just `n`. Nodes are `0 … n-1`, a non-zero entry is an edge, and values other than 0/1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or `a[j][i]`). |
+| **Parent-Child** | Two arrays `p` and `c`, where `p[i] → c[i]` is an edge, plus an optional array of edge labels. |
+| **Node labels** | Values attached to nodes, in sorted node order (paste an array `a` straight in). Use `_` to skip a node. |
+| **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
+
+> [!IMPORTANT]
+> If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),
+> **omit** that line when pasting edges. A matrix may keep its leading `n`.
+> For parent arrays, make sure `p` lines up with `c`.
+
+The **Init** button imports a whole test case in a common contest format
+(with or without node values, one or many testcases).
 
 <p align="center">
     <img src="screenshots/parentChild.png?" />
 </p>
 
 <p align="center">
-<em>A Demonstration of the Parent-Child Input Format</em>
+<em>The Parent-Child Input Format</em>
 </p>
 
 <p align="center">
@@ -54,95 +64,57 @@ Made with React, Typescript, Tailwind CSS, and HTML Canvas.
 </p>
 
 <p align="center">
-<em>Leetcode-Style Edge Lists Work as Well Under Edges</em>
+<em>LeetCode-Style Edge Lists Work Under Edges</em>
 </p>
 
-> [!NOTE]
-> *Tree Mode* and *Bridges* are only available for undirected graphs.
+### Multiple Testcases
 
-## Usage
-
-Adjust the input format to your liking and type away!
-
-> [!IMPORTANT]
-> If you're coming from a platform like [Codeforces](https://codeforces.com/)
-> and the input data contains `n m`, representing the number of vertices and
-> edges respectively, please **omit** it when copy-pasting the test case data.
-> Similarly, if you have an array `p` where `p[i]` represents the parent of `i`,
-> double check that the parent array lines up with the child array.
-
-> [!TIP]
-> To enter a single node, enter `u` or `u u`.
-
-> [!TIP]
-> When entering node labels, if you want to skip over a particular node,
-> use the character '_' as a placeholder.
-
-## Handling Multiple Testcases/Graphs
-
-To add a new testcase, click the green button to add a new "tab". You
-may enter each test case into its own separate tab. To delete a tab, hover
-over the desired tab for a moment, and a red cross will show up. Click
-the red cross to delete it.
+Click the green **+** to add a tab; each tab holds its own graph and they are
+drawn together. Hover a tab to reveal the small red cross that deletes it.
 
 > [!CAUTION]
-> When you delete a tab, all graph data within that tab will be destroyed,
-> so please proceed with caution.
+> Deleting a tab destroys its graph data.
 
-## Node Coloring
+### Node Colouring
 
-Using the palette situated above the main canvas, you may select a color
-and upon clicking a node, it'll take on your selected color.
+Pick a colour in the palette above the canvas, then click nodes to paint them.
+The top-left circle resets the cursor, the red circle below it clears a node's
+colour. Painted colours override those produced by *Components* or *Bipartite
+Mode*.
 
-> [!CAUTION]
-> Your color will override those produced by *Components* or *Bipartite Mode*.
+## Settings Panels
 
-The top leftmost circle in the palette resets the cursor to normal, while
-the red circle just below it erases the color of any colored node.
-
-## Configuration
-
-There are three settings panels: **Modes**, **Algos**, and **Appearance**.
-**Modes** configures the main editor behavior, **Algos** lets you select
-an algorithm to display, and **Appearance** controls the renderer.
+There are three tabs: **Modes**, **Algos**, and **Appearance**.
 
 ### Modes
 
-#### Label Offset
-
-Allows you to convert between zero and one-indexed seamlessly.
-
-#### Tree Mode
-
-In this mode, the *first* node that appears in the input data becomes the root.
-Nodes are arranged in "layers" according to their position within the tree
-hierarchy, allowing for easier visualization.
+| Mode | What it does | Notes |
+| --- | --- | --- |
+| Label Offset | Shifts the displayed numbers by −2 … +2 | Converts 0- ↔ 1-indexed |
+| Tree Mode | Lays nodes out in layers from the roots; non-trees show a DFS tree with back edges dotted | Undirected only |
+| Bipartite Mode | Colours and positions the two sides | Only available if the graph is bipartite |
+| Grid Mode | Arranges nodes on a grid | |
+| Lock Mode | Freezes every node in place | By default nodes repel and edges pull |
+| Mark / Unmark Nodes on Click | Click a node to mark it (double border); marked nodes can pick the source / target / root for algorithms | |
+| Fixed Mode | Keeps marked nodes in place | Needs marking |
+| Multiedge Mode | Allows several edges between two nodes | On by default; off keeps only the first |
+| Edge Physics | Nodes push nearby edges, curving them | |
 
 <p align="center">
     <img src="screenshots/twoRootBefore.png?" />
 </p>
 
 <p align="center">
-<em>Node 1 is the Original Root</em>
+<em>Tree Mode: Node 1 is the Original Root</em>
 </p>
-
-To set some arbitrary root, say node 2, as the root, under the *Roots*
-section, type `2`, and it'll become the root of the tree. In scenarios where
-you have multiple trees, simply type a comma-separated list of all the roots.
-A caveat is that if you type two nodes that belong to the same tree under
-*Roots*, the one that comes first takes precedence, i.e., if you type
-`2 1`, then node 2 is the root, but if you type `1 2`, then node 1 is the root.
 
 <p align="center">
     <img src="screenshots/twoRootAfter.png?" />
 </p>
 
 <p align="center">
-<em>Node 2 is the New Root</em>
+<em>Typing `2` under *Roots* makes Node 2 the Root</em>
 </p>
-
-What happens if the graph isn't a tree? Well, the **DFS Tree** would be
-displayed instead, where *back edges* are displayed as dotted lines.
 
 <p align="center">
     <img src="screenshots/dfsTree.png?" />
@@ -152,86 +124,64 @@ displayed instead, where *back edges* are displayed as dotted lines.
 <em>A DFS Tree With Bridges and Cut Vertices Shown</em>
 </p>
 
-#### Bipartite Mode
-
-Bipartite graphs may also be displayed. Nodes of each disjoint set are
-colored (and positioned) differently.
-
 <p align="center">
     <img src="screenshots/bipartite.png?" />
 </p>
 
 <p align="center">
-<em>A Bipartite Graph</em>
+<em>Bipartite Mode</em>
 </p>
-
-> [!CAUTION]
-> When enabled, both *Tree Mode* and *Components* will be *unset*. This works
-> in reverse as well, when either *Tree Mode* or *Components* is set, *Bipartite
-> Mode* will be turned off.
-
-> [!TIP]
-> If the graph isn't bipartite, this mode becomes unavailable.
-
-#### Grid Mode
-
-Displays the graph in a grid layout.
-
-#### Lock Mode
-
-By default, the graph is in *Force Mode*, where edges hold everything together
-and nodes repel one another, creating a cool space-like effect. To disable
-this behavior and fix all nodes in place, simply toggle *Lock Mode*.
-
-#### Mark/Unmark Nodes on Click
-
-When enabled, you may *mark* a node by clicking it. These nodes have a double
-border.
-
-#### Fixed Mode (Requires Mark/Unmark Nodes on Click)
-
-If you wish to fix *marked nodes* in place, toggle *Fixed Mode*.
-
-#### Multiedge Mode
-
-This mode allows for multiple edges between two nodes, it's enabled by
-default. When disabled, no matter how many times you enter the same edge,
-only a single one would be registered.
-
-#### Edge Physics
-
-When enabled, nodes exert forces on nearby edges, curving them as a result.
 
 ### Algos
 
-#### Components
+At the top, **Graph Stats** lists for every testcase `n`, `m`, degrees (in/out
+when directed), components, weight range and multi-edges, and
+whether it is connected / a tree / a forest / bipartite / a DAG.
 
-This mode reveals the connected components of a graph.
+Below it the algorithms sit in four collapsible groups (the open/closed state
+is remembered). The search box filters by name and keywords in English or
+Chinese (`dinic`, `lca`, `强连通` …); algorithms that do not apply to the
+current graph type still show up, dimmed. Every title has an **(i)** tooltip
+explaining the output.
+
+| Group | Algorithm | Graph | Shows | Nodes |
+| --- | --- | --- | --- | --- |
+| Connectivity | Components / SCC | both | One colour per (strongly) connected component | |
+| | SCC condensation | directed | `scc=k` in topological order of the condensed DAG; edges between SCCs bold | |
+| | Edge-biconnected components | undirected | Node colour per component | |
+| | Vertex-biconnected components | undirected | Edge colour per component; cut vertices get several colours | |
+| | Bridges and cut vertices | undirected | Bridges as double lines, cut vertices as hexagons | |
+| Paths & Cycles | Shortest paths | both | `d=` distances, shortest-path tree bold, path to the target highlighted; picks BFS / 0-1 BFS / Dijkstra / Bellman-Ford from the weights (`d=-∞` for negative cycles) | source, target |
+| | Topological sort | directed | `#k` order (Kahn); otherwise one cycle in red | |
+| | Euler path / circuit | both | `#k` on edges in walk order, `start` / `end`; if none exists, the offending nodes are marked | |
+| | DFS order and edge types | both | `[tin,tout]`; tree edges bold, back (`B`), forward (`F`) and cross (`C`) edges labelled | root |
+| | Shortest cycle (girth) | both | Shortest cycle in red | |
+| Flow & Matching | Max flow / min cut | both | `flow/capacity` on edges (weights, or 1 each), min cut in red, total flow | source, sink |
+| | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
+| Trees | Minimum spanning tree(s) | undirected | MST edges bold; needs an integer weight on every edge | |
+| | Tree diameter | undirected | Diameter endpoints and centre | |
+| | Rooted tree | undirected | `dep`, `sz` per node and an LCA query | root, u, v |
+| | Tree centroid | undirected | Centroid(s) with `max=` | |
+
+Algorithms that take nodes read them from the small text boxes under the
+toggle (leave empty for the default) or from nodes you **marked** on the
+canvas (first = source/u, second = target/v).
 
 > [!NOTE]
-> For directed graphs, **strongly connected components** are displayed.
+> Algorithms that label edges (Euler, flow, DFS) replace the edge's own
+> weight text while enabled.
 
-#### Edge-Biconnected Components
+Some toggles exclude each other. Hovering a toggle that would switch others
+off outlines them in red, and the **⇄** icon next to its title lists exactly
+what turns off:
 
-Nodes belonging to the same component share the same color.
-
-#### Vertex-Biconnected Components
-
-Edges belonging to the same component share the same color.
-
-#### Bridges and Cut Vertices
-
-A *bridge* is an edge that increases the number of components when removed.
-A *cut vertex* (aka articulation point) is defined similarly.
-
-Bridges are represented with two parallel lines, while cut vertices take
-on a hexagonal shape.
-
-#### Minimum Spanning Tree(s)
-
-If *all* edge weights are provided and they are of numeric value, this mode
-becomes available. MSTs are computed for each component, and edges that
-are part of the MSTs are bolded.
+| Turning on … | … turns off |
+| --- | --- |
+| Bipartite Mode | Tree Mode, Grid Mode, Components, VBCC, EBCC |
+| Tree Mode, Grid Mode | each other and Bipartite Mode |
+| Components | Bipartite Mode, VBCC, EBCC |
+| Bridges | VBCC, EBCC |
+| VBCC, EBCC | each other, Bipartite Mode, Components, Bridges |
 
 <p align="center">
     <img src="screenshots/mst.png?" />
@@ -243,22 +193,75 @@ are part of the MSTs are bolded.
 
 ### Appearance
 
-In addition to the light/dark themes, there are multiple sliders available
-for altering parameters like the node radius, font size, etc. Your settings
-are saved across refreshes using `localStorage`.
+Light / dark theme and sliders for node radius, font size, edge length, border
+widths and more. Settings are saved in `localStorage`.
 
-## Deployment
+## Competitive Programming Tools
 
-- Download the repository (e.g., using `git clone`).
-- Navigate to the project's root directory.
-- (optional) The default deployment path is `/another_graph_editor/`. If necessary, you can 
-   modify `base: "/another_graph_editor/"` in `vite.config.ts` to something else.
-- Install dependencies and build:
-  ```bash
-  npm install
-  npm run build
-  ```
-- The build will be found in `dist/`.
+### Random Graphs
+
+The **Random** button fills the current tab with a random graph; the **⚙**
+button (and the summary line under it) opens the configuration. Errors are
+shown live inside the dialog and **Generate** stays disabled until the
+configuration is valid.
+
+| Preset | Parameters | Directed version |
+| --- | --- | --- |
+| General | n, m, *connected* | each edge gets a random direction |
+| Tree | n | edges point away from a random root |
+| Binary tree | n | parent → child |
+| Path / Star / Cycle | n (cycle: n ≥ 3) | along the path / centre → leaf / around the cycle |
+| Complete | n | random tournament |
+| Bipartite | n, m, *connected* | left → right |
+| DAG | n, m, *connected* | always directed |
+| Grid | rows, cols | right / down |
+| Functional | n ≥ 2 | always directed (`i → f(i)`) |
+
+- **Direction:** undirected, directed or random per generation. Generating
+  also switches the whole editor to that mode.
+- **Ranges:** the **⚄** button next to a count turns it into a `min => max`
+  range that is drawn on every generation (with *connected*, an impossibly
+  small `m` is raised to `n - 1`).
+- Optional **node labels** and **edge weights** with their own ranges,
+  0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
+- Graphs are simple (no self-loops or repeated edges) and capped at 10 000
+  nodes and 10 000 edges.
+
+### Export
+
+The **Export** button under the canvas turns the graph back into text you can
+paste into a solution or a stress test.
+
+| Format | Output |
+| --- | --- |
+| Edge list | `n m`, then `u v [w]` per edge |
+| Adjacency list | `n`, then `deg v₁ v₂ …` per node (weights as `v:w`) |
+| Matrix | `n`, then the `n × n` matrix (parallel edges add up) |
+| Parent array | `n`, then each node's parent (undirected trees, rooted at the smallest node) |
+| DOT | Graphviz `graph` / `digraph` |
+
+Options: keep names / 0-indexed / 1-indexed, include weights, and export all
+testcases with the count `t` first.
+
+### Share Links
+
+**Share** (bottom left) copies a link that reopens every tab exactly as typed:
+inputs, input format, matrix mode and directed / undirected. The data lives in
+the URL hash, so nothing is uploaded anywhere.
+
+## Development
+
+```bash
+npm install
+npm run dev      # local dev server
+npm run build    # type-check and build into dist/
+npm run lint
+```
+
+The app is a static Vite build (`base: "/"`). The repository includes a
+`vercel.json`, so importing it into [Vercel](https://vercel.com/) works with
+the default settings; any static host serving `dist/` will do. If you host it
+under a sub-path, change `base` in `vite.config.ts`.
 
 ## Credits
 
