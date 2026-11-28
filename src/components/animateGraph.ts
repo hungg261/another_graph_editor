@@ -400,13 +400,87 @@ function updateNodes(graphNodes: string[]): void {
         lastDeletedNodePos = { x: -1, y: -1 };
       }
 
+      const saved = pendingLayout?.nodes[u];
+      if (saved !== undefined) coords = { x: saved.x, y: saved.y };
+
       nodes.push(u);
 
-      nodeMap.set(u, new Node(coords.x, coords.y));
+      const node = new Node(coords.x, coords.y);
+      if (saved !== undefined) {
+        node.markColor = saved.c;
+        node.selected = saved.s === true;
+        delete pendingLayout!.nodes[u];
+      }
+      nodeMap.set(u, node);
     }
   }
 
   nodes = graphNodes;
+
+  // NOTE: restored marked nodes keep the order they were marked in
+  if (pendingLayout !== undefined && pendingLayout.markOrder.length) {
+    const restored = pendingLayout.markOrder.filter(
+      (u) => nodeMap.get(u)?.selected === true,
+    );
+    if (restored.length) {
+      markOrder = [
+        ...restored,
+        ...markOrder.filter((u) => !restored.includes(u)),
+      ];
+      pendingLayout.markOrder = pendingLayout.markOrder.filter(
+        (u) => !restored.includes(u),
+      );
+    }
+  }
+}
+
+/* NOTE: <<- Session layout ->>
+ * A full-session share stores node positions / paint / marks and edge paint.
+ * `setPendingLayout` queues them; nodes and edges pick their entry up when
+ * they are created by the next parses. Keys are padded node ids.
+ */
+export interface NodeLayout {
+  x: number;
+  y: number;
+  c?: number;
+  s?: boolean;
+}
+
+export interface GraphLayout {
+  nodes: Record<string, NodeLayout>;
+  edges: Record<string, number>;
+  markOrder: string[];
+}
+
+let pendingLayout: GraphLayout | undefined = undefined;
+
+export function setPendingLayout(layout: GraphLayout): void {
+  pendingLayout = layout;
+  // NOTE: drop leftovers so later, unrelated nodes don't inherit them
+  setTimeout(() => {
+    if (pendingLayout === layout) pendingLayout = undefined;
+  }, 3000);
+}
+
+export function getGraphLayout(): GraphLayout {
+  const layout: GraphLayout = { nodes: {}, edges: {}, markOrder: [] };
+  for (const u of nodes) {
+    if (nodesToConceal.has(u)) continue;
+    const node = nodeMap.get(u);
+    if (node === undefined) continue;
+    const entry: NodeLayout = {
+      x: Math.round(node.pos.x * 10) / 10,
+      y: Math.round(node.pos.y * 10) / 10,
+    };
+    if (node.markColor !== undefined) entry.c = node.markColor;
+    if (node.selected) entry.s = true;
+    layout.nodes[u] = entry;
+  }
+  edgeMap.forEach((c, e) => {
+    if (c !== undefined && edges.includes(e)) layout.edges[e] = c;
+  });
+  layout.markOrder = markOrder.filter((u) => nodeMap.get(u)?.selected);
+  return layout;
 }
 
 function updateEdges(graphEdges: string[]): void {
@@ -429,6 +503,16 @@ function updateEdges(graphEdges: string[]): void {
       edgeMap.delete(e);
     }
   });
+
+  if (pendingLayout !== undefined) {
+    for (const e of edges) {
+      const c = pendingLayout.edges[e];
+      if (c !== undefined) {
+        edgeMap.set(e, c);
+        delete pendingLayout.edges[e];
+      }
+    }
+  }
 }
 
 function updateVelocities() {

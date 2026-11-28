@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Settings, TestCases } from "../types";
 import {
   ExportFormat,
@@ -6,6 +6,12 @@ import {
   ExportOptions,
   exportGraphs,
 } from "./exportGraph";
+import {
+  ShareMode,
+  buildShareCode,
+  downloadText,
+  shareFileText,
+} from "./shareState";
 
 interface Props {
   settings: Settings;
@@ -16,13 +22,38 @@ interface Props {
   currentId: number;
 }
 
-const FORMATS: { id: ExportFormat; en: string; cn: string }[] = [
+// NOTE: "code" is the share code (see shareState), not a problem format
+type View = ExportFormat | "code";
+
+const FORMATS: { id: View; en: string; cn: string }[] = [
   { id: "edges", en: "Edge list", cn: "边列表" },
   { id: "adjList", en: "Adj. list", cn: "邻接表" },
   { id: "matrix", en: "Matrix", cn: "邻接矩阵" },
   { id: "parent", en: "Parent array", cn: "父节点数组" },
   { id: "dot", en: "DOT", cn: "DOT" },
+  { id: "code", en: "Share code", cn: "分享代码" },
 ];
+
+const SHARE_MODES: { id: ShareMode; en: string; cn: string }[] = [
+  { id: "graph", en: "graph only", cn: "仅图" },
+  { id: "session", en: "graph + algorithms + drawing", cn: "图 + 算法 + 绘制" },
+];
+
+function loadFlag(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function saveFlag(key: string, v: string): void {
+  try {
+    localStorage.setItem(key, v);
+  } catch {
+    // NOTE: storage may be unavailable
+  }
+}
 
 const INDEXINGS: { id: ExportIndexing; en: string; cn: string }[] = [
   { id: "keep", en: "keep", cn: "保持" },
@@ -87,6 +118,13 @@ export function ExportScreen({
 }: Props) {
   const [opt, setOpt] = useState<ExportOptions>(loadOptions);
   const [copied, setCopied] = useState<boolean>(false);
+  const [codeView, setCodeView] = useState<boolean>(
+    () => loadFlag("exportCodeView") === "true",
+  );
+  const [shareMode, setShareMode] = useState<ShareMode>(() =>
+    loadFlag("exportShareMode") === "session" ? "session" : "graph",
+  );
+  const [code, setCode] = useState<string>("");
   const en = settings.language === "en";
   const lang = settings.language;
 
@@ -103,7 +141,20 @@ export function ExportScreen({
   };
 
   const order = opt.multiTest ? tabs : [currentId];
-  const { text, error } = exportGraphs(testCases, directed, opt, order);
+  const exported = exportGraphs(testCases, directed, opt, order);
+  const text = codeView ? code : exported.text;
+  const error = codeView ? undefined : exported.error;
+
+  useEffect(() => {
+    if (!codeView) return;
+    let alive = true;
+    buildShareCode(shareMode, directed, tabs, testCases, settings).then(
+      (c) => alive && setCode(c),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [codeView, shareMode, directed, tabs, testCases, settings]);
 
   const check = (
     label: string,
@@ -151,17 +202,40 @@ export function ExportScreen({
 
         <Segmented
           items={FORMATS}
-          value={opt.format}
-          onChange={(format) => update({ format })}
+          value={codeView ? "code" : opt.format}
+          onChange={(v) => {
+            setCodeView(v === "code");
+            saveFlag("exportCodeView", String(v === "code"));
+            if (v !== "code") update({ format: v });
+          }}
           lang={lang}
         />
-        <Segmented
-          items={INDEXINGS}
-          value={opt.indexing}
-          onChange={(indexing) => update({ indexing })}
-          lang={lang}
-        />
-        <div className="flex space-x-4">
+        {codeView ? (
+          <>
+            <Segmented
+              items={SHARE_MODES}
+              value={shareMode}
+              onChange={(m) => {
+                setShareMode(m);
+                saveFlag("exportShareMode", m);
+              }}
+              lang={lang}
+            />
+            <div className="text-xs opacity-70">
+              {en
+                ? "Paste it into Import, or download it as a file and upload it there."
+                : "粘贴到导入中，或下载为文件后在导入中上传。"}
+            </div>
+          </>
+        ) : (
+          <Segmented
+            items={INDEXINGS}
+            value={opt.indexing}
+            onChange={(indexing) => update({ indexing })}
+            lang={lang}
+          />
+        )}
+        <div className={codeView ? "hidden" : "flex space-x-4"}>
           {check(en ? "weights" : "边权", opt.weights, (weights) =>
             update({ weights }),
           )}
@@ -185,14 +259,33 @@ export function ExportScreen({
 
         <textarea
           readOnly
-          wrap="off"
+          wrap={codeView ? "soft" : "off"}
           rows={12}
           value={text}
-          className="bg-ovr font-jetbrains resize-none border-2 rounded-md px-2
-            py-1 focus:outline-none text-sm border-border no-scrollbar"
+          className={`bg-ovr font-jetbrains resize-none border-2 rounded-md px-2
+            py-1 focus:outline-none text-sm border-border no-scrollbar ${
+              codeView ? "break-all" : ""
+            }`}
         ></textarea>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end space-x-2">
+          {codeView ? (
+            <button
+              className="bg-randomize hover:bg-randomize-hover
+                active:bg-randomize-active rounded-md px-2 py-1 text-sm"
+              onClick={() =>
+                downloadText(
+                  "graph" + Date.now() + ".age",
+                  shareFileText(shareMode, directed, tabs, testCases, settings),
+                  "application/json",
+                )
+              }
+            >
+              {en ? "Download file" : "下载文件"}
+            </button>
+          ) : (
+            <></>
+          )}
           <button
             className="bg-clear-normal hover:bg-clear-hover active:bg-clear-active
               rounded-md px-2 py-1 text-sm disabled:opacity-50"

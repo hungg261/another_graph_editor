@@ -7,6 +7,8 @@ import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
 import { ExportScreen } from "./components/ExportScreen";
+import { ImportScreen } from "./components/ImportScreen";
+import { ShareButtons } from "./components/ShareButtons";
 
 import { Settings } from "./types";
 import { SettingsFormat } from "./types";
@@ -20,13 +22,10 @@ import { getDefaultGraph } from "./components/utils";
 import { useEffect, useState } from "react";
 import {
   applySharedInputs,
-  buildShareUrl,
   sharedDirected,
+  sharedSettings,
   sharedTestCases,
 } from "./components/shareState";
-
-const SHARED = sharedTestCases();
-const SHARED_IDS = SHARED === undefined ? [0] : [...SHARED.keys()];
 
 function loadKind(): GraphKind {
   const saved = localStorage.getItem("randomizerKind");
@@ -42,6 +41,10 @@ function loadDirection(): RandomDirection {
 }
 
 function App() {
+  // NOTE: the shared state is decoded before the first render (main.tsx)
+  const [SHARED] = useState(sharedTestCases);
+  const SHARED_IDS = SHARED === undefined ? [0] : [...SHARED.keys()];
+
   const [testCaseNumber, setTestCaseNumber] = useState<number>(
     SHARED_IDS.length - 1,
   );
@@ -62,12 +65,12 @@ function App() {
   const [tabs, setTabs] = useState<number[]>(SHARED_IDS);
   const [inputs, setInputs] = useState<number[]>(SHARED_IDS);
 
-  const [shareCopied, setShareCopied] = useState<boolean>(false);
+  const [importOpen, setImportOpen] = useState<boolean>(false);
   const [exportOpen, setExportOpen] = useState<boolean>(false);
 
   useEffect(() => applySharedInputs(), []);
 
-  const [settings, setSettings] = useState<Settings>({
+  const [settings, setSettings] = useState<Settings>(() => ({
     language:
       localStorage.getItem("language") !== null
         ? (localStorage.getItem("language")! as "en" | "cn")
@@ -178,7 +181,8 @@ function App() {
         ? (localStorage.getItem("settingsFormat") as SettingsFormat)
         : "modes",
     gridMode: false,
-  });
+    ...sharedSettings(),
+  }));
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
@@ -287,6 +291,12 @@ function App() {
           <></>
         )}
 
+        {importOpen ? (
+          <ImportScreen settings={settings} setImport={setImportOpen} />
+        ) : (
+          <></>
+        )}
+
         <InputTabs
           settings={settings}
           tabs={tabs}
@@ -313,6 +323,7 @@ function App() {
             settings={settings}
             setSettings={setSettings}
             setExport={setExportOpen}
+            setImport={setImportOpen}
           />
         </div>
 
@@ -330,33 +341,12 @@ function App() {
           settings={settings}
           setSettings={setSettings}
           extra={
-            <button
-              className="flex items-center h-7 px-2 border-2 border-border
-                rounded-md bg-block hover:border-border-hover"
-              title={
-                settings.language === "en"
-                  ? "Copy a link that reopens these inputs"
-                  : "复制可恢复当前输入的链接"
-              }
-              onClick={() => {
-                const url = buildShareUrl(directed, tabs, testCases);
-                navigator.clipboard
-                  ?.writeText(url)
-                  .then(() => {
-                    setShareCopied(true);
-                    setTimeout(() => setShareCopied(false), 1500);
-                  })
-                  .catch(() => window.prompt("URL", url));
-              }}
-            >
-              {shareCopied
-                ? settings.language === "en"
-                  ? "Copied!"
-                  : "已复制!"
-                : settings.language === "en"
-                  ? "Share"
-                  : "分享"}
-            </button>
+            <ShareButtons
+              settings={settings}
+              directed={directed}
+              tabs={tabs}
+              testCases={testCases}
+            />
           }
         />
       </div>

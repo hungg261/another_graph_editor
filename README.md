@@ -33,7 +33,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
-| **CP tools** | Graph stats, export as problem input / DOT, share links, random graph generator with presets |
+| **CP tools** | Graph stats, export as problem input / DOT, share / import links and files, random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download, English / 简体中文 |
 
 ## Input
@@ -268,11 +268,30 @@ Options: keep names / 0-indexed / 1-indexed, include edge weights, include
 node weights (a line `a₁ … aₙ` right after the header, `[w=…]` in DOT), and
 export all testcases with the count `t` first.
 
-### Share Links
+### Share, Import and Export Code
 
-**Share** (bottom left) copies a link that reopens every tab exactly as typed:
-inputs, input format, matrix mode and directed / undirected. The data lives in
-the URL hash, so nothing is uploaded anywhere.
+**Share** (bottom left) copies a link that reopens the graph. The `▾` next to
+it picks what goes into the link:
+
+- **Graph only** (default): every tab exactly as typed (inputs, input format,
+  matrix mode, directed / undirected).
+- **Graph + algorithms + drawing**: also the enabled algorithms and their
+  parameters, the mode toggles, node positions, painted nodes / edges, marked
+  nodes and pen strokes, so you can keep working where you left off. Language,
+  theme and size settings are not included.
+
+Everything lives in the URL hash, so nothing is uploaded anywhere.
+
+The same data is available as a plain code: choose **Share code** in the
+Export dialog to copy it or **Download file** (readable JSON, `.age`). The
+**Import** button next to Export takes a pasted code or link, or an uploaded
+file, and replaces the current tabs with it.
+
+### Image Download
+
+**PNG** / **SVG** under the canvas open a preview dialog. Pick the background
+(canvas colour, transparent, or a custom colour) and whether pen drawings are
+included, then download.
 
 ## Development
 
