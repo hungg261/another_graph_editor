@@ -65,6 +65,8 @@ function App() {
   const [tabs, setTabs] = useState<number[]>(SHARED_IDS);
   const [inputs, setInputs] = useState<number[]>(SHARED_IDS);
 
+  // NOTE: tabs whose graph is temporarily hidden on the canvas (not saved)
+  const [hiddenTabs, setHiddenTabs] = useState<Set<number>>(new Set());
   const [importOpen, setImportOpen] = useState<boolean>(false);
   const [exportOpen, setExportOpen] = useState<boolean>(false);
 
@@ -208,6 +210,8 @@ function App() {
       localStorage.getItem("randomizerConnected") !== null
         ? localStorage.getItem("randomizerConnected")! == "true"
         : false,
+    selfLoops: localStorage.getItem("randomizerSelfLoops") === "true",
+    multiEdges: localStorage.getItem("randomizerMultiEdges") === "true",
     kind: loadKind(),
     direction: loadDirection(),
     shuffle: localStorage.getItem("randomizerShuffle") !== "false",
@@ -314,6 +318,8 @@ function App() {
           setInit={setInit}
           setRandomizer={setRandomizer}
           randomizerConfig={randomizerConfig}
+          hiddenTabs={hiddenTabs}
+          setHiddenTabs={setHiddenTabs}
         />
 
         <div className="relative z-0">
@@ -324,6 +330,7 @@ function App() {
             setSettings={setSettings}
             setExport={setExportOpen}
             setImport={setImportOpen}
+            hiddenTabs={hiddenTabs}
           />
         </div>
 

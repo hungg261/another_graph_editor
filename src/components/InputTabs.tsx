@@ -23,6 +23,8 @@ interface Props {
   setInit: React.Dispatch<React.SetStateAction<boolean>>;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
+  hiddenTabs: Set<number>;
+  setHiddenTabs: React.Dispatch<React.SetStateAction<Set<number>>>;
 }
 
 export function InputTabs({
@@ -42,6 +44,8 @@ export function InputTabs({
   setInit,
   setRandomizer,
   randomizerConfig,
+  hiddenTabs,
+  setHiddenTabs,
 }: Props) {
   useEffect(() => {
     const newInputs: number[] = [];
@@ -60,7 +64,7 @@ export function InputTabs({
       >
         <div className="flex space-x-3 items-start">
           {/* NOTE: only the tabs scroll; + and Init always stay visible */}
-          <div className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2 min-w-0 flex-1">
+          <div className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2 pb-2 -mb-2 min-w-0 flex-1">
             {tabs.map((tab, idx) => (
               <InputTab
                 key={tab}
@@ -71,6 +75,9 @@ export function InputTabs({
                 setTabs={setTabs}
                 setCurrentId={setCurrentId}
                 setTestCases={setTestCases}
+                hidden={hiddenTabs.has(tab)}
+                setHiddenTabs={setHiddenTabs}
+                language={settings.language}
               />
             ))}
           </div>

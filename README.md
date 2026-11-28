@@ -46,6 +46,10 @@ directions, labels) instead of re-reading the old text; the matrix view can lose
 information (non-0…n-1 names are renumbered, parallel edges merge, zero or
 non-integer weights are dropped) and says so under the buttons.
 
+Self-loops (`u u`, or the matrix diagonal) are drawn as a small circle on the
+node, with their weight; they are kept in exports but **ignored by the
+algorithms** and cannot be put in the parent/child view.
+
 | Format | Syntax |
 | --- | --- |
 | **Edges** | One edge per line: `u v` or `u v w` (`w` is the edge label / weight). `u` or `u u` alone adds a single node. |
@@ -84,7 +88,10 @@ The **Init** button imports a whole test case in a common contest format
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
-drawn together. Hover a tab to reveal the small red cross that deletes it.
+drawn together. Hover a tab to reveal the small red cross that deletes it and
+the small **eye** that temporarily hides that testcase's graph on the canvas
+(handy when graphs overlap; the tab number is struck through while hidden).
+Hidden graphs are also skipped by the algorithms, and hiding is not saved.
 
 > [!CAUTION]
 > Deleting a tab destroys its graph data.
@@ -248,8 +255,10 @@ configuration is valid.
   small `m` is raised to `n - 1`).
 - Optional **node weights**, **edge weights** and **node labels**, each with its own range,
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
-- Graphs are simple (no self-loops or repeated edges) and capped at 10 000
-  nodes and 10 000 edges.
+- Graphs are simple by default. **Self-loops** (general graphs) and
+  **Multi-edges** (general, DAG, bipartite) are off by default; turn them on
+  to generate such graphs (m is then limited only by the 10 000-edge cap).
+  Output is capped at 10 000 nodes and 10 000 edges.
 
 ### Export
 

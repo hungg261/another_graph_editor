@@ -7,8 +7,9 @@ import { isInteger, randInt } from "./utils";
  * - `validateRandomizer` checks a configuration without generating anything,
  *   so the dialog can show problems live (and the Random button can decide
  *   whether to open the dialog).
- * - `generateRandom` builds the graph. All generated graphs are simple (no
- *   self-loops, at most one edge per pair of nodes).
+ * - `generateRandom` builds the graph. Graphs are simple (no self-loops, at
+ *   most one edge per pair of nodes) unless the "self-loops" (general graphs)
+ *   or "multi-edges" (general / DAG / bipartite) options are on.
  * - Values that are random ranges (n, m) are drawn first; if the drawn m is
  *   impossible for the drawn n (or below n - 1 when connected), it is clamped.
  */
@@ -243,10 +244,23 @@ const intRangeOk = (lo: string, hi: string): boolean => {
   return parseInt(lo) <= parseInt(hi);
 };
 
-const maxEdges = (kind: GraphKind, n: number): number =>
-  kind === "bipartite"
-    ? Math.ceil(n / 2) * Math.floor(n / 2)
-    : (n * (n - 1)) / 2;
+// NOTE: only these kinds honour the options, and the UI only offers them there
+const loopsOn = (cfg: Randomizer): boolean =>
+  cfg.selfLoops && cfg.kind === "general";
+const multiOn = (cfg: Randomizer): boolean =>
+  cfg.multiEdges &&
+  (cfg.kind === "general" || cfg.kind === "dag" || cfg.kind === "bipartite");
+
+// NOTE: most edges the graph can have; unbounded with multi-edges (the real
+// cap is MAX_EDGES, checked separately)
+const maxEdges = (cfg: Randomizer, n: number): number => {
+  const pairs =
+    cfg.kind === "bipartite"
+      ? Math.ceil(n / 2) * Math.floor(n / 2)
+      : (n * (n - 1)) / 2;
+  const slots = pairs + (loopsOn(cfg) ? n : 0);
+  return multiOn(cfg) && slots > 0 ? Infinity : slots;
+};
 
 const minEdges = (connected: boolean, n: number): number =>
   connected && n >= 1 ? n - 1 : 0;
@@ -265,7 +279,7 @@ function edgeTotal(
     case "general":
     case "bipartite":
     case "dag":
-      return clamp(b, minEdges(cfg.connected, a), maxEdges(cfg.kind, a));
+      return clamp(b, minEdges(cfg.connected, a), maxEdges(cfg, a));
     case "tree":
     case "binaryTree":
     case "path":
@@ -323,8 +337,8 @@ export function validateRandomizer(cfg: Randomizer): RandErr | undefined {
   if (aLo < info.minNodes) return { code: "minNodes", min: info.minNodes };
 
   if (info.params === "nm" && !cfg.nodeRandom && !cfg.edgeRandom) {
-    if (bLo > maxEdges(cfg.kind, aLo)) {
-      return { code: "tooMany", max: maxEdges(cfg.kind, aLo), n: aLo };
+    if (bLo > maxEdges(cfg, aLo)) {
+      return { code: "tooMany", max: maxEdges(cfg, aLo), n: aLo };
     }
     if (bLo < minEdges(cfg.connected, aLo)) {
       return { code: "tooFew", min: minEdges(cfg.connected, aLo), n: aLo };
@@ -368,14 +382,22 @@ interface PairSpace {
   rand: () => Edge;
 }
 
-const generalSpace = (n: number): PairSpace => ({
-  total: (n * (n - 1)) / 2,
+// NOTE: with `loops`, the pairs (u, u) are part of the space too
+const generalSpace = (n: number, loops = false): PairSpace => ({
+  total: (n * (n - 1)) / 2 + (loops ? n : 0),
   all: () => {
     const out: Edge[] = [];
-    for (let u = 0; u < n; u++) for (let v = u + 1; v < n; v++) out.push([u, v]);
+    for (let u = 0; u < n; u++) {
+      if (loops) out.push([u, u]);
+      for (let v = u + 1; v < n; v++) out.push([u, v]);
+    }
     return out;
   },
   rand: () => {
+    if (loops && Math.random() * ((n * (n - 1)) / 2 + n) < n) {
+      const u = randInt(0, n - 1);
+      return [u, u];
+    }
     let u = randInt(0, n - 1);
     let v = randInt(0, n - 1);
     while (u === v) v = randInt(0, n - 1);
@@ -425,6 +447,14 @@ function sampleExtra(
       out.push(e);
     }
   }
+  return out;
+}
+
+// `count` pairs of `space`, repeats allowed (multi-edges)
+function sampleRepeat(count: number, space: PairSpace): Edge[] {
+  const out: Edge[] = [];
+  if (space.total <= 0) return out;
+  for (let i = 0; i < count; i++) out.push(space.rand());
   return out;
 }
 
@@ -537,10 +567,15 @@ function build(
   switch (kind) {
     case "general":
     case "dag": {
-      const space = generalSpace(n);
+      const space = generalSpace(n, loopsOn(cfg));
       const base = cfg.connected ? randomAttachTree(n) : [];
       const used = new Set(base.map(([u, v]) => pairKey(u, v, n)));
-      edges = [...base, ...sampleExtra(b - base.length, space, used, n)];
+      edges = [
+        ...base,
+        ...(multiOn(cfg)
+          ? sampleRepeat(b - base.length, space)
+          : sampleExtra(b - base.length, space, used, n)),
+      ];
       if (kind === "general" && directed) edges = randomOrient(edges);
       break;
     }
@@ -548,9 +583,12 @@ function build(
       const left = Math.ceil(n / 2);
       const base = cfg.connected ? bipartiteTree(left, n) : [];
       const used = new Set(base.map(([u, v]) => pairKey(u, v, n)));
+      const space = bipartiteSpace(left, n);
       edges = [
         ...base,
-        ...sampleExtra(b - base.length, bipartiteSpace(left, n), used, n),
+        ...(multiOn(cfg)
+          ? sampleRepeat(b - base.length, space)
+          : sampleExtra(b - base.length, space, used, n)),
       ];
       break;
     }
@@ -623,7 +661,7 @@ export function generateRandom(cfg: Randomizer): RandomResult {
       : parseCount(cfg.edgeCount, min)!;
   }
   if (info.params === "nm") {
-    b = clamp(b, minEdges(cfg.connected, a), maxEdges(cfg.kind, a));
+    b = clamp(b, minEdges(cfg.connected, a), maxEdges(cfg, a));
   }
 
   const directed =
@@ -692,6 +730,8 @@ export function summarizeRandomizer(cfg: Randomizer, lang: Lang): string {
     );
   }
   if (info.params === "nm" && cfg.connected) parts.push(en ? "conn" : "连通");
+  if (loopsOn(cfg)) parts.push(en ? "loops" : "自环");
+  if (multiOn(cfg)) parts.push(en ? "multi" : "重边");
   if (info.directedOnly || cfg.direction === "directed") {
     parts.push(en ? "directed" : "有向");
   } else if (cfg.direction === "random") {

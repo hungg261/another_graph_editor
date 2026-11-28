@@ -3,6 +3,10 @@ export interface Graph {
   adj: Map<string, string[]>;
   rev: Map<string, string[]>;
   edges: string[];
+  // NOTE: self-loops "u u k" (k-th loop on u). They are only drawn and
+  // exported; they are not in `adj` / `rev` / `edges`, so algorithms never
+  // see them. Their weights live in `edgeLabels` under the same key.
+  selfLoops: string[];
   edgeLabels: Map<string, string>;
   nodeLabels: Map<string, string>;
   nodeWeights: Map<string, number>; // from the Node weights box
@@ -204,6 +208,8 @@ export interface Randomizer {
   edgeCountMax: string;
   edgeRandom: boolean;
   connected: boolean;
+  selfLoops: boolean; // allow self-loops (general graphs only)
+  multiEdges: boolean; // allow repeated edges (general, DAG, bipartite)
   kind: GraphKind;
   direction: RandomDirection;
   shuffle: boolean; // randomly relabel the nodes (and shuffle edge order)

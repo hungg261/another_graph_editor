@@ -11,6 +11,7 @@ import { animateGraph } from "./animateGraph";
 
 import { resizeGraph } from "./animateGraph";
 import { updateGraph } from "./animateGraph";
+import { updateHidden } from "./animateGraph";
 import { renderGraphToRenderer } from "./animateGraph";
 
 import { SVGRenderer } from "./drawingTools";
@@ -30,6 +31,7 @@ interface Props {
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
   setExport: React.Dispatch<React.SetStateAction<boolean>>;
   setImport: React.Dispatch<React.SetStateAction<boolean>>;
+  hiddenTabs: Set<number>;
 }
 
 function oversampleCanvas(
@@ -76,6 +78,7 @@ export function GraphCanvas({
   setSettings,
   setExport,
   setImport,
+  hiddenTabs,
 }: Props) {
   let refMain = useRef<HTMLCanvasElement>(null);
   let refAnnotation = useRef<HTMLCanvasElement>(null);
@@ -346,8 +349,9 @@ export function GraphCanvas({
   }, []);
 
   useEffect(() => {
+    updateHidden(hiddenTabs);
     updateGraph(testCases);
-  }, [testCases]);
+  }, [testCases, hiddenTabs]);
 
   useEffect(() => {
     updateDirected(directed);

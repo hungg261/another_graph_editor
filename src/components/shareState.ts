@@ -384,7 +384,7 @@ export function buildShareState(
         tabLayout.nodes[stripNode(u)] = n;
         owner.set(u, i);
       }
-      for (const e of graph.edges) {
+      for (const e of [...graph.edges, ...graph.selfLoops]) {
         const c = layout.edges[e];
         if (c !== undefined) tabLayout.edges[stripEdge(e)] = c;
       }
