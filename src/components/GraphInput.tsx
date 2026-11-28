@@ -10,7 +10,12 @@ import { TestCases } from "../types";
 import { Randomizer } from "../types";
 import { isInteger, padNode, randInt, sortNodes } from "./utils";
 
-import { generateRandomGraph, generateRandomNodeLabels } from "./generator";
+import {
+  generateRandomGraph,
+  generateRandomNodeLabels,
+  resolveRandomizer,
+  summarizeRandomizer,
+} from "./generator";
 
 interface Props {
   settings: Settings;
@@ -138,6 +143,187 @@ export function GraphInput({
       }
     }
   };
+
+  // NOTE: fills the edges / parent-child textareas of this tab with a
+  // random graph built from the Randomizer configuration
+  const fillRandomGraph = () => {
+    if (randomizerConfig.nodeCount.trim() === "") {
+      // NOTE: nothing to generate yet, so let the user configure it
+      setRandomizer(true);
+      return;
+    }
+    const inputFormat = testCases.get(inputId)!.inputFormat;
+    try {
+      const cfg = resolveRandomizer(randomizerConfig);
+      const graphEdges = generateRandomGraph(cfg);
+      let nodeLabels = "";
+      if (cfg.hasNodeLabel) {
+        nodeLabels = generateRandomNodeLabels(cfg);
+      }
+      let edgeL = 0;
+      let edgeR = 0;
+      if (cfg.hasEdgeLabel) {
+        if (
+          !isInteger(cfg.edgeLabelMin) ||
+          !isInteger(cfg.edgeLabelMax)
+        ) {
+          throw Error("invalid edge label range");
+        }
+        edgeL = parseInt(cfg.edgeLabelMin);
+        edgeR = parseInt(cfg.edgeLabelMax);
+        if (edgeR < edgeL) {
+          throw Error("invalid edge label range");
+        }
+      }
+      const left = new Set<number>();
+      for (
+        let u = 0;
+        u < parseInt(cfg.nodeCount);
+        u++
+      ) {
+        left.add(u + cfg.indexing);
+      }
+      for (const e of graphEdges) {
+        left.delete(e[0]);
+        left.delete(e[1]);
+      }
+      if (inputFormat === "edges") {
+        let edges = document.getElementById(
+          "graphInputEdges" + inputId,
+        ) as HTMLTextAreaElement;
+        let ans = "";
+        for (const u of left) ans += u + "\n";
+        for (let i = 0; i < graphEdges.length; i++) {
+          ans += graphEdges[i].join(" ");
+          if (cfg.hasEdgeLabel) {
+            ans += " " + randInt(edgeL, edgeR);
+          }
+          if (i != graphEdges.length - 1) ans += "\n";
+        }
+        edges.value = ans;
+        (
+          document.getElementById(
+            "graphInputNodeLabelsEdges" + inputId,
+          ) as HTMLTextAreaElement
+        ).value = nodeLabels;
+      } else {
+        let ps = document.getElementById(
+          "graphInputParent" + inputId,
+        ) as HTMLTextAreaElement;
+        let cs = document.getElementById(
+          "graphInputChild" + inputId,
+        ) as HTMLTextAreaElement;
+        let pAns = "";
+        let cAns = "";
+        let eAns = "";
+        for (let i = 0; i < graphEdges.length; i++) {
+          pAns += graphEdges[i][0];
+          cAns += graphEdges[i][1];
+          if (cfg.hasEdgeLabel) {
+            eAns += randInt(edgeL, edgeR);
+          }
+          if (i != graphEdges.length - 1) {
+            pAns += " ";
+            cAns += " ";
+            if (cfg.hasEdgeLabel) {
+              eAns += " ";
+            }
+          }
+        }
+        for (const u of left) {
+          pAns += " " + u;
+          cAns += " " + u;
+        }
+        ps.value = pAns;
+        cs.value = cAns;
+        (
+          document.getElementById(
+            "graphInputNodeLabelsParChild" + inputId,
+          ) as HTMLTextAreaElement
+        ).value = nodeLabels;
+        (
+          document.getElementById(
+            "graphInputEdgeLabels" + inputId,
+          ) as HTMLTextAreaElement
+        ).value = eAns;
+      }
+      setRandomizerError(undefined);
+      processGraphInput();
+    } catch (error: any) {
+      console.log(error);
+      if (error.message === `n must be an integer >= 0!`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `n must be an integer >= 0!`
+            : `n 必须是非负整数!`,
+        );
+      }
+      if (error.message === `m must be an integer >= 0!`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `m must be an integer >= 0!`
+            : `m 必须是非负整数!`,
+        );
+      }
+      if (error.message === `too many edges!`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `too many edges!`
+            : `边的数量过多!`,
+        );
+      }
+      if (error.message === `insufficient edges!`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `insufficient edges!`
+            : `边的数量过少!`,
+        );
+      }
+      if (error.message === `invalid node count range`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `invalid node count range`
+            : `节点数的范围不合法`,
+        );
+      }
+      if (error.message === `invalid edge count range`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `invalid edge count range`
+            : `边数的范围不合法`,
+        );
+      }
+      if (error.message === `invalid node label range`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `invalid node label range`
+            : `节点标签的范围不合法`,
+        );
+      }
+      if (error.message === `invalid edge label range`) {
+        setRandomizerError(
+          settings.language === "en"
+            ? `invalid edge label range`
+            : `边的标签的范围不合法`,
+        );
+      }
+    }
+
+  };
+
+  const fillRef = useRef(fillRandomGraph);
+  fillRef.current = fillRandomGraph;
+
+  useEffect(() => {
+    const onRandomize = (e: Event) => {
+      if ((e as CustomEvent<number>).detail === inputId) fillRef.current();
+    };
+    window.addEventListener("randomize", onRandomize);
+    return () => window.removeEventListener("randomize", onRandomize);
+  }, [inputId]);
+
+  const needsSetup = randomizerConfig.nodeCount.trim() === "";
+  const summary = summarizeRandomizer(randomizerConfig, settings.language);
 
   useEffect(() => {
     setTimeout(() => {
@@ -667,7 +853,8 @@ export function GraphInput({
         <div className="flex justify-between">
           <button
             className="bg-clear-normal hover:bg-clear-hover
-              active:bg-clear-active inline rounded-md px-2 py-1"
+              active:bg-clear-active inline rounded-md px-2 py-1
+              whitespace-nowrap"
             onClick={() => {
               if (testCases.get(inputId)?.inputFormat === "edges") {
                 (
@@ -690,201 +877,59 @@ export function GraphInput({
           {inputStatus ? (
             <span
               className="font-jetbrains bg-format-ok rounded-md text-right px-2
-                py-1 flex items-center"
+                py-1 flex items-center whitespace-nowrap"
             >
               {settings.language == "en" ? "Format ✓" : "格式 ✓"}
             </span>
           ) : (
             <span
               className="font-jetbrains bg-format-bad rounded-md text-right px-2
-                py-1 flex items-center"
+                py-1 flex items-center whitespace-nowrap"
             >
               {settings.language == "en" ? "Format 𝗫" : "格式 𝗫"}
             </span>
           )}
           <div
-            className="bg-randomize hover:bg-randomize-hover rounded-md px-2
-              py-1 flex space-x-1.5 items-center"
+            className={`flex rounded-md overflow-hidden ${
+              needsSetup ? "animate-pulse" : ""
+            }`}
           >
             <button
-              className="hover:opacity-50 active:text-randomize"
-              onClick={() => {
-                const inputFormat = testCases.get(inputId)!.inputFormat;
-                try {
-                  const graphEdges = generateRandomGraph(randomizerConfig);
-                  let nodeLabels = "";
-                  if (randomizerConfig.hasNodeLabel) {
-                    nodeLabels = generateRandomNodeLabels(randomizerConfig);
-                  }
-                  let edgeL = 0;
-                  let edgeR = 0;
-                  if (randomizerConfig.hasEdgeLabel) {
-                    if (
-                      !isInteger(randomizerConfig.edgeLabelMin) ||
-                      !isInteger(randomizerConfig.edgeLabelMax)
-                    ) {
-                      throw Error("invalid edge label range");
-                    }
-                    edgeL = parseInt(randomizerConfig.edgeLabelMin);
-                    edgeR = parseInt(randomizerConfig.edgeLabelMax);
-                    if (edgeR < edgeL) {
-                      throw Error("invalid edge label range");
-                    }
-                  }
-                  const left = new Set<number>();
-                  for (
-                    let u = 0;
-                    u < parseInt(randomizerConfig.nodeCount);
-                    u++
-                  ) {
-                    left.add(u + randomizerConfig.indexing);
-                  }
-                  for (const e of graphEdges) {
-                    left.delete(e[0]);
-                    left.delete(e[1]);
-                  }
-                  if (inputFormat === "edges") {
-                    let edges = document.getElementById(
-                      "graphInputEdges" + inputId,
-                    ) as HTMLTextAreaElement;
-                    let ans = "";
-                    for (const u of left) ans += u + "\n";
-                    for (let i = 0; i < graphEdges.length; i++) {
-                      ans += graphEdges[i].join(" ");
-                      if (randomizerConfig.hasEdgeLabel) {
-                        ans += " " + randInt(edgeL, edgeR);
-                      }
-                      if (i != graphEdges.length - 1) ans += "\n";
-                    }
-                    edges.value = ans;
-                    (
-                      document.getElementById(
-                        "graphInputNodeLabelsEdges" + inputId,
-                      ) as HTMLTextAreaElement
-                    ).value = nodeLabels;
-                  } else {
-                    let ps = document.getElementById(
-                      "graphInputParent" + inputId,
-                    ) as HTMLTextAreaElement;
-                    let cs = document.getElementById(
-                      "graphInputChild" + inputId,
-                    ) as HTMLTextAreaElement;
-                    let pAns = "";
-                    let cAns = "";
-                    let eAns = "";
-                    for (let i = 0; i < graphEdges.length; i++) {
-                      pAns += graphEdges[i][0];
-                      cAns += graphEdges[i][1];
-                      if (randomizerConfig.hasEdgeLabel) {
-                        eAns += randInt(edgeL, edgeR);
-                      }
-                      if (i != graphEdges.length - 1) {
-                        pAns += " ";
-                        cAns += " ";
-                        if (randomizerConfig.hasEdgeLabel) {
-                          eAns += " ";
-                        }
-                      }
-                    }
-                    for (const u of left) {
-                      pAns += " " + u;
-                      cAns += " " + u;
-                    }
-                    ps.value = pAns;
-                    cs.value = cAns;
-                    (
-                      document.getElementById(
-                        "graphInputNodeLabelsParChild" + inputId,
-                      ) as HTMLTextAreaElement
-                    ).value = nodeLabels;
-                    (
-                      document.getElementById(
-                        "graphInputEdgeLabels" + inputId,
-                      ) as HTMLTextAreaElement
-                    ).value = eAns;
-                  }
-                  setRandomizerError(undefined);
-                  processGraphInput();
-                } catch (error: any) {
-                  console.log(error);
-                  if (error.message === `n must be an integer >= 0!`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `n must be an integer >= 0!`
-                        : `n 必须是非负整数!`,
-                    );
-                  }
-                  if (error.message === `m must be an integer >= 0!`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `m must be an integer >= 0!`
-                        : `m 必须是非负整数!`,
-                    );
-                  }
-                  if (error.message === `too many edges!`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `too many edges!`
-                        : `边的数量过多!`,
-                    );
-                  }
-                  if (error.message === `insufficient edges!`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `insufficient edges!`
-                        : `边的数量过少!`,
-                    );
-                  }
-                  if (error.message === `invalid node label range`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `invalid node label range`
-                        : `节点标签的范围不合法`,
-                    );
-                  }
-                  if (error.message === `invalid edge label range`) {
-                    setRandomizerError(
-                      settings.language === "en"
-                        ? `invalid edge label range`
-                        : `边的标签的范围不合法`,
-                    );
-                  }
-                }
-              }}
+              className="bg-randomize hover:bg-randomize-hover px-2 py-1
+                whitespace-nowrap"
+              title={
+                settings.language == "en"
+                  ? "Generate a random graph into this tab (overwrites it)"
+                  : "生成随机图（覆盖当前输入）"
+              }
+              onClick={fillRandomGraph}
             >
               {settings.language == "en" ? "Random" : "随机"}
             </button>
-            <svg
-              width="22px"
-              height="22px"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="hover:cursor-pointer stroke-text hover:opacity-50
-                active:stroke-randomize"
+            <button
+              className="bg-randomize hover:bg-randomize-hover px-1.5 py-1
+                border-l-2 border-block"
+              title={
+                settings.language == "en"
+                  ? "Randomizer settings"
+                  : "随机化设置"
+              }
               onClick={() => setRandomizer(true)}
             >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M11.7 14C10.623 14 9.74999 13.1046 9.74999 12C9.74999 10.8954 10.623 10 11.7 10C12.7769 10 13.65 10.8954 13.65 12C13.65 12.5304 13.4445 13.0391 13.0789 13.4142C12.7132 13.7893 12.2172 14 11.7 14Z"
-                stroke=""
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M16.8841 16.063V14.721C16.8841 14.3887 17.0128 14.07 17.2419 13.835L18.1672 12.886C18.6443 12.3967 18.6443 11.6033 18.1672 11.114L17.2419 10.165C17.0128 9.93001 16.8841 9.61131 16.8841 9.27899V7.93599C16.8841 7.24398 16.3371 6.68299 15.6624 6.68299H14.353C14.029 6.68299 13.7182 6.55097 13.4891 6.31599L12.5638 5.36699C12.0867 4.87767 11.3132 4.87767 10.8361 5.36699L9.91087 6.31599C9.68176 6.55097 9.37102 6.68299 9.04702 6.68299H7.73759C7.41341 6.68299 7.10253 6.81514 6.87339 7.05034C6.64425 7.28554 6.51566 7.6045 6.51592 7.93699V9.27899C6.51591 9.61131 6.3872 9.93001 6.15809 10.165L5.23282 11.114C4.75573 11.6033 4.75573 12.3967 5.23282 12.886L6.15809 13.835C6.3872 14.07 6.51591 14.3887 6.51592 14.721V16.063C6.51592 16.755 7.06288 17.316 7.73759 17.316H9.04702C9.37102 17.316 9.68176 17.448 9.91087 17.683L10.8361 18.632C11.3132 19.1213 12.0867 19.1213 12.5638 18.632L13.4891 17.683C13.7182 17.448 14.029 17.316 14.353 17.316H15.6614C15.9856 17.3163 16.2966 17.1844 16.5259 16.9493C16.7552 16.7143 16.8841 16.3955 16.8841 16.063Z"
-                stroke=""
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+              ⚙
+            </button>
           </div>
         </div>
+        <button
+          className="text-left text-sm font-light text-border-hover
+            hover:text-text truncate"
+          title={
+            settings.language == "en" ? "Randomizer settings" : "随机化设置"
+          }
+          onClick={() => setRandomizer(true)}
+        >
+          {summary}
+        </button>
         {randomizerError ? (
           <footer className="text-format-bad-border">
             ERROR: {randomizerError}

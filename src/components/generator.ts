@@ -2,6 +2,35 @@ import { Randomizer } from "../types";
 import { isInteger } from "./utils";
 import { randInt } from "./utils";
 
+function parseRange(lo: string, hi: string, what: string): [number, number] {
+  if (!isInteger(lo.trim()) || !isInteger(hi.trim())) {
+    throw Error(`invalid ${what} range`);
+  }
+  const l = parseInt(lo);
+  const r = parseInt(hi);
+  if (l < 0 || r < l) throw Error(`invalid ${what} range`);
+  return [l, r];
+}
+
+/* NOTE: picks concrete n / m when they are set to a random range. If the
+ * graph must be connected, a drawn m below n - 1 is raised to n - 1.
+ */
+export function resolveRandomizer(cfg: Randomizer): Randomizer {
+  const out = { ...cfg };
+  if (cfg.nodeRandom) {
+    const [lo, hi] = parseRange(cfg.nodeCount, cfg.nodeCountMax, "node count");
+    out.nodeCount = String(randInt(lo, hi));
+  }
+  if (cfg.edgeRandom && !cfg.tree) {
+    const [lo, hi] = parseRange(cfg.edgeCount, cfg.edgeCountMax, "edge count");
+    let m = randInt(lo, hi);
+    const n = parseInt(out.nodeCount);
+    if (cfg.connected && m < n - 1) m = n - 1;
+    out.edgeCount = String(m);
+  }
+  return out;
+}
+
 export function generateRandomGraph(
   randomizerConfig: Randomizer,
 ): Array<number[]> {
@@ -153,4 +182,30 @@ export function generateRandomNodeLabels(
   }
 
   return ans.join(" ");
+}
+
+// NOTE: one-line description of the Randomizer configuration, e.g.
+// "n=10 m=15 · 1-idx · conn · w 1..9". Shown on the button that opens it.
+export function summarizeRandomizer(
+  cfg: Randomizer,
+  lang: "en" | "cn",
+): string {
+  if (cfg.nodeCount.trim() === "") return lang === "en" ? "Set up…" : "设置…";
+
+  const range = (a: string, b: string, on: boolean) =>
+    on ? `${a.trim()}..${b.trim()}` : a.trim();
+  const parts = [`n=${range(cfg.nodeCount, cfg.nodeCountMax, cfg.nodeRandom)}`];
+  if (cfg.tree) parts.push(lang === "en" ? "tree" : "树");
+  else {
+    if (cfg.edgeCount.trim() !== "") {
+      parts.push(`m=${range(cfg.edgeCount, cfg.edgeCountMax, cfg.edgeRandom)}`);
+    }
+    if (cfg.connected) parts.push(lang === "en" ? "conn" : "连通");
+  }
+  parts.push(cfg.indexing === 1 ? "1-idx" : "0-idx");
+  if (cfg.hasEdgeLabel) {
+    parts.push(`w ${cfg.edgeLabelMin.trim()}..${cfg.edgeLabelMax.trim()}`);
+  }
+  if (cfg.hasNodeLabel) parts.push(lang === "en" ? "labels" : "点权");
+  return parts.join(" · ");
 }

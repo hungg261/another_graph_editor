@@ -149,6 +149,8 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
           leftLabel={en ? "Hide" : "隐藏"}
           rightLabel={en ? "Show" : "展示"}
           toggleId={a.toggleId}
+          directed={directed}
+          gap="space-y-1"
           settingsName={a.settingsName}
           settings={settings}
           setSettings={setSettings}

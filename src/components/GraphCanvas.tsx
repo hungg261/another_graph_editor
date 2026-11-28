@@ -331,12 +331,12 @@ export function GraphCanvas({
       <div
         className={
           settings.expandedCanvas
-            ? `flex flex-col sm:w-7/8 sm:h-3/4 sm:top-1/8 sm:left-1/16 lg:h-4/5
-              lg:top-1/2 xl:left-1/4 xl:w-29/40 lg:left-1/3 lg:w-5/8 m-auto
-              lg:-translate-y-1/2 sm:absolute lg:absolute`
-            : `flex flex-col sm:w-7/8 sm:h-3/4 lg:w-1/3 xl:w-1/2 lg:h-2/3 m-auto
-              sm:top-1/8 sm:left-1/16 lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2
-              lg:-translate-y-1/2 sm:absolute lg:absolute`
+            ? `flex flex-col sm:w-7/8 sm:h-3/4 sm:top-1/8 sm:left-1/16
+              lg:h-[calc(100vh-2rem)] lg:top-4 xl:left-1/4 xl:w-29/40
+              lg:left-1/3 lg:w-5/8 m-auto sm:absolute lg:absolute`
+            : `flex flex-col sm:w-7/8 sm:h-3/4 lg:w-1/3 xl:w-1/2
+              lg:h-[calc(100vh-2rem)] m-auto sm:top-1/8 sm:left-1/16 lg:top-4
+              lg:left-1/2 lg:-translate-x-1/2 sm:absolute lg:absolute`
         }
       >
         <div className="flex justify-between items-end font-jetbrains">

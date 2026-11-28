@@ -175,6 +175,10 @@ function App() {
       localStorage.getItem("randomizerEdgeCount") !== null
         ? localStorage.getItem("randomizerEdgeCount")!
         : "",
+    nodeCountMax: localStorage.getItem("randomizerNodeCountMax") ?? "",
+    nodeRandom: localStorage.getItem("randomizerNodeRandom") === "true",
+    edgeCountMax: localStorage.getItem("randomizerEdgeCountMax") ?? "",
+    edgeRandom: localStorage.getItem("randomizerEdgeRandom") === "true",
     connected:
       localStorage.getItem("randomizerConnected") !== null
         ? localStorage.getItem("randomizerConnected")! == "true"
@@ -240,6 +244,7 @@ function App() {
             setRandomizer={setRandomizer}
             randomizerConfig={randomizerConfig}
             setRandomizerConfig={setRandomizerConfig}
+            currentId={currentId}
           />
         ) : (
           <></>

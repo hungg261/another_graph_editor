@@ -164,8 +164,12 @@ export type MarkBorder = "single" | "double";
 
 export interface Randomizer {
   indexing: number;
-  nodeCount: string;
+  nodeCount: string; // the value, or the lower end when nodeRandom
+  nodeCountMax: string; // upper end, used when nodeRandom
+  nodeRandom: boolean; // pick n at random in [nodeCount, nodeCountMax]
   edgeCount: string;
+  edgeCountMax: string;
+  edgeRandom: boolean;
   connected: boolean;
   tree: boolean;
   hasNodeLabel: boolean;
