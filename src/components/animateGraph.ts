@@ -810,11 +810,13 @@ function buildAlgoOverlay(): void {
     base.mstWeight = total;
   }
   if (settings.showBridges && bridgeMap !== undefined && cutMap !== undefined) {
-    const visible = new Set(g.edges);
     const names = new Set(g.nodes);
-    base.bridgeCount = [...bridgeMap].filter(
-      ([e, b]) => b && visible.has(e),
-    ).length;
+    // NOTE: g.edges keys are "u v r" while bridgeMap keys are "u v" (stored in
+    // both directions), so count over the visible edges, once per edge
+    base.bridgeCount = g.edges.filter((e) => {
+      const [u, v] = e.split(" ");
+      return u !== v && bridgeMap!.get(`${u} ${v}`) === true;
+    }).length;
     base.cutCount = [...cutMap].filter(([u, c]) => c && names.has(u)).length;
   }
 
