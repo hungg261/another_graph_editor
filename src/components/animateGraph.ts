@@ -71,6 +71,7 @@ import { FILL_PALETTE_DARK } from "./palettes";
 import { Bounds, buildTestCaseBoundingBoxes } from "./testCaseBoundingBoxes";
 
 import { getIdealCurvature } from "./utils";
+import { HistoryEntry, pushHistory } from "./history";
 
 interface Vector2D {
   x: number;
@@ -217,12 +218,13 @@ const FILL_COLORS_DARK = [
 
 const FILL_COLORS_LENGTH = 20;
 
-const MAX_UNDO = 15; // WARN: tweak later if needed (should be ok for now)
-
-let undoStates: ImageData[] = [];
-
 let saveMS = performance.now();
-let undoMS = performance.now();
+
+// NOTE: set by animateGraph, used by the "Clear ALL Annotations" button
+let annotationClear: (() => void) | undefined = undefined;
+export function clearAnnotations(): void {
+  annotationClear?.();
+}
 
 let prevMS = performance.now();
 let latestColorChangeMS = performance.now();
@@ -265,7 +267,7 @@ let rainbowHue = 0;
 
 let settings: Settings = {
   language: "en",
-  drawMode: "node",
+  drawMode: "move",
   expandedCanvas: false,
   markBorder: "double",
   markColor: 1,
@@ -1807,19 +1809,11 @@ export function animateGraph(
 
     const curMS = performance.now();
 
-    if (curMS - saveMS >= 250) {
-      const savedState = ctxAnnotation.getImageData(
-        0,
-        0,
-        canvasWidth,
-        canvasHeight,
-      );
-      undoStates.push(savedState);
-
-      if (undoStates.length > MAX_UNDO) {
-        undoStates.shift();
-      }
-
+    if (
+      curMS - saveMS >= 250 &&
+      (settings.drawMode === "pen" || settings.drawMode === "erase")
+    ) {
+      pushHistory(annotationEntry(captureAnnotation()));
       saveMS = curMS;
     }
 
@@ -1862,32 +1856,89 @@ export function animateGraph(
     inErase = false;
   });
 
-  const undo = () => {
-    if (undoStates.length === 0) return;
+  // NOTE: the whole bitmap, so undo restores everything the pen layer holds
+  const captureAnnotation = (): ImageData =>
+    ctxAnnotation.getImageData(
+      0,
+      0,
+      ctxAnnotation.canvas.width,
+      ctxAnnotation.canvas.height,
+    );
 
-    const lastState = undoStates.pop();
+  const annotationEntry = (saved: ImageData): HistoryEntry => ({
+    heavy: true,
+    apply: () => {
+      const current = captureAnnotation();
+      // NOTE: a resize since the snapshot changes the bitmap size; paint it
+      // into the top-left corner like putImageData always does
+      ctxAnnotation.putImageData(saved, 0, 0);
+      return annotationEntry(current);
+    },
+  });
 
-    ctxAnnotation.putImageData(lastState as ImageData, 0, 0);
+  // NOTE: "Clear ALL Annotations" is undoable too
+  annotationClear = () => {
+    pushHistory(annotationEntry(captureAnnotation()));
+    ctxAnnotation.clearRect(
+      0,
+      0,
+      ctxAnnotation.canvas.width,
+      ctxAnnotation.canvas.height,
+    );
   };
 
-  window.addEventListener("keydown", (event: KeyboardEvent) => {
-    const isCtrl = event.ctrlKey || event.metaKey;
-    const isZ = event.key.toLowerCase() === "z";
-    const inInput = document.activeElement instanceof HTMLTextAreaElement;
-
-    if (isCtrl && isZ) {
-      if (inInput) return;
-
-      event.preventDefault();
-      const curMS = performance.now();
-
-      if (curMS - undoMS <= 100) return;
-
-      undo();
-
-      undoMS = curMS;
-    }
+  const nodeColorEntry = (u: string, color: number | undefined): HistoryEntry => ({
+    apply: () => {
+      const node = nodeMap.get(u);
+      if (node === undefined) return nodeColorEntry(u, color);
+      const current = node.markColor;
+      node.markColor = color;
+      return nodeColorEntry(u, current);
+    },
   });
+
+  const edgeColorEntry = (e: string, color: number | undefined): HistoryEntry => ({
+    apply: () => {
+      if (!edgeMap.has(e)) return edgeColorEntry(e, color);
+      const current = edgeMap.get(e);
+      edgeMap.set(e, color);
+      return edgeColorEntry(e, current);
+    },
+  });
+
+  // NOTE: Move tool: dragging empty space slides the whole drawing
+  let panning = false;
+  let panLast: Vector2D = { x: 0, y: 0 };
+
+  const panBy = (dxRaw: number, dyRaw: number) => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const u of nodes) {
+      if (nodesToConceal.has(u)) continue;
+      const p = nodeMap.get(u)!.pos;
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
+    if (minX === Infinity) return;
+
+    // NOTE: keep every visible node inside the canvas (and, with several
+    // testcases, their frames too)
+    const margin =
+      testCaseBoundingBoxes !== undefined ? nodeRadius + casePad() : nodeRadius;
+    const limit = (d: number, lo: number, hi: number) =>
+      lo > hi ? 0 : clamp(d, lo, hi);
+    const dx = limit(dxRaw, margin - minX, canvasWidth - margin - maxX);
+    const dy = limit(dyRaw, margin - minY, canvasHeight - margin - maxY);
+
+    for (const u of nodes) {
+      const node = nodeMap.get(u)!;
+      node.pos = { x: node.pos.x + dx, y: node.pos.y + dy };
+    }
+  };
 
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
@@ -1909,6 +1960,10 @@ export function animateGraph(
     if (draggedNodes.length) {
       draggedNodes = [draggedNodes[draggedNodes.length - 1]];
       canvas.style.cursor = "pointer";
+    } else if (settings.drawMode === "move") {
+      panning = true;
+      panLast = mousePos;
+      canvas.style.cursor = "grabbing";
     }
   });
 
@@ -1920,6 +1975,12 @@ export function animateGraph(
       y: event.offsetY,
     };
 
+    if (panning) {
+      panBy(mousePos.x - panLast.x, mousePos.y - panLast.y);
+      panLast = mousePos;
+      return;
+    }
+
     if (draggedNodes.length === 0) {
       let hasNode = false;
       nodes.map((u) => {
@@ -1930,7 +1991,7 @@ export function animateGraph(
       if (hasNode) {
         canvas.style.cursor = "pointer";
       } else {
-        canvas.style.cursor = "default";
+        canvas.style.cursor = settings.drawMode === "move" ? "grab" : "default";
       }
     }
   });
@@ -1948,28 +2009,47 @@ export function animateGraph(
           if (!sel) markOrder.push(u);
           buildAlgoOverlay();
         }
-        if (settings.markColor === 2) {
-          nodeMap.get(u)!.markColor = undefined;
-        } else if (settings.markColor >= 3) {
-          nodeMap.get(u)!.markColor = settings.markColor;
+        // NOTE: only the Paint tool colors; Move just drags and pans
+        if (settings.drawMode === "node") {
+          const prev = nodeMap.get(u)!.markColor;
+          let next = prev;
+          if (settings.markColor === 2) {
+            next = undefined;
+          } else if (settings.markColor >= 3) {
+            next = settings.markColor;
+          }
+          if (next !== prev) {
+            pushHistory(nodeColorEntry(u, prev));
+            nodeMap.get(u)!.markColor = next;
+          }
         }
         latestColorChangeMS = performance.now();
       } else if (coloredEdge) {
-        if (settings.markColor === 2) {
-          edgeMap.set(coloredEdge, undefined);
-        } else if (settings.markColor >= 3) {
-          edgeMap.set(coloredEdge, settings.markColor);
+        if (settings.drawMode === "node") {
+          const prev = edgeMap.get(coloredEdge);
+          let next = prev;
+          if (settings.markColor === 2) {
+            next = undefined;
+          } else if (settings.markColor >= 3) {
+            next = settings.markColor;
+          }
+          if (next !== prev) {
+            pushHistory(edgeColorEntry(coloredEdge, prev));
+            edgeMap.set(coloredEdge, next);
+          }
         }
         latestColorChangeMS = performance.now();
       }
     }
     draggedNodes = [];
+    panning = false;
     canvas.style.cursor = "default";
   });
 
   canvas.addEventListener("pointerleave", (event) => {
     event.preventDefault();
     draggedNodes = [];
+    panning = false;
     canvas.style.cursor = "default";
   });
 

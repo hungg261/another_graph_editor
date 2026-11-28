@@ -78,7 +78,7 @@ function App() {
       localStorage.getItem("language") !== null
         ? (localStorage.getItem("language")! as "en" | "cn")
         : "en",
-    drawMode: "node",
+    drawMode: "move",
     expandedCanvas: false,
     markBorder: "double",
     markColor: 1,
