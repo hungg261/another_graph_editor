@@ -5,10 +5,16 @@ interface Props {
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
   extra?: React.ReactNode;
+  onShortcuts?: () => void;
 }
 
 // NOTE: compact language toggle + GitHub link in the bottom-left corner
-export function CornerBar({ settings, setSettings, extra }: Props) {
+export function CornerBar({
+  settings,
+  setSettings,
+  extra,
+  onShortcuts,
+}: Props) {
   const en = settings.language === "en";
   const [creditsOpen, setCreditsOpen] = useState<boolean>(false);
   const barRef = useRef<HTMLDivElement>(null);
@@ -142,6 +148,41 @@ export function CornerBar({ settings, setSettings, extra }: Props) {
           />
         </svg>
       </a>
+      {onShortcuts !== undefined ? (
+        <button
+          className="flex items-center justify-center h-7 w-7 border-2
+            border-border rounded-md bg-block hover:border-border-hover"
+          title={en ? "Keyboard shortcuts (Ctrl+/)" : "键盘快捷键 (Ctrl+/)"}
+          aria-label={en ? "Keyboard shortcuts" : "键盘快捷键"}
+          onClick={onShortcuts}
+        >
+          <svg
+            width={16}
+            height={16}
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="stroke-text"
+          >
+            <rect
+              x="2"
+              y="4"
+              width="20"
+              height="16"
+              rx="2"
+              strokeWidth="2"
+            />
+            <path
+              d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ) : (
+        <></>
+      )}
       {extra}
       <button
         className={`flex items-center h-7 px-2 border-2 rounded-md bg-block

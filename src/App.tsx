@@ -10,6 +10,8 @@ import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
 import { ModalPortal } from "./components/ModalPortal";
+import { ShortcutsScreen } from "./components/ShortcutsScreen";
+import { useShortcuts } from "./components/useShortcuts";
 
 import { Settings } from "./types";
 import { SettingsFormat } from "./types";
@@ -189,6 +191,9 @@ function App() {
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+
+  useShortcuts(setSettings, () => setShortcutsOpen((open) => !open));
 
   const [randomizerConfig, setRandomizerConfig] = useState<Randomizer>({
     indexing:
@@ -315,6 +320,17 @@ function App() {
           <></>
         )}
 
+        {shortcutsOpen ? (
+          <ModalPortal>
+            <ShortcutsScreen
+              settings={settings}
+              close={() => setShortcutsOpen(false)}
+            />
+          </ModalPortal>
+        ) : (
+          <></>
+        )}
+
         <InputTabs
           settings={settings}
           tabs={tabs}
@@ -361,6 +377,7 @@ function App() {
         <CornerBar
           settings={settings}
           setSettings={setSettings}
+          onShortcuts={() => setShortcutsOpen(true)}
           extra={
             <ShareButtons
               settings={settings}

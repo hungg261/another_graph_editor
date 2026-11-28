@@ -456,7 +456,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Paint" : "涂"}
+              title={settings.language == "en" ? "Paint (Alt+2)" : "涂 (Alt+2)"}
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -505,7 +505,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Pen" : "画笔"}
+              title={settings.language == "en" ? "Pen (Alt+3)" : "画笔 (Alt+3)"}
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -543,7 +543,7 @@ export function GraphCanvas({
                     w-7 h-7 items-center justify-center active:bg-tab-active
                     pb-[5px]`
               }
-              title={settings.language == "en" ? "Eraser" : "橡皮擦"}
+              title={settings.language == "en" ? "Eraser (Alt+4)" : "橡皮擦 (Alt+4)"}
               onClick={() => {
                 setSettings({
                   ...settings,
