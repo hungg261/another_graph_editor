@@ -17,6 +17,8 @@ export function buildStats(
   directed: boolean,
   edgeLabels: Map<string, string>,
   nodeWeights: Map<string, number> = new Map(),
+  // NOTE: testcase ids never get reused, so map them to the tab position
+  position: (t: number) => number = (t) => t,
 ): TestCaseStats[] {
   const groups = new Map<number, string[]>();
   for (const u of g.nodes) {
@@ -76,7 +78,7 @@ export function buildStats(
       n ? Math.max(...nodes.map(f)) : 0;
 
     out.push({
-      id: t + 1,
+      id: position(t) + 1,
       n,
       m,
       minDeg: min(deg),

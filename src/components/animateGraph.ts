@@ -791,7 +791,9 @@ function buildAlgoOverlay(): void {
     hasTree: !directed && treeComponents(g).length > 0,
     nodeCount: g.nodes.length,
     edgeCount: g.edges.length,
-    stats: buildStats(g, directed, edgeLabels, nodeWeightMap),
+    stats: buildStats(g, directed, edgeLabels, nodeWeightMap, (t) =>
+      testCaseMap.get(t) ?? t,
+    ),
   };
 
   if (settings.showComponents) {
