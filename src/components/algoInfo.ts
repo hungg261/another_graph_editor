@@ -9,6 +9,8 @@ export type InfoKey =
   | "vbcc"
   | "bridges"
   | "mst"
+  | "secondMst"
+  | "mstQuery"
   | "shortestPaths"
   | "topoSort"
   | "treeDiameter"
@@ -75,6 +77,40 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
     cn:
       "最小生成树（Kruskal）：用总权值最小的边连通每个分量的所有节点，" +
       "树边加粗显示，标题处显示总权值。\n需要每条边都有数值权值。",
+  },
+  secondMst: {
+    en:
+      "Second best spanning tree (forest): the cheapest tree that differs " +
+      "from the MST by one edge swap. Add a non-tree edge, then drop the " +
+      "heaviest edge on the tree path it closes (Kruskal + max edge on path).\n" +
+      "Blue: edge added (+w). Red: edge removed (−w). Dark slate dashed: the cycle.\n" +
+      "Strict: must weigh more than the MST. Non-strict: may tie the MST.\n" +
+      "Needs a numeric weight on every edge.",
+    cn:
+      "次小生成树（森林）：与最小生成树只差一次换边、总权值最小的生成树。" +
+      "加入一条非树边，再删去它所形成的环上权值最大的树边" +
+      "（Kruskal + 路径最大边）。\n" +
+      "蓝色：加入的边（+w）；红色：删除的边（−w）；深灰蓝虚线：形成的环。\n" +
+      "严格：总权值必须大于最小生成树；非严格：可以与最小生成树相等。\n" +
+      "需要每条边都有数值权值。",
+  },
+  mstQuery: {
+    en:
+      "Interactive MST: pretend an edge u–v with weight w is added to the " +
+      "graph (drawn dashed, it is not really added).\n" +
+      "If it closes a cycle and is lighter than the heaviest tree edge on it, " +
+      "that edge (red) is replaced and the total drops. Otherwise the MST " +
+      "stays. If u and v are in different trees, the edge simply joins them.\n" +
+      "Type u, v and w below, or mark two nodes on click (turn on Modes → " +
+      "Mark/Unmark Nodes on Click first).\n" +
+      "Needs a numeric weight on every edge.",
+    cn:
+      "交互式最小生成树：假设加入一条 u–v、权值为 w 的边" +
+      "（虚线显示，并不会真正加入图中）。\n" +
+      "若它形成环且比环上最重的树边更轻，则该树边（红色）被替换，总权值减小；" +
+      "否则最小生成树不变。若 u、v 在不同的树中，则这条边直接把它们连起来。\n" +
+      "在下方输入 u、v、w，或点击标记两个节点（需先在“模式”中开启“点击时标记节点”）。\n" +
+      "需要每条边都有数值权值。",
   },
   shortestPaths: {
     en:

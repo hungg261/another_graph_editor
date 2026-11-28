@@ -75,7 +75,13 @@ export function buildArcGraph(
 }
 
 export function newOverlay(): AlgoOverlay {
-  return { badges: new Map(), edges: new Map(), edgeTexts: new Map(), info: {} };
+  return {
+    badges: new Map(),
+    edges: new Map(),
+    ghostEdges: [],
+    edgeTexts: new Map(),
+    info: {},
+  };
 }
 
 export function setEdgeText(ov: AlgoOverlay, e: string, text: string): void {
@@ -90,8 +96,9 @@ export function addBadge(ov: AlgoOverlay, u: string, text: string): void {
 const HIGHLIGHT_PRIORITY: Record<EdgeHighlight, number> = {
   bold: 0,
   dashed: 1,
-  accent: 2,
-  alert: 3,
+  cycle: 2,
+  accent: 3,
+  alert: 4,
 };
 
 export function highlightEdge(
