@@ -27,6 +27,7 @@ import { buildEBCC } from "./graphEBCC";
 import { buildVBCC } from "./graphVBCC";
 
 import { buildMSTs } from "./graphMSTs";
+import { buildInteractiveMST, buildSecondBestMST } from "./graphMSTExchange";
 
 import {
   buildArcGraph,
@@ -163,6 +164,9 @@ const ALGO_ACCENT_LIGHT = "hsl(210, 85%, 45%)";
 const ALGO_ACCENT_DARK = "hsl(200, 90%, 62%)";
 const ALGO_ALERT_LIGHT = "hsl(0, 75%, 48%)";
 const ALGO_ALERT_DARK = "hsl(0, 85%, 65%)";
+// NOTE: slate with a slight tint, close to the heavy black of MST edges
+const ALGO_CYCLE_LIGHT = "hsl(215, 30%, 28%)";
+const ALGO_CYCLE_DARK = "hsl(215, 25%, 78%)";
 
 const TEXT_Y_OFFSET = 1;
 
@@ -246,6 +250,7 @@ let fillColors = FILL_COLORS_LIGHT;
 
 let algoAccentColor = ALGO_ACCENT_LIGHT;
 let algoAlertColor = ALGO_ALERT_LIGHT;
+let algoCycleColor = ALGO_CYCLE_LIGHT;
 
 let canvasWidth: number;
 let canvasHeight: number;
@@ -291,6 +296,8 @@ let settings: Settings = {
   showVBCC: false,
   showBridges: false,
   showMSTs: false,
+  showSecondMST: false,
+  showMSTQuery: false,
   showShortestPaths: false,
   showTopoSort: false,
   showTreeDiameter: false,
@@ -317,6 +324,10 @@ let settings: Settings = {
   dfsRoot: "",
   vtNodes: "",
   treeDpKind: "mis",
+  secondMstKind: "strict",
+  mqU: "",
+  mqV: "",
+  mqW: "",
   treeMode: false,
   bipartiteMode: false,
   gridMode: false,
@@ -805,6 +816,7 @@ function buildSettings(): void {
     edgeLabelColor = EDGE_LABEL_DARK;
     algoAccentColor = ALGO_ACCENT_DARK;
     algoAlertColor = ALGO_ALERT_DARK;
+    algoCycleColor = ALGO_CYCLE_DARK;
   } else {
     strokeColor = STROKE_COLOR_LIGHT;
     textColor = TEXT_COLOR_LIGHT;
@@ -815,6 +827,7 @@ function buildSettings(): void {
     edgeLabelColor = EDGE_LABEL_LIGHT;
     algoAccentColor = ALGO_ACCENT_LIGHT;
     algoAlertColor = ALGO_ALERT_LIGHT;
+    algoCycleColor = ALGO_CYCLE_LIGHT;
   }
 
   nodeRadius = settings.nodeRadius;
@@ -940,6 +953,8 @@ function buildAlgoOverlay(): void {
     centroidDecomp: !directed && settings.showCentroidDecomp,
     virtualTree: !directed && settings.showVirtualTree,
     treeDp: !directed && settings.showTreeDp,
+    secondMst: !directed && settings.showSecondMST,
+    mstQuery: !directed && settings.showMSTQuery,
   };
 
   if (!Object.values(want).some((x) => x)) {
@@ -1004,6 +1019,15 @@ function buildAlgoOverlay(): void {
       typedKeys.length ? typedKeys : marked,
       ov,
     );
+  }
+  if (want.secondMst) {
+    buildSecondBestMST(g, settings.secondMstKind === "strict", ov);
+  }
+  if (want.mstQuery) {
+    const qu = typed(settings.mqU) ?? marked[0];
+    const qv = typed(settings.mqV) ?? marked.find((u) => u !== qu);
+    const qw = settings.mqW.trim();
+    buildInteractiveMST(g, qu, qv, isNumeric(qw) ? Number(qw) : undefined, ov);
   }
   if (want.treeDp) buildTreeDp(g, settings.treeDpKind, nodeWeights, ov);
   if (want.centroid) buildCentroids(g, ov);
@@ -1450,12 +1474,18 @@ function renderEdges(renderer: GraphRenderer) {
       thickness *= 2;
       if (algoHighlight !== "bold" && edgeMap.get(e) === undefined) {
         finalColor =
-          algoHighlight === "accent" ? algoAccentColor : algoAlertColor;
+          algoHighlight === "accent"
+            ? algoAccentColor
+            : algoHighlight === "cycle"
+              ? algoCycleColor
+              : algoAlertColor;
         ebccEdgeColor = undefined;
       }
     }
 
-    if (algoHighlight === "dashed") renderer.setLineDash([6, 6]);
+    if (algoHighlight === "dashed" || algoHighlight === "cycle") {
+      renderer.setLineDash([6, 6]);
+    }
 
     let isSelected = false;
 
@@ -1546,6 +1576,8 @@ function renderEdges(renderer: GraphRenderer) {
     }
   }
 
+  renderGhostEdges(renderer, seenEdges);
+
   edgeCurvatureMap.forEach((_, e) => {
     if (!seenEdges.has(e)) {
       edgeCurvatureMap.delete(e);
@@ -1553,6 +1585,81 @@ function renderEdges(renderer: GraphRenderer) {
   });
 
   renderSelfLoops(renderer);
+}
+
+// NOTE: hypothetical edges of an algorithm (e.g. the edge added to an MST),
+// drawn dashed and bent like one more parallel edge so they stay visible
+function renderGhostEdges(renderer: GraphRenderer, seenEdges: Set<string>) {
+  for (const ghost of algoOverlay?.ghostEdges ?? []) {
+    let { u, v } = ghost;
+    if (!nodeMap.has(u) || !nodeMap.has(v)) continue;
+    if (nodesToConceal.has(u) || nodesToConceal.has(v)) continue;
+    if (u > v) [u, v] = [v, u];
+
+    const pt1 = nodeMap.get(u)!.pos;
+    const pt2 = nodeMap.get(v)!.pos;
+
+    const eBase = `${u} ${v}`;
+    // NOTE: parent-child input keeps edges as "parent child", so look the
+    // pair up in both orders; the ghost takes the next free curvature slot
+    const slots = [edgeToPos.get(eBase), edgeToPos.get(`${v} ${u}`)].filter(
+      (x): x is number => x !== undefined,
+    );
+    const k =
+      slots.length === 0
+        ? 0
+        : settings.multiedgeMode
+          ? slots.reduce((sum, x) => sum + x + 1, 0)
+          : 1;
+    const idealR = getIdealCurvature(k);
+    const hashed = `${eBase} ghost`;
+    seenEdges.add(hashed);
+    if (!edgeCurvatureMap.has(hashed)) edgeCurvatureMap.set(hashed, idealR);
+
+    const nodePositions: Vector2D[] = [];
+    if (settings.edgePhysics) {
+      for (const other of nodes) {
+        if (other === u || other === v) continue;
+        nodePositions.push(nodeMap.get(other)!.pos);
+      }
+    }
+
+    const color =
+      ghost.highlight === "accent"
+        ? algoAccentColor
+        : ghost.highlight === "alert"
+          ? algoAlertColor
+          : edgeColor;
+
+    renderer.strokeStyle = strokeColor;
+    renderer.setLineDash([6, 6]);
+    drawLine(
+      renderer,
+      pt1,
+      pt2,
+      idealR,
+      hashed,
+      edgeCurvatureMap,
+      nodePositions,
+      edgeBorderWidthHalf * 2,
+      color,
+      mousePos,
+      0,
+    );
+    renderer.setLineDash([]);
+
+    drawEdgeLabel(
+      renderer,
+      pt1,
+      pt2,
+      edgeCurvatureMap.get(hashed)!,
+      ghost.label,
+      false,
+      settings,
+      nodeBorderWidthHalf,
+      algoAccentColor,
+    );
+  }
 }
 
 function renderSelfLoops(renderer: GraphRenderer) {

@@ -26,6 +26,7 @@ export interface TestCase {
 }
 
 export type TreeDpKind = "mis" | "cover" | "matching";
+export type SecondMstKind = "strict" | "nonstrict";
 
 export type EdgesMode = "list" | "matrix";
 
@@ -57,6 +58,8 @@ export interface Settings {
   showVBCC: boolean;
   showBridges: boolean;
   showMSTs: boolean;
+  showSecondMST: boolean;
+  showMSTQuery: boolean;
   showShortestPaths: boolean;
   showTopoSort: boolean;
   showTreeDiameter: boolean;
@@ -83,6 +86,10 @@ export interface Settings {
   dfsRoot: string;
   vtNodes: string; // key nodes of the virtual tree, space separated
   treeDpKind: TreeDpKind;
+  secondMstKind: SecondMstKind;
+  mqU: string;
+  mqV: string;
+  mqW: string; // weight of the hypothetical edge (a number)
   treeMode: boolean;
   bipartiteMode: boolean;
   gridMode: boolean;
@@ -124,7 +131,8 @@ export type BridgeMap = Map<string, boolean>;
 
 export type MSTMap = Map<string, boolean>;
 
-export type EdgeHighlight = "bold" | "dashed" | "accent" | "alert";
+// NOTE: "cycle" marks the edges of a cycle an algorithm points out
+export type EdgeHighlight = "bold" | "dashed" | "cycle" | "accent" | "alert";
 
 export interface TestCaseStats {
   id: number; // testcase number (tab order)
@@ -174,13 +182,29 @@ export interface GraphInfo {
   diameter?: number; // longest diameter among the tree components
   dfsEdges?: { back: number; forward: number; cross: number };
   mstWeight?: number; // total weight of the spanning forest
+  // NOTE: null = no second best forest exists
+  secondMst?: { weight: number; mstWeight: number } | null;
+  mstQuery?: {
+    status: "replace" | "keep" | "join" | "loop";
+    oldWeight: number;
+    newWeight: number;
+  };
   bridgeCount?: number;
   cutCount?: number;
+}
+
+// NOTE: an edge that is not part of the graph, drawn only for illustration
+export interface GhostEdge {
+  u: string;
+  v: string;
+  label: string;
+  highlight: EdgeHighlight;
 }
 
 export interface AlgoOverlay {
   badges: Map<string, string[]>;
   edges: Map<string, EdgeHighlight>;
+  ghostEdges: GhostEdge[];
   edgeTexts: Map<string, string>; // replaces the edge label when present
   info: Partial<GraphInfo>; // results shown in the settings panel
 }

@@ -15,6 +15,7 @@ import {
 } from "./algoRegistry";
 import { getGraphInfo } from "./animateGraph";
 import { GraphStats } from "./GraphStatsPanel";
+import { isNumeric } from "./utils";
 
 interface Props {
   directed: boolean;
@@ -26,6 +27,7 @@ interface NodeInputProps {
   label: string;
   field: NodeField;
   list?: boolean;
+  numeric?: boolean;
   graphInfo: GraphInfo | undefined;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
@@ -36,6 +38,7 @@ function NodeInput({
   label,
   field,
   list = false,
+  numeric = false,
   graphInfo,
   settings,
   setSettings,
@@ -46,9 +49,10 @@ function NodeInput({
     : value.trim() === ""
       ? []
       : [value.trim()];
-  const valid =
-    graphInfo === undefined ||
-    tokens.every((t) => graphInfo.names.includes(t));
+  const valid = numeric
+    ? tokens.every(isNumeric)
+    : graphInfo === undefined ||
+      tokens.every((t) => graphInfo.names.includes(t));
 
   return (
     <label className="flex items-center justify-between text-sm font-light">
@@ -56,7 +60,7 @@ function NodeInput({
       <input
         type="text"
         value={value}
-        placeholder={list ? "marked" : "auto"}
+        placeholder={numeric ? "number" : list ? "marked" : "auto"}
         spellCheck={false}
         className={`${list ? "w-28" : "w-20"} bg-ovr border-2 rounded-md px-1 text-center
           outline-none ${
@@ -162,7 +166,9 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
           settings={settings}
           setSettings={setSettings}
         />
-        {a.inputs !== undefined && settings[a.settingsName] ? (
+        {a.inputs !== undefined &&
+        settings[a.settingsName] &&
+        !a.dimmed?.(graphInfo) ? (
           <div className="flex flex-col space-y-1">
             {a.inputs.map((inp) => (
               <NodeInput
@@ -170,6 +176,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
                 label={inp.label[lang]}
                 field={inp.field}
                 list={inp.list}
+                numeric={inp.numeric}
                 graphInfo={graphInfo}
                 settings={settings}
                 setSettings={setSettings}
@@ -179,7 +186,9 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         ) : (
           <></>
         )}
-        {a.choice !== undefined && settings[a.settingsName] ? (
+        {a.choice !== undefined &&
+        settings[a.settingsName] &&
+        !a.dimmed?.(graphInfo) ? (
           <div className="flex flex-wrap gap-1 text-sm">
             {a.choice.options.map((o) => (
               <button

@@ -1,5 +1,5 @@
 import { formatNumber } from "./graphAlgoUtils";
-import { GraphInfo, Settings, TreeDpKind } from "../types";
+import { GraphInfo, SecondMstKind, Settings, TreeDpKind } from "../types";
 import {
   InfoKey,
   Lang,
@@ -22,7 +22,10 @@ export type NodeField =
   | "flowSource"
   | "flowSink"
   | "dfsRoot"
-  | "vtNodes";
+  | "vtNodes"
+  | "mqU"
+  | "mqV"
+  | "mqW";
 
 export type GroupId = "connectivity" | "paths" | "flow" | "trees";
 
@@ -54,11 +57,12 @@ export interface AlgoEntry {
     field: NodeField;
     label: Record<Lang, string>;
     list?: boolean; // several node names, space separated
+    numeric?: boolean; // a number instead of a node name
   }[];
   // NOTE: a row of chips that sets a settings field
   choice?: {
-    field: "treeDpKind";
-    options: { value: TreeDpKind; label: Record<Lang, string> }[];
+    field: "treeDpKind" | "secondMstKind";
+    options: { value: TreeDpKind | SecondMstKind; label: Record<Lang, string> }[];
   };
 }
 
@@ -88,6 +92,14 @@ const NEEDS_TWO_NODES: Gate = {
 const NEEDS_EDGE: Gate = {
   dimmed: (i) => i !== undefined && i.edgeCount < 1,
   dimmedReason: { en: "Needs at least one edge", cn: "至少需要一条边" },
+};
+
+const NEEDS_NUMERIC_EDGES: Gate = {
+  dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
+  dimmedReason: {
+    en: "Needs a numeric weight on every edge",
+    cn: "需要每条边都有数值边权",
+  },
 };
 
 const ROOT_INPUT: { field: NodeField; label: Record<Lang, string> } = {
@@ -339,11 +351,91 @@ export const ALGOS: AlgoEntry[] = [
           ),
     info: () => "mst",
     keywords: ["mst", "spanning", "kruskal", "prim", "最小生成树"],
-    dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
-    dimmedReason: {
-      en: "Needs a numeric weight on every edge",
-      cn: "需要每条边都有数值边权",
+    ...NEEDS_NUMERIC_EDGES,
+  },
+  {
+    group: "trees",
+    settingsName: "showSecondMST",
+    toggleId: "settingsShowSecondMST",
+    applies: "undirected",
+    name: tr("Second Best MST", "次小生成树"),
+    title: (info, lang) => {
+      const base = lang === "en" ? "Second Best MST" : "次小生成树";
+      if (info?.secondMst === undefined) return undefined;
+      if (info.secondMst === null) {
+        return suffix(base, lang === "en" ? "none" : "不存在");
+      }
+      const { weight, mstWeight } = info.secondMst;
+      return suffix(
+        base,
+        `${lang === "en" ? "total" : "总权值"}=${formatNumber(weight)} (+${formatNumber(weight - mstWeight)})`,
+      );
     },
+    info: () => "secondMst",
+    keywords: [
+      "second best",
+      "second",
+      "mst",
+      "spanning",
+      "kruskal",
+      "lca",
+      "max edge",
+      "strict",
+      "次小生成树",
+      "严格次小",
+    ],
+    choice: {
+      field: "secondMstKind",
+      options: [
+        { value: "strict", label: { en: "Strict (>)", cn: "严格 (>)" } },
+        { value: "nonstrict", label: { en: "Non-strict (≥)", cn: "非严格 (≥)" } },
+      ],
+    },
+    ...NEEDS_NUMERIC_EDGES,
+  },
+  {
+    group: "trees",
+    settingsName: "showMSTQuery",
+    toggleId: "settingsShowMSTQuery",
+    applies: "undirected",
+    name: tr("Interactive MST", "交互式最小生成树"),
+    title: (info, lang) => {
+      const base = lang === "en" ? "Interactive MST" : "交互式最小生成树";
+      const q = info?.mstQuery;
+      if (q === undefined) return undefined;
+      if (q.status === "join") {
+        return suffix(base, lang === "en" ? "joins trees" : "连接两棵树");
+      }
+      if (q.status === "loop") {
+        return suffix(base, lang === "en" ? "self-loop" : "自环");
+      }
+      if (q.status === "keep") {
+        return suffix(base, lang === "en" ? "unchanged" : "不变");
+      }
+      return suffix(
+        base,
+        `${formatNumber(q.oldWeight)} → ${formatNumber(q.newWeight)}`,
+      );
+    },
+    info: () => "mstQuery",
+    keywords: [
+      "interactive",
+      "add edge",
+      "mst",
+      "spanning",
+      "kruskal",
+      "cycle",
+      "replace",
+      "交互",
+      "加边",
+      "最小生成树",
+    ],
+    inputs: [
+      { field: "mqU", label: { en: "Edge: u", cn: "边: u" } },
+      { field: "mqV", label: { en: "Edge: v", cn: "边: v" } },
+      { field: "mqW", label: { en: "Weight: w", cn: "权值: w" }, numeric: true },
+    ],
+    ...NEEDS_NUMERIC_EDGES,
   },
   {
     group: "trees",
