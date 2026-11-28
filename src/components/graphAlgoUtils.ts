@@ -1,5 +1,5 @@
 import { AlgoOverlay, EdgeHighlight } from "../types";
-import { isInteger, stripNode } from "./utils";
+import { isInteger, isNumeric, stripNode } from "./utils";
 
 export interface Arc {
   to: string;
@@ -11,7 +11,8 @@ export interface ArcGraph {
   nodes: string[]; // visible nodes, sorted with `compareNodes`
   edges: string[]; // visible edges ("u v r")
   arcs: Map<string, Arc[]>;
-  weighted: boolean; // every edge has an integer label
+  weighted: boolean; // every edge has a numeric label
+  integral: boolean; // weighted and every weight is a whole number
   hasNegative: boolean; // weighted and some weight is negative
 }
 
@@ -45,7 +46,7 @@ export function buildArcGraph(
   let weighted = visEdges.length > 0;
   for (const e of visEdges) {
     const label = edgeLabels.get(e);
-    if (label === undefined || !isInteger(label)) {
+    if (label === undefined || !isNumeric(label)) {
       weighted = false;
       break;
     }
@@ -55,11 +56,13 @@ export function buildArcGraph(
   for (const u of visNodes) arcs.set(u, []);
 
   let hasNegative = false;
+  let integral = weighted;
 
   for (const e of visEdges) {
     const [u, v] = e.split(" ");
-    const w = weighted ? parseInt(edgeLabels.get(e)!) : 1;
+    const w = weighted ? Number(edgeLabels.get(e)!) : 1;
     if (w < 0) hasNegative = true;
+    if (!Number.isInteger(w)) integral = false;
     arcs.get(u)!.push({ to: v, edge: e, w });
     if (!directed && u !== v) arcs.get(v)!.push({ to: u, edge: e, w });
   }
@@ -68,7 +71,7 @@ export function buildArcGraph(
     list.sort((x, y) => compareNodes(x.to, y.to));
   }
 
-  return { nodes: visNodes, edges: visEdges, arcs, weighted, hasNegative };
+  return { nodes: visNodes, edges: visEdges, arcs, weighted, integral, hasNegative };
 }
 
 export function newOverlay(): AlgoOverlay {
@@ -105,7 +108,8 @@ export function highlightEdge(
 export function formatNumber(x: number): string {
   if (x === Infinity) return "∞";
   if (x === -Infinity) return "-∞";
-  return x.toString();
+  // NOTE: hide float noise such as 0.30000000000000004
+  return Number(x.toPrecision(12)).toString();
 }
 
 // NOTE: name shown on the canvas for a node (respects the label offset)

@@ -154,6 +154,9 @@ export interface GraphInfo {
   spAlgo: "BFS" | "0-1 BFS" | "Dijkstra" | "Bellman-Ford";
   isDAG: boolean;
   names: string[]; // visible node names, as displayed on the canvas
+  hasTree: boolean; // some component is a tree with at least 2 nodes
+  nodeCount: number; // visible nodes
+  edgeCount: number; // visible edges
   stats: TestCaseStats[];
   euler?: "circuit" | "path" | "none";
   maxFlow?: number;
@@ -166,6 +169,13 @@ export interface GraphInfo {
   cdDepth?: number;
   vtSize?: number;
   treeDp?: { kind: TreeDpKind; value: number };
+  compCount?: number; // connected components, or SCCs when directed
+  spDist?: string; // distance to the shortest-path target
+  diameter?: number; // longest diameter among the tree components
+  dfsEdges?: { back: number; forward: number; cross: number };
+  mstWeight?: number; // total weight of the spanning forest
+  bridgeCount?: number;
+  cutCount?: number;
 }
 
 export interface AlgoOverlay {

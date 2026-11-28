@@ -1,3 +1,4 @@
+import { formatNumber } from "./graphAlgoUtils";
 import { GraphInfo, Settings, TreeDpKind } from "../types";
 import {
   InfoKey,
@@ -39,10 +40,15 @@ export interface AlgoEntry {
   applies: "directed" | "undirected" | "both";
   name: (directed: boolean, lang: Lang) => string;
   // NOTE: name plus the live result, e.g. "Max Flow · flow=3"
-  title?: (info: GraphInfo | undefined, lang: Lang) => string | undefined;
+  title?: (
+    info: GraphInfo | undefined,
+    lang: Lang,
+    directed: boolean,
+  ) => string | undefined;
   info: (directed: boolean) => InfoKey;
   keywords: string[];
-  dimmed?: () => boolean;
+  // NOTE: true when the algorithm would show nothing for the current graph
+  dimmed?: (info: GraphInfo | undefined) => boolean;
   dimmedReason?: Record<Lang, string>;
   inputs?: {
     field: NodeField;
@@ -61,6 +67,28 @@ const tr = (en: string, cn: string) => (_: boolean, lang: Lang) =>
 
 const suffix = (base: string, extra: string | undefined) =>
   extra === undefined ? base : `${base} · ${extra}`;
+
+type Gate = Pick<AlgoEntry, "dimmed" | "dimmedReason">;
+
+const NEEDS_TREE: Gate = {
+  dimmed: (i) => i !== undefined && !i.hasTree,
+  dimmedReason: {
+    en: "Needs a tree component (connected, |E| = |V|-1, at least 2 nodes)",
+    cn: "需要至少一个树连通块（连通、|E| = |V|-1、至少 2 个点）",
+  },
+};
+const NEEDS_NODE: Gate = {
+  dimmed: (i) => i !== undefined && i.nodeCount < 1,
+  dimmedReason: { en: "Needs at least one node", cn: "至少需要一个点" },
+};
+const NEEDS_TWO_NODES: Gate = {
+  dimmed: (i) => i !== undefined && i.nodeCount < 2,
+  dimmedReason: { en: "Needs at least 2 nodes", cn: "至少需要 2 个点" },
+};
+const NEEDS_EDGE: Gate = {
+  dimmed: (i) => i !== undefined && i.edgeCount < 1,
+  dimmedReason: { en: "Needs at least one edge", cn: "至少需要一条边" },
+};
 
 const ROOT_INPUT: { field: NodeField; label: Record<Lang, string> } = {
   field: "treeRoot",
@@ -82,6 +110,19 @@ export const ALGOS: AlgoEntry[] = [
         : lang === "en"
           ? "Components"
           : "连通分量",
+    title: (info, lang, d) =>
+      info?.compCount === undefined
+        ? undefined
+        : suffix(
+            d
+              ? lang === "en"
+                ? "Strongly Connected Components"
+                : "强连通分量"
+              : lang === "en"
+                ? "Components"
+                : "连通分量",
+            String(info.compCount),
+          ),
     info: (d) => (d ? "scc" : "components"),
     keywords: ["components", "scc", "connected", "kosaraju", "连通", "强连通"],
   },
@@ -125,6 +166,15 @@ export const ALGOS: AlgoEntry[] = [
     toggleId: "settingsBridges",
     applies: "undirected",
     name: tr("Bridges and Cut Vertices", "割点和桥"),
+    title: (info, lang) =>
+      info?.bridgeCount === undefined || info.cutCount === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Bridges and Cut Vertices" : "割点和桥",
+            lang === "en"
+              ? `${info.bridgeCount} bridges, ${info.cutCount} cuts`
+              : `${info.bridgeCount} 座桥, ${info.cutCount} 个割点`,
+          ),
     info: () => "bridges",
     keywords: ["bridge", "cut vertex", "articulation", "tarjan", "割点", "桥"],
   },
@@ -153,6 +203,7 @@ export const ALGOS: AlgoEntry[] = [
       { field: "spSource", label: { en: "Source", cn: "起点" } },
       { field: "spTarget", label: { en: "Target", cn: "终点" } },
     ],
+    ...NEEDS_NODE,
   },
   {
     group: "paths",
@@ -184,6 +235,7 @@ export const ALGOS: AlgoEntry[] = [
     },
     info: () => "euler",
     keywords: ["euler", "eulerian", "hierholzer", "circuit", "tour", "欧拉"],
+    ...NEEDS_EDGE,
   },
   {
     group: "paths",
@@ -191,6 +243,15 @@ export const ALGOS: AlgoEntry[] = [
     toggleId: "settingsShowDfsOrder",
     applies: "both",
     name: tr("DFS Order & Edge Types", "DFS 序与边分类"),
+    title: (info, lang, d) => {
+      const k = info?.dfsEdges;
+      if (k === undefined) return undefined;
+      const base = lang === "en" ? "DFS Order & Edge Types" : "DFS 序与边分类";
+      return suffix(
+        base,
+        d ? `B${k.back} F${k.forward} C${k.cross}` : `${k.back} back`,
+      );
+    },
     info: () => "dfsOrder",
     keywords: [
       "dfs",
@@ -204,6 +265,7 @@ export const ALGOS: AlgoEntry[] = [
       "返祖",
     ],
     inputs: [{ field: "dfsRoot", label: { en: "Root", cn: "根" } }],
+    ...NEEDS_NODE,
   },
   {
     group: "paths",
@@ -242,6 +304,7 @@ export const ALGOS: AlgoEntry[] = [
       { field: "flowSource", label: { en: "Source", cn: "源点" } },
       { field: "flowSink", label: { en: "Sink", cn: "汇点" } },
     ],
+    ...NEEDS_TWO_NODES,
   },
   {
     group: "flow",
@@ -267,12 +330,19 @@ export const ALGOS: AlgoEntry[] = [
     toggleId: "settingsShowMSTs",
     applies: "undirected",
     name: tr("Minimum Spanning Tree(s)", "最小生成树（森林）"),
+    title: (info, lang) =>
+      info?.mstWeight === undefined
+        ? undefined
+        : suffix(
+            lang === "en" ? "Minimum Spanning Tree(s)" : "最小生成树（森林）",
+            `${lang === "en" ? "total" : "总权值"}=${formatNumber(info.mstWeight)}`,
+          ),
     info: () => "mst",
     keywords: ["mst", "spanning", "kruskal", "prim", "最小生成树"],
     dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
     dimmedReason: {
-      en: "Needs an integer weight on every edge",
-      cn: "需要每条边都有整数边权",
+      en: "Needs a numeric weight on every edge",
+      cn: "需要每条边都有数值边权",
     },
   },
   {
@@ -283,6 +353,7 @@ export const ALGOS: AlgoEntry[] = [
     name: tr("Tree Diameter", "树的直径"),
     info: () => "treeDiameter",
     keywords: ["diameter", "center", "longest path", "直径", "中心"],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -297,6 +368,7 @@ export const ALGOS: AlgoEntry[] = [
       { field: "lcaU", label: { en: "LCA: u", cn: "LCA: u" } },
       { field: "lcaV", label: { en: "LCA: v", cn: "LCA: v" } },
     ],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -306,6 +378,7 @@ export const ALGOS: AlgoEntry[] = [
     name: tr("Tree Centroid", "树的重心"),
     info: () => "centroid",
     keywords: ["centroid", "重心"],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -327,6 +400,7 @@ export const ALGOS: AlgoEntry[] = [
       { field: "lcaU", label: { en: "Path: u", cn: "路径: u" } },
       { field: "lcaV", label: { en: "Path: v", cn: "路径: v" } },
     ],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -344,6 +418,7 @@ export const ALGOS: AlgoEntry[] = [
     info: () => "sack",
     keywords: ["sack", "dsu on tree", "small to large", "small-to-large", "heavy child", "启发式合并", "dsu"],
     inputs: [ROOT_INPUT],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -360,6 +435,7 @@ export const ALGOS: AlgoEntry[] = [
           ),
     info: () => "centroidDecomp",
     keywords: ["centroid decomposition", "centroid tree", "divide and conquer", "点分治", "点分树"],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -380,6 +456,7 @@ export const ALGOS: AlgoEntry[] = [
       ROOT_INPUT,
       { field: "vtNodes", label: { en: "Keys", cn: "关键点" }, list: true },
     ],
+    ...NEEDS_TREE,
   },
   {
     group: "trees",
@@ -409,6 +486,7 @@ export const ALGOS: AlgoEntry[] = [
         { value: "matching", label: { en: "Matching", cn: "匹配" } },
       ],
     },
+    ...NEEDS_TREE,
   },
 ];
 
@@ -422,7 +500,7 @@ export function entryTitle(
   info: GraphInfo | undefined,
   lang: Lang,
 ): string {
-  return a.title?.(info, lang) ?? a.name(directed, lang);
+  return a.title?.(info, lang, directed) ?? a.name(directed, lang);
 }
 
 export function matchesQuery(a: AlgoEntry, query: string): boolean {

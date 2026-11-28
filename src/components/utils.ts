@@ -9,6 +9,11 @@ export function clamp(x: number, l: number, r: number) {
   return Math.max(l, Math.min(x, r));
 }
 
+// NOTE: plain decimal number such as 3, -2 or 0.75 (used for edge weights)
+export function isNumeric(s: string) {
+  return /^-?\d+(\.\d+)?$/.test(s);
+}
+
 export function isInteger(s: string) {
   return parseInt(s).toString() === s;
 }

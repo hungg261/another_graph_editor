@@ -18,8 +18,8 @@ export function buildMSTs(
   };
 
   const sortedEdges = edges.sort((e1, e2) => {
-    const v1 = parseInt(edgeLabels.get(e1)!);
-    const v2 = parseInt(edgeLabels.get(e2)!);
+    const v1 = Number(edgeLabels.get(e1)!);
+    const v2 = Number(edgeLabels.get(e2)!);
     return v1 - v2;
   });
 

@@ -165,6 +165,28 @@ Chinese (`dinic`, `lca`, `强连通` …); algorithms that do not apply to the
 current graph type still show up, dimmed. Every title has an **(i)** tooltip
 explaining the output.
 
+An algorithm that would show nothing for the current graph is **struck
+through and locked** instead of silently doing nothing; hover it to see why.
+If it was already on, it stays on (struck through, can be switched off) and
+wakes up again once the graph fits. The group badge only counts algorithms that
+are on *and* usable.
+
+| Struck through when | Algorithms |
+| --- | --- |
+| No component is a tree (connected, `m = n - 1`, ≥ 2 nodes) | Tree diameter, rooted tree, centroid, HLD, sack, centroid decomposition, virtual tree, tree DP |
+| Some edge has no numeric weight | Minimum spanning tree |
+| Fewer than 2 nodes | Max flow / min cut |
+| No edges | Euler path / circuit |
+| No nodes | Shortest paths, DFS order |
+
+Topological sort (cycle) and bipartite matching (odd cycle) stay available:
+they show a counterexample instead.
+
+The result is also written on the title: component count, `d=` to the target,
+`diam=`, DFS edge-type counts (`B F C` when directed), MST total weight, and
+bridge / cut-vertex counts, next to the ones that already had one (flow,
+`|M|`, girth, SCC, HLD chains, tree DP …).
+
 | Group | Algorithm | Graph | Shows | Nodes |
 | --- | --- | --- | --- | --- |
 | Connectivity | Components / SCC | both | One colour per (strongly) connected component | |
@@ -172,14 +194,14 @@ explaining the output.
 | | Edge-biconnected components | undirected | Node colour per component | |
 | | Vertex-biconnected components | undirected | Edge colour per component; cut vertices get several colours | |
 | | Bridges and cut vertices | undirected | Bridges as double lines, cut vertices as hexagons | |
-| Paths & Cycles | Shortest paths | both | `d=` distances, shortest-path tree bold, path to the target highlighted; picks BFS / 0-1 BFS / Dijkstra / Bellman-Ford from the weights (`d=-∞` for negative cycles) | source, target |
+| Paths & Cycles | Shortest paths | both | `d=` distances (and the target's in the title), shortest-path tree bold, path to the target highlighted; picks BFS / 0-1 BFS / Dijkstra / Bellman-Ford from the weights (`d=-∞` for negative cycles) | source, target |
 | | Topological sort | directed | `#k` order (Kahn); otherwise one cycle in red | |
 | | Euler path / circuit | both | `#k` on edges in walk order, `start` / `end`; if none exists, the offending nodes are marked | |
 | | DFS order and edge types | both | `[tin,tout]`; tree edges bold, back (`B`), forward (`F`) and cross (`C`) edges labelled | root |
 | | Shortest cycle (girth) | both | Shortest cycle in red | |
 | Flow & Matching | Max flow / min cut | both | `flow/capacity` on edges (weights, or 1 each), min cut in red, total flow | source, sink |
 | | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
-| Trees | Minimum spanning tree(s) | undirected | MST edges bold; needs an integer weight on every edge | |
+| Trees | Minimum spanning tree(s) | undirected | MST edges bold, total weight in the title; needs a numeric weight (integer or decimal) on every edge | |
 | | Tree diameter | undirected | Diameter endpoints and centre | |
 | | Rooted tree | undirected | `dep`, `sz` (and `sw` = subtree weight) per node; LCA query with `dist=` and `Σw=` | root, u, v |
 | | Tree centroid | undirected | Centroid(s) with `max=` | |
@@ -192,7 +214,8 @@ explaining the output.
 **Node weights** (their own box, not the labels) feed the algorithms: Rooted
 Tree adds `sw=` and `Σw=`, Tree DP maximises / minimises the total weight.
 Matching in Tree DP uses edge weights when every edge has a non-negative
-integer one.
+numeric one. Edge weights may be decimals (`0.5`, `-2.25`); only max flow
+needs whole numbers for its capacities, otherwise every edge counts as 1.
 
 Algorithms that take nodes read them from the small text boxes under the
 toggle (leave empty for the default) or from nodes you **marked** on the

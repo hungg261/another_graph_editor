@@ -64,7 +64,7 @@ export function buildStats(
     let weightMax: number | undefined = undefined;
     if (sub.weighted) {
       for (const e of edges) {
-        const w = parseInt(edgeLabels.get(e)!);
+        const w = Number(edgeLabels.get(e)!);
         weightMin = weightMin === undefined ? w : Math.min(weightMin, w);
         weightMax = weightMax === undefined ? w : Math.max(weightMax, w);
       }

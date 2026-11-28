@@ -42,7 +42,7 @@ export function buildMaxFlow(
   const id = new Map<string, number>();
   g.nodes.forEach((u, i) => id.set(u, i));
 
-  const useWeights = g.weighted && !g.hasNegative;
+  const useWeights = g.weighted && g.integral && !g.hasNegative;
   const adj: FlowArc[][] = g.nodes.map(() => []);
   // NOTE: [node, index] of the arc that starts at the edge's first endpoint
   const fwd = new Map<string, [number, number]>();

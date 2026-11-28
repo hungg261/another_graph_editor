@@ -12,7 +12,7 @@ import {
   VBCCEdgeMap,
 } from "../types";
 
-import { stripNode } from "./utils";
+import { isNumeric, stripNode } from "./utils";
 
 import { buildComponents } from "./graphComponents";
 import { buildSCComponents } from "./graphComponents";
@@ -33,6 +33,7 @@ import {
   displayName,
   newOverlay,
   resolveNode,
+  weakComponents,
 } from "./graphAlgoUtils";
 import {
   buildShortestPaths,
@@ -43,13 +44,14 @@ import {
   buildCentroids,
   buildTreeDiameters,
   buildTreeInfo,
+  treeComponents,
 } from "./graphTrees";
 import { buildEuler } from "./graphEuler";
 import { buildMaxFlow } from "./graphFlow";
 import { buildMatching } from "./graphMatching";
 import { buildDfsOrder } from "./graphDfs";
 import { buildGirth } from "./graphCycle";
-import { buildCondensation } from "./graphCondensation";
+import { buildCondensation, stronglyConnected } from "./graphCondensation";
 import { buildStats } from "./graphStats";
 import {
   buildCentroidDecomposition,
@@ -786,8 +788,33 @@ function buildAlgoOverlay(): void {
     spAlgo: detectShortestPathAlgo(g),
     isDAG: directed ? isDAG(g) : true,
     names: g.nodes.map((u) => displayName(u, labelOffset)),
+    hasTree: !directed && treeComponents(g).length > 0,
+    nodeCount: g.nodes.length,
+    edgeCount: g.edges.length,
     stats: buildStats(g, directed, edgeLabels, nodeWeightMap),
   };
+
+  if (settings.showComponents) {
+    base.compCount = directed
+      ? stronglyConnected(g).length
+      : weakComponents(g, false).length;
+  }
+  if (settings.showMSTs && mstMap !== undefined) {
+    const visible = new Set(g.edges);
+    let total = 0;
+    for (const [e, inTree] of mstMap) {
+      if (inTree && visible.has(e)) total += Number(edgeLabels.get(e));
+    }
+    base.mstWeight = total;
+  }
+  if (settings.showBridges && bridgeMap !== undefined && cutMap !== undefined) {
+    const visible = new Set(g.edges);
+    const names = new Set(g.nodes);
+    base.bridgeCount = [...bridgeMap].filter(
+      ([e, b]) => b && visible.has(e),
+    ).length;
+    base.cutCount = [...cutMap].filter(([u, c]) => c && names.has(u)).length;
+  }
 
   const want = {
     shortestPaths: settings.showShortestPaths,
@@ -997,7 +1024,7 @@ export function updateGraph(testCases: TestCases) {
   for (const e of rawEdges) {
     if (
       rawEdgeLabels.get(e) === undefined ||
-      !isInteger(rawEdgeLabels.get(e)!)
+      !isNumeric(rawEdgeLabels.get(e)!)
     ) {
       isEdgeNumeric = false;
       break;
