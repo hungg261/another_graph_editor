@@ -2,10 +2,11 @@ interface Props {
   title: string;
   info?: string;
   dimmed?: boolean;
+  conflicts?: React.ReactNode; // NOTE: which toggles this one turns off
 }
 
 // NOTE: section title with an optional (i) icon; hover or tap shows `info`
-export function InfoTitle({ title, info, dimmed }: Props) {
+export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
   return (
     <div className="relative flex items-center space-x-2">
       <h4
@@ -41,6 +42,27 @@ export function InfoTitle({ title, info, dimmed }: Props) {
               font-normal whitespace-pre-line shadow-shadow shadow"
           >
             {info}
+          </div>
+        </span>
+      ) : (
+        <></>
+      )}
+      {conflicts ? (
+        <span className="group shrink-0 outline-none" tabIndex={0}>
+          <span
+            className="text-xs leading-none border border-border-hover
+              rounded px-1 text-border-hover hover:text-text
+              group-focus:text-text cursor-help select-none"
+          >
+            ⇄
+          </span>
+          <div
+            className="absolute left-0 right-0 top-7 z-30 invisible
+              group-hover:visible group-focus:visible border-2
+              border-border-hover rounded-lg bg-block px-2 py-1 text-xs
+              font-normal shadow-shadow shadow"
+          >
+            {conflicts}
           </div>
         </span>
       ) : (

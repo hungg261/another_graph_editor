@@ -25,7 +25,7 @@ export function InputTab({
   const [isHoveredSide, setIsHoveredSide] = useState<boolean>(false);
 
   return (
-    <div>
+    <div className="relative">
       <button
         className={
           currentId === tabId
@@ -48,14 +48,15 @@ export function InputTab({
         {positionIdx + 1}
       </button>
       {tabs.length >= 2 ? (
-        <div className="relative">
+        <>
           <button
-            className={`transition duration-500 absolute border-2 text-sm px-0
-              ease-in-out py-0 rounded-3xl text-format-bad border-dotted
-              hover:text-format-bad-border hover:border-format-bad-border
-              hover:bg-format-bad hover:bg-opacity-50 border-format-bad left-0
-              active:text-format-bad-active active:border-format-bad-active
-              -top-[60px] w-7 h-7 inline-flex items-center justify-center ${
+            className={`transition duration-500 absolute border-2 text-[10px]
+              px-0 py-0 ease-in-out rounded-3xl text-format-bad border-dotted
+              bg-block hover:text-format-bad-border
+              hover:border-format-bad-border hover:bg-format-bad
+              border-format-bad active:text-format-bad-active
+              active:border-format-bad-active -top-2 -right-2 w-4 h-4 z-10
+              leading-none inline-flex items-center justify-center ${
               isHoveredMain || isHoveredSide
                   ? "visible opacity-100"
                   : "hover:visible hover:opacity-100 invisible opacity-0"
@@ -79,7 +80,7 @@ export function InputTab({
           >
             𝖷
           </button>
-        </div>
+        </>
       ) : (
         <></>
       )}

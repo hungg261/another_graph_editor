@@ -1,0 +1,65 @@
+import { Settings } from "../types";
+import { Lang } from "./algoInfo";
+import { ALGOS } from "./algoRegistry";
+
+/* NOTE: <<- Summary ->>
+ * Single source of truth for toggles that exclude each other: turning on the
+ * key on the left turns off every key listed for it. Used by both toggle
+ * components to apply the rule and to explain it on hover.
+ */
+
+type Key = keyof Settings;
+
+export const CONFLICTS: Partial<Record<Key, Key[]>> = {
+  bipartiteMode: [
+    "treeMode",
+    "gridMode",
+    "showComponents",
+    "showVBCC",
+    "showEBCC",
+  ],
+  treeMode: ["bipartiteMode", "gridMode"],
+  gridMode: ["treeMode", "bipartiteMode"],
+  showComponents: ["bipartiteMode", "showVBCC", "showEBCC"],
+  showBridges: ["showVBCC", "showEBCC"],
+  showVBCC: ["showEBCC", "bipartiteMode", "showComponents", "showBridges"],
+  showEBCC: ["showVBCC", "bipartiteMode", "showComponents", "showBridges"],
+};
+
+const MODE_NAMES: Partial<Record<Key, Record<Lang, string>>> = {
+  treeMode: { en: "Tree Mode", cn: "树模式" },
+  bipartiteMode: { en: "Bipartite Mode", cn: "二分图模式" },
+  gridMode: { en: "Grid Mode", cn: "方格模式" },
+};
+
+export function conflictsOf(key: Key): Key[] {
+  return CONFLICTS[key] ?? [];
+}
+
+export function settingName(key: Key, directed: boolean, lang: Lang): string {
+  const mode = MODE_NAMES[key];
+  if (mode !== undefined) return mode[lang];
+  const algo = ALGOS.find((a) => a.settingsName === key);
+  if (algo !== undefined) return algo.name(directed, lang);
+  return String(key);
+}
+
+// NOTE: settings that are mirrored to localStorage when toggled
+const PERSISTED: Key[] = ["darkMode", "markedNodes", "edgePhysics"];
+
+export function applyToggle(prev: Settings, key: Key, value: boolean): Settings {
+  const next: Settings = { ...prev, [key]: value };
+  if (value) {
+    for (const other of conflictsOf(key)) {
+      (next[other] as boolean) = false;
+    }
+  }
+  if (PERSISTED.includes(key)) {
+    try {
+      localStorage.setItem(key, String(next[key]));
+    } catch {
+      // NOTE: storage may be unavailable (private mode)
+    }
+  }
+  return next;
+}
