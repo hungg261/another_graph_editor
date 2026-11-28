@@ -51,6 +51,13 @@ import { buildDfsOrder } from "./graphDfs";
 import { buildGirth } from "./graphCycle";
 import { buildCondensation } from "./graphCondensation";
 import { buildStats } from "./graphStats";
+import {
+  buildCentroidDecomposition,
+  buildHLD,
+  buildSack,
+  buildVirtualTree,
+} from "./graphTreeTricks";
+import { buildTreeDp } from "./graphTreeDp";
 
 import { drawLine, drawArrow, drawBridge, drawEdgeLabel } from "./drawingTools";
 import { drawCircle, drawHexagon, drawOctagon } from "./drawingTools";
@@ -290,6 +297,11 @@ let settings: Settings = {
   showCycle: false,
   showCondensation: false,
   showCentroid: false,
+  showHLD: false,
+  showSack: false,
+  showCentroidDecomp: false,
+  showVirtualTree: false,
+  showTreeDp: false,
   spSource: "",
   spTarget: "",
   treeRoot: "",
@@ -298,6 +310,8 @@ let settings: Settings = {
   flowSource: "",
   flowSink: "",
   dfsRoot: "",
+  vtNodes: "",
+  treeDpKind: "mis",
   treeMode: false,
   bipartiteMode: false,
   gridMode: false,
@@ -696,6 +710,11 @@ function buildAlgoOverlay(): void {
     cycle: settings.showCycle,
     condensation: directed && settings.showCondensation,
     centroid: !directed && settings.showCentroid,
+    hld: !directed && settings.showHLD,
+    sack: !directed && settings.showSack,
+    centroidDecomp: !directed && settings.showCentroidDecomp,
+    virtualTree: !directed && settings.showVirtualTree,
+    treeDp: !directed && settings.showTreeDp,
   };
 
   if (!Object.values(want).some((x) => x)) {
@@ -717,6 +736,24 @@ function buildAlgoOverlay(): void {
 
   const ov = newOverlay();
 
+  // NOTE: integer node labels double as node weights
+  const nodeWeights = new Map<string, number>();
+  for (const u of g.nodes) {
+    const l = nodeLabels.get(u);
+    if (l !== undefined && isInteger(l)) nodeWeights.set(u, parseInt(l));
+  }
+
+  // NOTE: root for the rooted-tree tools; a single marked node also works
+  const treeRoot =
+    typed(settings.treeRoot) ?? (marked.length === 1 ? marked[0] : undefined);
+  let pathQuery: [string, string] | undefined = undefined;
+  {
+    const qu = typed(settings.lcaU);
+    const qv = typed(settings.lcaV);
+    if (qu !== undefined && qv !== undefined) pathQuery = [qu, qv];
+    else if (marked.length >= 2) pathQuery = [marked[0], marked[1]];
+  }
+
   if (want.shortestPaths) {
     const source = typed(settings.spSource) ?? marked[0];
     const target = typed(settings.spTarget) ?? marked.find((u) => u !== source);
@@ -724,16 +761,26 @@ function buildAlgoOverlay(): void {
   }
   if (want.topoSort) buildTopoSort(g, ov);
   if (want.treeDiameter) buildTreeDiameters(g, ov);
-  if (want.treeInfo) {
-    const root =
-      typed(settings.treeRoot) ?? (marked.length === 1 ? marked[0] : undefined);
-    const lcaU = typed(settings.lcaU);
-    const lcaV = typed(settings.lcaV);
-    let lca: [string, string] | undefined = undefined;
-    if (lcaU !== undefined && lcaV !== undefined) lca = [lcaU, lcaV];
-    else if (marked.length >= 2) lca = [marked[0], marked[1]];
-    buildTreeInfo(g, root, lca, ov);
+  if (want.treeInfo) buildTreeInfo(g, treeRoot, pathQuery, ov, nodeWeights);
+  if (want.hld) buildHLD(g, treeRoot, pathQuery, ov);
+  if (want.sack) buildSack(g, treeRoot, ov);
+  if (want.centroidDecomp) buildCentroidDecomposition(g, ov);
+  if (want.virtualTree) {
+    // NOTE: typed key nodes win; otherwise every marked node is a key
+    const typedKeys = settings.vtNodes
+      .trim()
+      .split(/\s+/)
+      .filter((t) => t.length)
+      .map(typed)
+      .filter((u): u is string => u !== undefined);
+    buildVirtualTree(
+      g,
+      typed(settings.treeRoot),
+      typedKeys.length ? typedKeys : marked,
+      ov,
+    );
   }
+  if (want.treeDp) buildTreeDp(g, settings.treeDpKind, nodeWeights, ov);
   if (want.centroid) buildCentroids(g, ov);
   if (want.euler) buildEuler(g, directed, ov);
   if (want.flow) {

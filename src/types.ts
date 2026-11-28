@@ -20,6 +20,8 @@ export interface TestCase {
   inputFormat: InputFormat;
 }
 
+export type TreeDpKind = "mis" | "cover" | "matching";
+
 export type EdgesMode = "list" | "matrix";
 
 export type TestCases = Map<number, TestCase>;
@@ -61,6 +63,11 @@ export interface Settings {
   showCycle: boolean;
   showCondensation: boolean;
   showCentroid: boolean;
+  showHLD: boolean;
+  showSack: boolean;
+  showCentroidDecomp: boolean;
+  showVirtualTree: boolean;
+  showTreeDp: boolean;
   spSource: string;
   spTarget: string;
   treeRoot: string;
@@ -69,6 +76,8 @@ export interface Settings {
   flowSource: string;
   flowSink: string;
   dfsRoot: string;
+  vtNodes: string; // key nodes of the virtual tree, space separated
+  treeDpKind: TreeDpKind;
   treeMode: boolean;
   bipartiteMode: boolean;
   gridMode: boolean;
@@ -145,6 +154,11 @@ export interface GraphInfo {
   bipartite?: boolean;
   girth?: number | null; // null: acyclic
   sccCount?: number;
+  hldChains?: number; // chain segments on the queried path
+  sackMoves?: [number, number]; // total moves, n log2 n
+  cdDepth?: number;
+  vtSize?: number;
+  treeDp?: { kind: TreeDpKind; value: number };
 }
 
 export interface AlgoOverlay {

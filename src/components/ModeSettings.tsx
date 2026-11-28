@@ -80,6 +80,11 @@ export function ModeSettings({ directed, settings, setSettings }: Props) {
           />
         ) : (
           <SettingsToggleSectionDimmed
+            reason={
+              settings.language == "en"
+                ? "The graph is not bipartite"
+                : "该图不是二分图"
+            }
             title={settings.language == "en" ? "Bipartite Mode" : "二分图模式"}
             leftLabel={settings.language == "en" ? "Off" : "关闭"}
             rightLabel={settings.language == "en" ? "On" : "开启"}
@@ -136,6 +141,11 @@ export function ModeSettings({ directed, settings, setSettings }: Props) {
           />
         ) : (
           <SettingsToggleSectionDimmed
+            reason={
+              settings.language == "en"
+                ? "Turn on Mark/Unmark Nodes on Click first"
+                : "请先开启点击标记节点"
+            }
             title={settings.language == "en" ? "Fixed Mode" : "固定模式"}
             leftLabel={settings.language == "en" ? "Off" : "关闭"}
             rightLabel={settings.language == "en" ? "On" : "开启"}
