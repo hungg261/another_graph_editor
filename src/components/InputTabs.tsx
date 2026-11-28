@@ -59,8 +59,10 @@ export function InputTabs({
     <>
       <div
         className="font-jetbrains flex flex-col m-0 lg:absolute lg:top-4
-          lg:w-1/4 hover:border-border-hover lg:left-1/24 xl:left-5/200 xl:w-1/5
-          space-y-3 z-10 sm:ml-1/16 sm:mt-1/8 sm:mr-1/16 lg:m-0"
+          lg:bottom-14 lg:w-1/4 hover:border-border-hover lg:left-1/24
+          xl:left-5/200 xl:w-1/5 space-y-3 z-10 w-[95%] mx-auto mt-4 lg:m-0
+          lg:overflow-y-auto lg:overflow-x-hidden lg:pb-2 lg:pr-1
+          thin-scrollbar [&>*]:shrink-0"
       >
         <div className="flex space-x-3 items-start">
           {/* NOTE: only the tabs scroll; + and Init always stay visible */}

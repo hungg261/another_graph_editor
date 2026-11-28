@@ -14,7 +14,9 @@ export function GraphSettings({ directed, settings, setSettings }: Props) {
     <div
       className="font-jetbrains flex flex-col hover:border-border-hover
         xl:right-5/200 space-y-3 z-10 lg:absolute lg:right-1/24 xl:w-1/5
-        lg:top-4 lg:w-1/4 sm:ml-1/16 sm:mb-1/8 sm:mr-1/16 lg:m-0"
+        lg:top-4 lg:bottom-4 lg:w-1/4 w-[95%] mx-auto mb-4 lg:m-0
+        lg:overflow-y-auto lg:overflow-x-hidden lg:pb-2 lg:pr-1
+        thin-scrollbar [&>*]:shrink-0"
     >
       <div className="no-scrollbar overflow-scroll">
         <div className="flex space-x-3">
@@ -86,7 +88,6 @@ export function GraphSettings({ directed, settings, setSettings }: Props) {
         settings={settings}
         setSettings={setSettings}
       />
-      <div className="h-0 lg:h-12"></div>
     </div>
   );
 }

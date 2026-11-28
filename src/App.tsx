@@ -250,9 +250,11 @@ function App() {
       <div
         className={
           settings.darkMode
-            ? `dark bg-ovr text-text absolute w-full overflow-scroll
+            ? `dark bg-ovr text-text absolute w-full flex flex-col lg:block
+              lg:h-screen overflow-x-hidden overflow-y-auto lg:overflow-hidden
               no-scrollbar`
-            : `light bg-ovr text-text absolute w-full overflow-scroll
+            : `light bg-ovr text-text absolute w-full flex flex-col lg:block
+              lg:h-screen overflow-x-hidden overflow-y-auto lg:overflow-hidden
               no-scrollbar`
         }
       >
@@ -334,7 +336,7 @@ function App() {
           setHiddenTabs={setHiddenTabs}
         />
 
-        <div className="relative z-0">
+        <div className="relative z-0 order-first lg:order-none">
           <GraphCanvas
             testCases={testCases}
             directed={directed}
