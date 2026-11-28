@@ -82,6 +82,7 @@ export interface Settings {
 export interface ParsedGraph {
   status: "OK" | "BAD";
   graph?: Graph;
+  line?: number; // 1-based input line of the first problem, when known
 }
 
 export type InputFormat = "edges" | "parentChild";
