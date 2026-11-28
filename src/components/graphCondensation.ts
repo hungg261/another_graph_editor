@@ -7,7 +7,7 @@ import { ArcGraph, addBadge, highlightEdge } from "./graphAlgoUtils";
  * condensation DAG, so they are numbered backwards: scc=1 is a source of
  * the DAG. Edges between different SCCs (the DAG's edges) are bold.
  */
-export function buildCondensation(g: ArcGraph, ov: AlgoOverlay): void {
+export function stronglyConnected(g: ArcGraph): string[][] {
   const idx = new Map<string, number>();
   const low = new Map<string, number>();
   const onStack = new Set<string>();
@@ -58,6 +58,11 @@ export function buildCondensation(g: ArcGraph, ov: AlgoOverlay): void {
     }
   }
 
+  return comps;
+}
+
+export function buildCondensation(g: ArcGraph, ov: AlgoOverlay): void {
+  const comps = stronglyConnected(g);
   const compOf = new Map<string, number>();
   comps.forEach((c, i) => {
     const k = comps.length - i;

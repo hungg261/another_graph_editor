@@ -31,15 +31,19 @@ export function buildDfsOrder(
   const done = new Set<string>();
   const classified = new Set<string>();
   let timer = 0;
+  const kinds = { back: 0, forward: 0, cross: 0 };
 
   const classify = (a: Arc, from: string) => {
     if (classified.has(a.edge)) return;
     classified.add(a.edge);
     if (!done.has(a.to)) {
+      kinds.back++;
       highlightEdge(ov, a.edge, "alert");
       setEdgeText(ov, a.edge, "B");
     } else if (directed) {
       const forward = tin.get(from)! < tin.get(a.to)!;
+      if (forward) kinds.forward++;
+      else kinds.cross++;
       highlightEdge(ov, a.edge, "dashed");
       setEdgeText(ov, a.edge, forward ? "F" : "C");
     }
@@ -74,6 +78,8 @@ export function buildDfsOrder(
       }
     }
   }
+
+  ov.info.dfsEdges = kinds;
 
   for (const u of g.nodes) {
     addBadge(ov, u, `[${tin.get(u)},${tout.get(u)}]`);

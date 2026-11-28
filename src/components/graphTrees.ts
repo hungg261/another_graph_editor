@@ -102,6 +102,7 @@ export function buildTreeDiameters(g: ArcGraph, ov: AlgoOverlay): void {
       bestEcc = Math.min(bestEcc, Math.max(d, diam - d));
     }
 
+    ov.info.diameter = Math.max(ov.info.diameter ?? 0, diam);
     addBadge(ov, a, "diam=" + formatNumber(diam));
     if (b !== a) addBadge(ov, b, "diam=" + formatNumber(diam));
 

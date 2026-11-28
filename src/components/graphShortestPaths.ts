@@ -145,6 +145,12 @@ export function buildShortestPaths(
     }
   }
 
+  if (target !== undefined) {
+    ov.info.spDist = negInf.has(target)
+      ? formatNumber(-Infinity)
+      : formatNumber(dist.get(target) ?? Infinity);
+  }
+
   if (target !== undefined && dist.has(target) && !negInf.has(target)) {
     let cur = target;
     for (let steps = 0; cur !== source && steps <= g.nodes.length; steps++) {

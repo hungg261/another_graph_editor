@@ -143,7 +143,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
       );
     }
 
-    const Section = a.dimmed?.()
+    const Section = a.dimmed?.(graphInfo)
       ? SettingsToggleSectionDimmed
       : SettingsToggleSection;
 
@@ -212,7 +212,10 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         (searching ? matchesQuery(a, query) : appliesTo(a, directed)),
     );
     const activeCount = entries.filter(
-      (a) => appliesTo(a, directed) && settings[a.settingsName],
+      (a) =>
+        appliesTo(a, directed) &&
+        settings[a.settingsName] &&
+        !a.dimmed?.(graphInfo),
     ).length;
     return { grp, entries, activeCount };
   }).filter((x) => x.entries.length > 0);

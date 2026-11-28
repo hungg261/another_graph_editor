@@ -70,11 +70,11 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
   mst: {
     en:
       "Minimum spanning tree (Kruskal): connects every node of each " +
-      "component with the smallest total edge weight. MST edges are bold.\n" +
-      "Needs an integer weight on every edge.",
+      "component with the smallest total edge weight. MST edges are bold; the total weight is shown in the title.\n" +
+      "Needs a numeric weight on every edge.",
     cn:
       "最小生成树（Kruskal）：用总权值最小的边连通每个分量的所有节点，" +
-      "树边加粗显示。\n需要每条边都有整数权值。",
+      "树边加粗显示，标题处显示总权值。\n需要每条边都有数值权值。",
   },
   shortestPaths: {
     en:
@@ -109,11 +109,11 @@ const INFO: Record<InfoKey, Record<Lang, string>> = {
   treeDiameter: {
     en:
       "Diameter: the longest path in a tree (found with two DFS passes; " +
-      "uses edge weights if all are non-negative integers). Its endpoints " +
+      "uses edge weights if all are non-negative numbers). Its endpoints " +
       "show diam=.\nCenter: the node(s) on the diameter with the smallest " +
       "eccentricity.\nOnly components that are trees are analysed.",
     cn:
-      "直径：树上最长的路径（两次 DFS 求得；若所有边权为非负整数则按权值计算），" +
+      "直径：树上最长的路径（两次 DFS 求得；若所有边权为非负数则按权值计算），" +
       "端点显示 diam=。\n中心：直径上离心率最小的节点。\n只处理是树的连通分量。",
   },
   rootedTree: {
@@ -278,7 +278,9 @@ export function shortestPathTitle(
   lang: Lang,
 ): string {
   const base = lang === "en" ? "Shortest Paths" : "最短路";
-  return info === undefined ? base : `${base} · ${info.spAlgo}`;
+  if (info === undefined) return base;
+  const dist = info.spDist === undefined ? "" : ` · d=${info.spDist}`;
+  return `${base} · ${info.spAlgo}${dist}`;
 }
 
 export function topoSortTitle(info: GraphInfo | undefined, lang: Lang): string {
