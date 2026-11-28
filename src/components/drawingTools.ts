@@ -399,7 +399,10 @@ export class SVGRenderer implements GraphRenderer {
       .replace(/'/g, "&#39;");
   }
 
-  getImage(): string {
+  /* `background` is drawn under everything (outside the masks, so transparent
+   * nodes show it); `overlay` is a data URL laid over the whole image.
+   */
+  getImage(background?: string, overlay?: string): string {
     let svgContent = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${this.width}" height="${this.height}" viewBox="0 0 ${this.width} ${this.height}">
   <defs>
@@ -412,7 +415,15 @@ export class SVGRenderer implements GraphRenderer {
   </defs>
 `;
 
+    if (background !== undefined) {
+      svgContent += `<rect x="0" y="0" width="${this.width}" height="${this.height}" fill="${this.escapeText(background)}" />\n`;
+    }
+
     svgContent += this.currentContent;
+
+    if (overlay !== undefined) {
+      svgContent += `<image x="0" y="0" width="${this.width}" height="${this.height}" preserveAspectRatio="none" href="${overlay}" />\n`;
+    }
 
     svgContent += "</svg>\n";
     return svgContent;
@@ -673,6 +684,70 @@ export function drawArrow(
 
   ctx.fill();
   ctx.stroke();
+}
+
+/* NOTE: self-loop on node `u`: a small circle just outside the node. The k-th
+ * loop of a node sits at another angle (and, past 6 loops, gets larger), so
+ * several loops stay readable. Returns whether the mouse is over the loop.
+ */
+export function drawSelfLoop(
+  ctx: GraphRenderer,
+  u: Vector2D,
+  k: number,
+  directed: boolean,
+  nodeBorderWidthHalf: number,
+  nodeRadius: number,
+  edgeColor: string,
+  label: string | undefined,
+  labelColor: string,
+  fontSize: number,
+  mousePos: Vector2D,
+  mouseDetectionThreshold: number = 10,
+): boolean {
+  const theta = -Math.PI / 2 + (k % 6) * (Math.PI / 3);
+  const rl = nodeRadius * 0.6 * (1 + Math.floor(k / 6) * 0.5);
+  const dist = nodeRadius + rl * 0.55;
+  const dx = Math.cos(theta);
+  const dy = Math.sin(theta);
+  const c: Vector2D = { x: u.x + dx * dist, y: u.y + dy * dist };
+
+  ctx.lineWidth = 2 * nodeBorderWidthHalf;
+  ctx.strokeStyle = edgeColor;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, rl, 0, 2 * Math.PI);
+  ctx.stroke();
+
+  if (directed) {
+    // NOTE: arrowhead on the far side of the loop, pointing along its tangent
+    const px = c.x + dx * rl;
+    const py = c.y + dy * rl;
+    const tx = -dy;
+    const ty = dx;
+    const s = nodeRadius / 2.5;
+
+    ctx.lineWidth = 1.5 * nodeBorderWidthHalf;
+    ctx.fillStyle = edgeColor;
+    ctx.beginPath();
+    ctx.moveTo(px + (tx * s) / 2, py + (ty * s) / 2);
+    ctx.lineTo(px - (tx * s) / 2 + (dx * s) / 2.5, py - (ty * s) / 2 + (dy * s) / 2.5);
+    ctx.lineTo(px - (tx * s) / 2 - (dx * s) / 2.5, py - (ty * s) / 2 - (dy * s) / 2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (label !== undefined) {
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.font = `${fontSize}px JB`;
+    ctx.fillStyle = labelColor;
+    const lr = rl + fontSize * 0.8;
+    ctx.fillText(label, c.x + dx * lr, c.y + dy * lr);
+  }
+
+  // NOTE: the node itself wins the mouse, so loops don't steal node drags
+  if (euclidDist(mousePos, u) <= nodeRadius) return false;
+  return Math.abs(euclidDist(mousePos, c) - rl) <= mouseDetectionThreshold;
 }
 
 export function drawBridge(

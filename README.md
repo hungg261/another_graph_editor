@@ -33,7 +33,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
-| **CP tools** | Graph stats, export as problem input / DOT, share links, random graph generator with presets |
+| **CP tools** | Graph stats, export as problem input / DOT, share / import links and files, random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download, English / 简体中文 |
 
 ## Input
@@ -45,6 +45,10 @@ applies to every tab. Switching between the three views **converts** the current
 directions, labels) instead of re-reading the old text; the matrix view can lose
 information (non-0…n-1 names are renumbered, parallel edges merge, zero or
 non-integer weights are dropped) and says so under the buttons.
+
+Self-loops (`u u`, or the matrix diagonal) are drawn as a small circle on the
+node, with their weight; they are kept in exports but **ignored by the
+algorithms** and cannot be put in the parent/child view.
 
 | Format | Syntax |
 | --- | --- |
@@ -84,7 +88,10 @@ The **Init** button imports a whole test case in a common contest format
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
-drawn together. Hover a tab to reveal the small red cross that deletes it.
+drawn together. Hover a tab to reveal the small red cross that deletes it and
+the small **eye** that temporarily hides that testcase's graph on the canvas
+(handy when graphs overlap; the tab number is struck through while hidden).
+Hidden graphs are also skipped by the algorithms, and hiding is not saved.
 
 > [!CAUTION]
 > Deleting a tab destroys its graph data.
@@ -248,8 +255,10 @@ configuration is valid.
   small `m` is raised to `n - 1`).
 - Optional **node weights**, **edge weights** and **node labels**, each with its own range,
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
-- Graphs are simple (no self-loops or repeated edges) and capped at 10 000
-  nodes and 10 000 edges.
+- Graphs are simple by default. **Self-loops** (general graphs) and
+  **Multi-edges** (general, DAG, bipartite) are off by default; turn them on
+  to generate such graphs (m is then limited only by the 10 000-edge cap).
+  Output is capped at 10 000 nodes and 10 000 edges.
 
 ### Export
 
@@ -268,11 +277,30 @@ Options: keep names / 0-indexed / 1-indexed, include edge weights, include
 node weights (a line `a₁ … aₙ` right after the header, `[w=…]` in DOT), and
 export all testcases with the count `t` first.
 
-### Share Links
+### Share, Import and Export Code
 
-**Share** (bottom left) copies a link that reopens every tab exactly as typed:
-inputs, input format, matrix mode and directed / undirected. The data lives in
-the URL hash, so nothing is uploaded anywhere.
+**Share** (bottom left) copies a link that reopens the graph. The `▾` next to
+it picks what goes into the link:
+
+- **Graph only** (default): every tab exactly as typed (inputs, input format,
+  matrix mode, directed / undirected).
+- **Graph + algorithms + drawing**: also the enabled algorithms and their
+  parameters, the mode toggles, node positions, painted nodes / edges, marked
+  nodes and pen strokes, so you can keep working where you left off. Language,
+  theme and size settings are not included.
+
+Everything lives in the URL hash, so nothing is uploaded anywhere.
+
+The same data is available as a plain code: choose **Share code** in the
+Export dialog to copy it or **Download file** (readable JSON, `.age`). The
+**Import** button next to Export takes a pasted code or link, or an uploaded
+file, and replaces the current tabs with it.
+
+### Image Download
+
+**PNG** / **SVG** under the canvas open a preview dialog. Pick the background
+(canvas colour, transparent, or a custom colour) and whether pen drawings are
+included, then download.
 
 ## Development
 

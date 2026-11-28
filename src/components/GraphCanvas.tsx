@@ -1,6 +1,6 @@
 import { TestCases } from "../types";
 import { Settings } from "../types";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useEffect } from "react";
 
 import { GraphPalette } from "./GraphPalette";
@@ -11,10 +11,18 @@ import { animateGraph } from "./animateGraph";
 
 import { resizeGraph } from "./animateGraph";
 import { updateGraph } from "./animateGraph";
+import { updateHidden } from "./animateGraph";
 import { renderGraphToRenderer } from "./animateGraph";
 
 import { SVGRenderer } from "./drawingTools";
 import { CanvasRenderer } from "./drawingTools";
+
+import { registerAnnotationIO } from "./shareState";
+import {
+  ImageExportScreen,
+  ImageFormat,
+  ImageOptions,
+} from "./ImageExportScreen";
 
 interface Props {
   testCases: TestCases;
@@ -22,6 +30,8 @@ interface Props {
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
   setExport: React.Dispatch<React.SetStateAction<boolean>>;
+  setImport: React.Dispatch<React.SetStateAction<boolean>>;
+  hiddenTabs: Set<number>;
 }
 
 function oversampleCanvas(
@@ -67,56 +77,56 @@ export function GraphCanvas({
   settings,
   setSettings,
   setExport,
+  setImport,
+  hiddenTabs,
 }: Props) {
   let refMain = useRef<HTMLCanvasElement>(null);
   let refAnnotation = useRef<HTMLCanvasElement>(null);
   let refIndicator = useRef<HTMLCanvasElement>(null);
 
-  const downloadImage = (): void => {
-    let canvasMain = refMain.current;
-    let canvasAnnotation = refAnnotation.current;
+  const [imageExport, setImageExport] = useState<ImageFormat | undefined>(
+    undefined,
+  );
 
-    if (canvasMain === null) {
-      console.log("Error: `canvas(Main)` is null!");
-      return;
-    }
-    if (canvasAnnotation === null) {
-      console.log("Error: `canvas(Annotation)` is null!");
-      return;
+  // NOTE: true when the pen layer has at least one visible pixel
+  const hasAnnotation = (): boolean => {
+    const canvas = refAnnotation.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || !canvas.width || !canvas.height) return false;
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < data.length; i += 4) if (data[i] !== 0) return true;
+    return false;
+  };
+
+  const renderPng = (opt: ImageOptions): Promise<Blob | null> => {
+    const canvasMain = refMain.current;
+    const canvasAnnotation = refAnnotation.current;
+    if (canvasMain === null || canvasAnnotation === null) {
+      return Promise.resolve(null);
     }
 
-    let canvas = document.createElement("canvas");
-    let ctx = canvas.getContext("2d");
-
-    if (ctx === null) {
-      console.log("Error: `ctx` is null!");
-      return;
-    }
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (ctx === null) return Promise.resolve(null);
 
     canvas.width = canvasMain.width;
     canvas.height = canvasMain.height;
 
+    if (opt.background !== undefined) {
+      ctx.fillStyle = opt.background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.drawImage(canvasMain, 0, 0);
-    ctx.drawImage(canvasAnnotation, 0, 0);
+    if (opt.pen) {
+      ctx.drawImage(canvasAnnotation, 0, 0, canvas.width, canvas.height);
+    }
 
-    let dataURL = canvas.toDataURL("image/png");
-
-    const a = document.createElement("a");
-    a.href = dataURL;
-    a.download = "graph" + Date.now() + ".png";
-    a.click();
-
-    URL.revokeObjectURL(dataURL);
-    canvas.remove();
-    a.remove();
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   };
 
-  const downloadSVG = async (): Promise<void> => {
-    let canvasMain = refMain.current;
-    if (!canvasMain) {
-      console.log("Error: canvas is null!");
-      return;
-    }
+  const renderSvg = async (opt: ImageOptions): Promise<Blob | null> => {
+    const canvasMain = refMain.current;
+    if (!canvasMain) return null;
 
     if (SVGRenderer.fontBase64 === "") {
       SVGRenderer.fontBase64 = await loadFontAsBase64(
@@ -133,17 +143,20 @@ export function GraphCanvas({
 
     renderGraphToRenderer(svgRenderer);
 
-    const svgContent = svgRenderer.getImage();
-    const blob = new Blob([svgContent], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
+    const overlay =
+      opt.pen && hasAnnotation()
+        ? refAnnotation.current!.toDataURL("image/png")
+        : undefined;
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "graph" + Date.now() + ".svg";
-    a.click();
+    const svgContent = svgRenderer.getImage(opt.background, overlay);
+    return new Blob([svgContent], { type: "image/svg+xml" });
+  };
 
-    URL.revokeObjectURL(url);
-    a.remove();
+  const canvasColor = (): string => {
+    const canvas = refMain.current;
+    return canvas === null
+      ? "#ffffff"
+      : getComputedStyle(canvas).backgroundColor;
   };
 
   const resizeCanvasMain = (): void => {
@@ -296,6 +309,39 @@ export function GraphCanvas({
     oversampleCanvas(canvasAnnotation, ctxAnnotation, OVERSAMPLE_FACTOR);
     oversampleCanvas(canvasIndicator, ctxIndicator, OVERSAMPLE_FACTOR);
 
+    // NOTE: lets a full-session share save / restore the pen strokes
+    registerAnnotationIO({
+      get: () => {
+        if (!hasAnnotation()) return undefined;
+        const rect = canvasAnnotation.getBoundingClientRect();
+        // NOTE: at most 2x the CSS size, to keep the share code small
+        const k = Math.min(canvasAnnotation.width / rect.width, 2);
+        const tmp = document.createElement("canvas");
+        tmp.width = Math.round(rect.width * k);
+        tmp.height = Math.round(rect.height * k);
+        tmp
+          .getContext("2d")
+          ?.drawImage(canvasAnnotation, 0, 0, tmp.width, tmp.height);
+        return {
+          data: tmp.toDataURL("image/png"),
+          w: rect.width,
+          h: rect.height,
+        };
+      },
+      restore: (a) => {
+        const img = new Image();
+        img.onload = () => {
+          const rect = canvasAnnotation.getBoundingClientRect();
+          const k = canvasAnnotation.width / rect.width;
+          ctxAnnotation.save();
+          ctxAnnotation.setTransform(1, 0, 0, 1, 0, 0);
+          ctxAnnotation.drawImage(img, 0, 0, a.w * k, a.h * k);
+          ctxAnnotation.restore();
+        };
+        img.src = a.data;
+      },
+    });
+
     window.addEventListener("resize", resizeCanvas);
     return () => {
       window.removeEventListener("resize", resizeCanvas);
@@ -303,8 +349,9 @@ export function GraphCanvas({
   }, []);
 
   useEffect(() => {
+    updateHidden(hiddenTabs);
     updateGraph(testCases);
-  }, [testCases]);
+  }, [testCases, hiddenTabs]);
 
   useEffect(() => {
     updateDirected(directed);
@@ -614,6 +661,18 @@ export function GraphCanvas({
               rounded-lg px-2 py-1.5 hover:border-border-hover"
             title={
               settings.language == "en"
+                ? "Open a share code, link or file"
+                : "打开分享代码、链接或文件"
+            }
+            onClick={() => setImport(true)}
+          >
+            {settings.language == "en" ? "Import" : "导入"}
+          </button>
+          <button
+            className="font-jetbrains text-sm mt-3 border-2 border-border
+              rounded-lg px-2 py-1.5 hover:border-border-hover"
+            title={
+              settings.language == "en"
                 ? "Copy the graph as problem input (edge list, matrix, DOT…)"
                 : "将图导出为题目输入格式（边列表、矩阵、DOT…）"
             }
@@ -630,7 +689,7 @@ export function GraphCanvas({
               {settings.language == "en" ? "Download" : "下载"}
             </div>
             <a
-              onClick={downloadImage}
+              onClick={() => setImageExport("png")}
               className="text-center inline justify-between items-center ml-2
                 bg-clear-normal px-1 py-0.5 rounded-md hover:bg-clear-hover
                 hover:cursor-pointer active:bg-clear-active"
@@ -638,7 +697,7 @@ export function GraphCanvas({
               PNG
             </a>
             <a
-              onClick={downloadSVG}
+              onClick={() => setImageExport("svg")}
               className="text-center inline justify-between items-center ml-2
                 bg-randomize px-1 py-0.5 rounded-md hover:bg-randomize-hover
                 hover:cursor-pointer active:bg-randomize-active"
@@ -648,6 +707,19 @@ export function GraphCanvas({
           </div>
         </div>
       </div>
+      {imageExport !== undefined ? (
+        <ImageExportScreen
+          settings={settings}
+          initialFormat={imageExport}
+          close={() => setImageExport(undefined)}
+          render={(format, opt) =>
+            format === "png" ? renderPng(opt) : renderSvg(opt)
+          }
+          canvasColor={canvasColor()}
+        />
+      ) : (
+        <></>
+      )}
     </div>
   );
 }

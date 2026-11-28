@@ -154,6 +154,7 @@ export function parseGraphInputParentChild(
       adj,
       rev,
       edges,
+      selfLoops: [],
       edgeLabels,
       nodeLabels: mp,
       nodeWeights: new Map<string, number>(),
@@ -196,6 +197,8 @@ export function parseGraphInputEdges(
   let rev = new Map<string, string[]>();
   let edgeToPos = new Map<string, number>();
   let edges = new Array<string>();
+  const selfLoops = new Array<string>();
+  const loopCount = new Map<string, number>();
   let edgeLabels = new Map<string, string>();
 
   roots
@@ -220,9 +223,17 @@ export function parseGraphInputEdges(
     } else if (e.length <= 3) {
       const pu = padNode(e[0], testCaseNumber, "edges");
       const pv = padNode(e[1], testCaseNumber, "edges");
-      if (pu === pv && !nodes.includes(pu)) {
-        nodes.push(pu);
-        adj.set(pu, []);
+      if (pu === pv) {
+        // NOTE: self-loop: kept apart from `edges`, so algorithms skip it
+        if (!nodes.includes(pu)) {
+          nodes.push(pu);
+          adj.set(pu, []);
+        }
+        const k = loopCount.get(pu) ?? 0;
+        loopCount.set(pu, k + 1);
+        const key = [pu, pu, k].join(" ");
+        selfLoops.push(key);
+        if (e.length === 3) edgeLabels.set(key, e[2]);
       } else {
         if (!nodes.includes(pu)) {
           nodes.push(pu);
@@ -301,6 +312,7 @@ export function parseGraphInputEdges(
       adj,
       rev,
       edges,
+      selfLoops,
       edgeLabels,
       nodeLabels: mp,
       nodeWeights: new Map<string, number>(),

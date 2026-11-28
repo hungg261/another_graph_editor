@@ -32,6 +32,46 @@ function store(key: string, value: string) {
   }
 }
 
+// NOTE: label + switch, same look as the other toggles in this dialog
+function ToggleRow({
+  label,
+  title,
+  id,
+  checked,
+  onChange,
+}: {
+  label: string;
+  title: string;
+  id: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex justify-between items-center">
+      <div title={title}>{label}</div>
+      <label className="relative inline w-12">
+        <input
+          type="checkbox"
+          checked={checked}
+          id={id}
+          className="peer invisible"
+          onChange={() => onChange(!checked)}
+        />
+        <span
+          className="absolute top-0 left-0 w-12 h-6 cursor-pointer rounded-full
+            bg-toggle-uncheck border-none transition-all duration-75
+            hover:bg-toggle-hover peer-checked:bg-toggle-check"
+        ></span>
+        <span
+          className="absolute top-0.5 left-0.5 w-5 h-5 bg-toggle-circle
+            rounded-full transition-all duration-75 cursor-pointer
+            peer-checked:translate-x-6"
+        ></span>
+      </label>
+    </div>
+  );
+}
+
 interface CountFieldProps {
   label: string;
   idBase: string; // "randomizerNodeCount" / "randomizerEdgeCount"
@@ -369,6 +409,46 @@ export function RandomizerScreen({
                   ></span>
                 </label>
               </div>
+            )}
+
+            {info.id === "general" ? (
+              <ToggleRow
+                label={en ? "Self-loops" : "允许自环"}
+                title={
+                  en
+                    ? "Allow edges from a node to itself (drawn, ignored by algorithms)"
+                    : "允许节点连向自身（会绘制，算法忽略）"
+                }
+                id="randomizerSelfLoops"
+                checked={randomizerConfig.selfLoops}
+                onChange={(v) => {
+                  setRandomizerConfig({ ...randomizerConfig, selfLoops: v });
+                  store("randomizerSelfLoops", String(v));
+                }}
+              />
+            ) : (
+              <></>
+            )}
+
+            {info.id === "general" ||
+            info.id === "dag" ||
+            info.id === "bipartite" ? (
+              <ToggleRow
+                label={en ? "Multi-edges" : "允许重边"}
+                title={
+                  en
+                    ? "Allow repeated edges between the same pair of nodes"
+                    : "允许同一对节点之间有多条边"
+                }
+                id="randomizerMultiEdges"
+                checked={randomizerConfig.multiEdges}
+                onChange={(v) => {
+                  setRandomizerConfig({ ...randomizerConfig, multiEdges: v });
+                  store("randomizerMultiEdges", String(v));
+                }}
+              />
+            ) : (
+              <></>
             )}
 
             <div className="flex justify-between items-center">

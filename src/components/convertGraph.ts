@@ -27,7 +27,7 @@ type Edge = [string, string, string | undefined]; // u, v, label
 function snapshot(g: Graph): { nodes: string[]; edges: Edge[] } {
   return {
     nodes: g.nodes.map(stripNode),
-    edges: g.edges.map((e) => {
+    edges: [...g.edges, ...(g.selfLoops ?? [])].map((e) => {
       const [u, v] = e.split(" ");
       return [stripNode(u), stripNode(v), g.edgeLabels.get(e)];
     }),
@@ -38,6 +38,11 @@ export function convertGraph(g: Graph, to: View, directed: boolean): Converted {
   const { nodes, edges } = snapshot(g);
   const rename = new Map<string, string>();
   const warnings: ConvertWarning[] = [];
+
+  // NOTE: the parent / child boxes can't hold self-loops
+  if (to === "parentChild") {
+    edges.splice(0, edges.length, ...edges.filter(([u, v]) => u !== v));
+  }
 
   const used = new Set<string>();
   for (const [u, v] of edges) {

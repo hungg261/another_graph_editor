@@ -36,7 +36,7 @@ function simplify(g: Graph, indexing: ExportIndexing): Simple {
     indexing === "keep" ? stripNode(u) : (i + indexing).toString(),
   );
 
-  const edges: Simple["edges"] = g.edges.map((e) => {
+  const edges: Simple["edges"] = [...g.edges, ...(g.selfLoops ?? [])].map((e) => {
     const [u, v] = e.split(" ");
     return [idx.get(u)!, idx.get(v)!, g.edgeLabels.get(e)];
   });

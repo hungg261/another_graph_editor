@@ -60,6 +60,7 @@ import {
 import { buildTreeDp } from "./graphTreeDp";
 
 import { drawLine, drawArrow, drawBridge, drawEdgeLabel } from "./drawingTools";
+import { drawSelfLoop } from "./drawingTools";
 import { drawCircle, drawHexagon, drawOctagon } from "./drawingTools";
 import { GraphRenderer } from "./drawingTools";
 
@@ -341,6 +342,7 @@ let coloredEdge: string | undefined = undefined;
 let prevColoredEdgeMS = 0;
 
 let edges: string[] = [];
+let selfLoops: string[] = []; // "u u k"; drawn only, algorithms never see them
 let edgeMap = new Map<string, number | undefined>();
 let edgeToPos = new Map<string, number>();
 let edgeLabels = new Map<string, string>();
@@ -400,17 +402,94 @@ function updateNodes(graphNodes: string[]): void {
         lastDeletedNodePos = { x: -1, y: -1 };
       }
 
+      const saved = pendingLayout?.nodes[u];
+      if (saved !== undefined) coords = { x: saved.x, y: saved.y };
+
       nodes.push(u);
 
-      nodeMap.set(u, new Node(coords.x, coords.y));
+      const node = new Node(coords.x, coords.y);
+      if (saved !== undefined) {
+        node.markColor = saved.c;
+        node.selected = saved.s === true;
+        delete pendingLayout!.nodes[u];
+      }
+      nodeMap.set(u, node);
     }
   }
 
   nodes = graphNodes;
+
+  // NOTE: restored marked nodes keep the order they were marked in
+  if (pendingLayout !== undefined && pendingLayout.markOrder.length) {
+    const restored = pendingLayout.markOrder.filter(
+      (u) => nodeMap.get(u)?.selected === true,
+    );
+    if (restored.length) {
+      markOrder = [
+        ...restored,
+        ...markOrder.filter((u) => !restored.includes(u)),
+      ];
+      pendingLayout.markOrder = pendingLayout.markOrder.filter(
+        (u) => !restored.includes(u),
+      );
+    }
+  }
 }
 
-function updateEdges(graphEdges: string[]): void {
+/* NOTE: <<- Session layout ->>
+ * A full-session share stores node positions / paint / marks and edge paint.
+ * `setPendingLayout` queues them; nodes and edges pick their entry up when
+ * they are created by the next parses. Keys are padded node ids.
+ */
+export interface NodeLayout {
+  x: number;
+  y: number;
+  c?: number;
+  s?: boolean;
+}
+
+export interface GraphLayout {
+  nodes: Record<string, NodeLayout>;
+  edges: Record<string, number>;
+  markOrder: string[];
+}
+
+let pendingLayout: GraphLayout | undefined = undefined;
+
+export function setPendingLayout(layout: GraphLayout): void {
+  pendingLayout = layout;
+  // NOTE: drop leftovers so later, unrelated nodes don't inherit them
+  setTimeout(() => {
+    if (pendingLayout === layout) pendingLayout = undefined;
+  }, 3000);
+}
+
+export function getGraphLayout(): GraphLayout {
+  const layout: GraphLayout = { nodes: {}, edges: {}, markOrder: [] };
+  for (const u of nodes) {
+    // NOTE: hidden testcases are kept (their nodes are only concealed)
+    const node = nodeMap.get(u);
+    if (node === undefined) continue;
+    const entry: NodeLayout = {
+      x: Math.round(node.pos.x * 10) / 10,
+      y: Math.round(node.pos.y * 10) / 10,
+    };
+    if (node.markColor !== undefined) entry.c = node.markColor;
+    if (node.selected) entry.s = true;
+    layout.nodes[u] = entry;
+  }
+  edgeMap.forEach((c, e) => {
+    if (c !== undefined && (edges.includes(e) || selfLoops.includes(e))) {
+      layout.edges[e] = c;
+    }
+  });
+  layout.markOrder = markOrder.filter((u) => nodeMap.get(u)?.selected);
+  return layout;
+}
+
+function updateEdges(graphEdges: string[], graphLoops: string[]): void {
   edges = graphEdges;
+  selfLoops = graphLoops;
   edgeToPos.clear();
 
   for (const e of edges) {
@@ -424,11 +503,22 @@ function updateEdges(graphEdges: string[]): void {
     }
   }
 
+  const alive = new Set<string>([...edges, ...selfLoops]);
   edgeMap.forEach((_, e) => {
-    if (!edges.includes(e)) {
+    if (!alive.has(e)) {
       edgeMap.delete(e);
     }
   });
+
+  if (pendingLayout !== undefined) {
+    for (const e of alive) {
+      const c = pendingLayout.edges[e];
+      if (c !== undefined) {
+        edgeMap.set(e, c);
+        delete pendingLayout.edges[e];
+      }
+    }
+  }
 }
 
 function updateVelocities() {
@@ -816,6 +906,16 @@ export function getGraphInfo(): GraphInfo | undefined {
   return lastGraphInfo === "" ? undefined : JSON.parse(lastGraphInfo);
 }
 
+/* NOTE: testcases hidden from the canvas (the eye on each tab). Their nodes
+ * are concealed like the nodes of the unused input format, so rendering,
+ * physics and the algorithms all skip them.
+ */
+let hiddenCases = new Set<number>();
+
+export function updateHidden(hidden: Set<number>): void {
+  hiddenCases = hidden;
+}
+
 export function updateGraph(testCases: TestCases) {
   nodesToConceal.clear();
 
@@ -823,6 +923,7 @@ export function updateGraph(testCases: TestCases) {
 
   let rawNodes: string[] = [];
   let rawEdges: string[] = [];
+  let rawSelfLoops: string[] = [];
 
   let rawAdj = new Map<string, string[]>();
   let rawRev = new Map<string, string[]>();
@@ -831,11 +932,16 @@ export function updateGraph(testCases: TestCases) {
   let rawNodeLabels = new Map<string, string>();
   const rawNodeWeights = new Map<string, number>();
 
-  testCases.forEach((testCase, _) => {
+  testCases.forEach((testCase, caseId) => {
     if (testCase.inputFormat === "edges") {
       testCase.graphParChild.nodes.map((u) => nodesToConceal.add(u));
     } else {
       testCase.graphEdges.nodes.map((u) => nodesToConceal.add(u));
+    }
+
+    if (hiddenCases.has(caseId)) {
+      testCase.graphEdges.nodes.map((u) => nodesToConceal.add(u));
+      testCase.graphParChild.nodes.map((u) => nodesToConceal.add(u));
     }
 
     rawNodes = [...rawNodes, ...testCase.graphEdges.nodes];
@@ -843,6 +949,14 @@ export function updateGraph(testCases: TestCases) {
 
     rawEdges = [...rawEdges, ...testCase.graphEdges.edges];
     rawEdges = [...rawEdges, ...testCase.graphParChild.edges];
+
+    // NOTE: only the active input format's loops are drawn (the other
+    // format's nodes are concealed anyway)
+    rawSelfLoops = [
+      ...rawSelfLoops,
+      ...testCase.graphEdges.selfLoops,
+      ...testCase.graphParChild.selfLoops,
+    ];
 
     testCase.graphEdges.adj.forEach((v, k) => {
       rawAdj.set(k, v);
@@ -893,7 +1007,7 @@ export function updateGraph(testCases: TestCases) {
   localStorage.setItem("isEdgeNumeric", isEdgeNumeric.toString());
 
   updateNodes(rawNodes);
-  updateEdges(rawEdges);
+  updateEdges(rawEdges, rawSelfLoops);
 
   adj = new Map<string, string[]>(rawAdj);
   rev = new Map<string, string[]>(rawRev);
@@ -1297,6 +1411,45 @@ function renderEdges(renderer: GraphRenderer) {
       edgeCurvatureMap.delete(e);
     }
   });
+
+  renderSelfLoops(renderer);
+}
+
+function renderSelfLoops(renderer: GraphRenderer) {
+  for (const e of selfLoops) {
+    const [u, , kStr] = e.split(" ");
+    const k = parseInt(kStr);
+
+    if (nodesToConceal.has(u) || !nodeMap.has(u)) continue;
+    if (!settings.multiedgeMode && k !== 0) continue;
+
+    if (!edgeMap.has(e)) edgeMap.set(e, undefined);
+
+    let color = edgeColor;
+    const idx = edgeMap.get(e);
+    if (idx !== undefined) {
+      color = settings.darkMode ? FILL_PALETTE_DARK[idx] : FILL_PALETTE_LIGHT[idx];
+    }
+
+    const selected = drawSelfLoop(
+      renderer,
+      nodeMap.get(u)!.pos,
+      k,
+      directed,
+      edgeBorderWidthHalf,
+      nodeRadius,
+      color,
+      edgeLabels.get(e),
+      edgeLabelColor,
+      settings.fontSize,
+      mousePos,
+    );
+
+    if (selected) {
+      coloredEdge = e;
+      prevColoredEdgeMS = performance.now();
+    }
+  }
 }
 
 function eraseAnnotation(
@@ -1608,6 +1761,7 @@ export function animateGraph(
     };
 
     nodes.map((u) => {
+      if (nodesToConceal.has(u)) return; // NOTE: hidden nodes can't be grabbed
       if (euclidDist(nodeMap.get(u)!.pos, mousePos) <= nodeRadius) {
         draggedNodes.push(u);
       }

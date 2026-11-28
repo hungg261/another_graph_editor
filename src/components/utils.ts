@@ -73,6 +73,7 @@ export function getDefaultGraph() {
     adj: new Map<string, string[]>(),
     rev: new Map<string, string[]>(),
     edges: new Array<string>(),
+    selfLoops: new Array<string>(),
     edgeLabels: new Map<string, string>(),
     nodeLabels: new Map<string, string>(),
     nodeWeights: new Map<string, number>(),
