@@ -58,57 +58,89 @@ export function InputTabs({
           lg:w-1/4 hover:border-border-hover lg:left-1/24 xl:left-5/200 xl:w-1/5
           space-y-3 z-10 sm:ml-1/16 sm:mt-1/8 sm:mr-1/16 lg:m-0"
       >
-        <div className="no-scrollbar overflow-scroll">
-          <div className="flex space-x-3 justify-between">
-            <div className="flex space-x-3 overflow-scroll no-scrollbar pt-2 pr-2">
-              {tabs.map((tab, idx) => (
-                <InputTab
-                  key={tab}
-                  tabId={tab}
-                  positionIdx={idx}
-                  currentId={currentId}
-                  tabs={tabs}
-                  setTabs={setTabs}
-                  setCurrentId={setCurrentId}
-                  setTestCases={setTestCases}
-                />
-              ))}
-              <button
-                className="hover:bg-format-ok-hover duration-500 ease-in-out
-                  transition hover:rounded-3xl bg-format-ok rounded-md px-2 py-1
-                  w-7 h-7 inline-flex items-center justify-center border-2
-                  border-format-ok-border active:bg-format-ok-active
-                  font-semibold"
-                onClick={() => {
-                  createTestCase(
-                    testCaseNumber,
-                    setTestCaseNumber,
-                    setTestCases,
-                    setTabs,
-                    setCurrentId,
-                    {
-                      nodeLabels: "",
-                      roots: "",
-                      edges: "",
-                    },
-                    undefined,
-                  );
-                }}
-              >
-                +
-              </button>
-            </div>
-
+        <div className="flex space-x-3 items-start">
+          {/* NOTE: only the tabs scroll; + and Init always stay visible */}
+          <div className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2 min-w-0 flex-1">
+            {tabs.map((tab, idx) => (
+              <InputTab
+                key={tab}
+                tabId={tab}
+                positionIdx={idx}
+                currentId={currentId}
+                tabs={tabs}
+                setTabs={setTabs}
+                setCurrentId={setCurrentId}
+                setTestCases={setTestCases}
+              />
+            ))}
+          </div>
+          <div className="flex space-x-2 shrink-0 mt-2">
+            <button
+              className="hover:bg-format-ok-hover duration-500 ease-in-out
+                transition hover:rounded-3xl bg-format-ok rounded-md px-2 py-1
+                w-7 h-7 inline-flex items-center justify-center border-2
+                border-format-ok-border active:bg-format-ok-active
+                font-semibold"
+              title={
+                settings.language == "en" ? "Add a testcase" : "添加样例"
+              }
+              onClick={() => {
+                createTestCase(
+                  testCaseNumber,
+                  setTestCaseNumber,
+                  setTestCases,
+                  setTabs,
+                  setCurrentId,
+                  {
+                    nodeLabels: "",
+                    roots: "",
+                    edges: "",
+                  },
+                  undefined,
+                );
+              }}
+            >
+              +
+            </button>
             <button
               className={`h-7 border-2 border-border bg-block
-                hover:border-border-hover hover:bg-bg-tab-hover rounded-md px-2
-                py-1 inline-flex items-center justify-center
-                active:bg-tab-active font-semibold mt-2`}
+                hover:border-border-hover hover:bg-bg-tab-hover rounded-md
+                px-2 py-1 inline-flex items-center justify-center
+                active:bg-tab-active font-semibold`}
               onClick={() => setInit(true)}
             >
               {settings.language == "en" ? "Init" : "导入"}
             </button>
           </div>
+        </div>
+
+        <div
+          className="flex items-center text-sm gap-1"
+          title={
+            settings.language == "en"
+              ? "Applies to every testcase"
+              : "对所有样例生效"
+          }
+        >
+          {(
+            [
+              [false, settings.language == "en" ? "Undirected" : "无向"],
+              [true, settings.language == "en" ? "Directed" : "有向"],
+            ] as [boolean, string][]
+          ).map(([d, label]) => (
+            <button
+              key={label}
+              className={`px-2 rounded-md ${
+                directed === d
+                  ? "bg-clear-hover"
+                  : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+                    hover:bg-opacity-50`
+              }`}
+              onClick={() => setDirected(d)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <ul>

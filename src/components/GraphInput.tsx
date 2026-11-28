@@ -3,6 +3,7 @@ import { parseGraphInputParentChild } from "./parseGraphInput";
 import { parseGraphInputMatrix } from "./parseGraphInput";
 import { useState, useEffect, useRef } from "react";
 import { initialEdgesMode } from "./shareState";
+import { convertGraph, warningText } from "./convertGraph";
 
 import { EdgesMode, Settings } from "../types";
 import { ParsedGraph } from "../types";
@@ -42,6 +43,28 @@ export function GraphInput({
   randomizerConfig,
 }: Props) {
   const [inputStatus, setInputStatus] = useState<boolean>(true);
+  const [errorLine, setErrorLine] = useState<number | undefined>(undefined);
+  const [extraOpen, setExtraOpen] = useState<boolean>(false);
+  const [convertNote, setConvertNote] = useState<string | undefined>(undefined);
+  const [parseTick, setParseTick] = useState<number>(0);
+
+  // NOTE: open the Node labels / Roots section whenever it has content, so
+  // text that arrives from Random, Init or a share link is never hidden
+  const syncExtra = () => {
+    const ids = [
+      "graphInputNodeLabelsEdges",
+      "graphInputNodeLabelsParChild",
+      "graphInputRootsEdges",
+      "graphInputRootsParChild",
+    ];
+    const filled = ids.some((id) => {
+      const el = document.getElementById(id + inputId) as
+        | HTMLTextAreaElement
+        | null;
+      return el !== null && el.value.trim() !== "";
+    });
+    if (filled) setExtraOpen(true);
+  };
 
   const [edgesMode, setEdgesMode] = useState<EdgesMode>(() =>
     initialEdgesMode(inputId),
@@ -51,6 +74,7 @@ export function GraphInput({
 
   const processGraphInput = () => {
     if (testCases.get(inputId) === undefined) return;
+    syncExtra();
     const inputFormat = testCases.get(inputId)!.inputFormat;
 
     let parsedGraph: ParsedGraph;
@@ -87,8 +111,10 @@ export function GraphInput({
           : parseGraphInputEdges(roots, edgesText, labelsText, inputId);
       if (parsedGraph.status === "BAD") {
         setInputStatus(false);
+        setErrorLine(parsedGraph.line);
       } else {
         setInputStatus(true);
+        setErrorLine(undefined);
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -126,8 +152,10 @@ export function GraphInput({
       );
       if (parsedGraph.status === "BAD") {
         setInputStatus(false);
+        setErrorLine(parsedGraph.line);
       } else {
         setInputStatus(true);
+        setErrorLine(undefined);
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -230,8 +258,14 @@ export function GraphInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [directed, edgesMode]);
 
+  useEffect(() => {
+    if (parseTick > 0) processGraphInput();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parseTick]);
+
   const processNodeLabels = () => {
     if (testCases.get(inputId) === undefined) return;
+    syncExtra();
     const inputFormat = testCases.get(inputId)!.inputFormat;
 
     let currentNodes = (
@@ -306,6 +340,130 @@ export function GraphInput({
     }
   };
 
+  const en = settings.language == "en";
+  const inputFormat = testCases.get(inputId)?.inputFormat;
+  const isParChild = inputFormat === "parentChild";
+  const view: "edges" | "matrix" | "parentChild" = isParChild
+    ? "parentChild"
+    : edgesMode === "matrix"
+      ? "matrix"
+      : "edges";
+
+  const setFormat = (format: "edges" | "parentChild") => {
+    setTestCases((testCases) => {
+      const newTestCases = new Map(testCases);
+      const cur = newTestCases.get(inputId);
+      if (cur === undefined) return testCases;
+      newTestCases.set(inputId, {
+        graphEdges: cur.graphEdges,
+        graphParChild: cur.graphParChild,
+        inputFormat: format,
+      });
+      return newTestCases;
+    });
+  };
+
+  // NOTE: switching view rewrites the boxes of the new view from the graph
+  // of the old one, so both views always describe the same graph. If the
+  // current text is invalid there is no graph to convert and nothing changes.
+  const chooseView = (v: "edges" | "matrix" | "parentChild") => {
+    if (v === view) return;
+    const tc = testCases.get(inputId);
+    if (tc === undefined) return;
+    setConvertNote(undefined);
+
+    if (isParChild || inputStatus) {
+      const source = isParChild ? tc.graphParChild : tc.graphEdges;
+      const out = convertGraph(source, v, directed);
+
+      const box = (id: string) =>
+        document.getElementById(id + inputId) as HTMLTextAreaElement | null;
+      const set = (id: string, value: string) => {
+        const el = box(id);
+        if (el !== null) el.value = value;
+      };
+
+      if (v === "parentChild") {
+        set("graphInputParent", out.parent ?? "");
+        set("graphInputChild", out.child ?? "");
+        set("graphInputEdgeLabels", out.edgeLabels ?? "");
+      } else {
+        set("graphInputEdges", out.edges ?? "");
+      }
+
+      // NOTE: node labels and roots live in separate boxes per format
+      const from = isParChild ? "ParChild" : "Edges";
+      const to = v === "parentChild" ? "ParChild" : "Edges";
+      const labels = box("graphInputNodeLabels" + from)?.value ?? "";
+      const roots = (box("graphInputRoots" + from)?.value ?? "")
+        .trim()
+        .split(/\s+/)
+        .filter((t) => t.length)
+        .map((t) => out.rename.get(t) ?? t)
+        .join(" ");
+      set("graphInputNodeLabels" + to, labels);
+      set("graphInputRoots" + to, roots);
+
+      if (out.warnings.length > 0) {
+        setConvertNote(out.warnings.map((w) => warningText(w, en)).join(" · "));
+      }
+    }
+
+    if (v === "parentChild") {
+      setFormat("parentChild");
+    } else {
+      setFormat("edges");
+      edgesModeRef.current = v === "matrix" ? "matrix" : "list";
+      setEdgesMode(edgesModeRef.current);
+    }
+    setParseTick((t) => t + 1);
+  };
+
+  const sortedNodes = sortNodes(
+    isParChild
+      ? (testCases.get(inputId)?.graphParChild.nodes ?? [])
+      : (testCases.get(inputId)?.graphEdges.nodes ?? []),
+  );
+
+  // NOTE: one class list for every textarea; `bad` paints the border red
+  const taClass = (visible: boolean, bad = false) =>
+    visible
+      ? `bg-ovr font-semibold font-jetbrains resize-none border-2 rounded-md
+        px-2 py-1 border-single focus:outline-none text-lg placeholder-placeholder
+        w-auto no-scrollbar ${
+          bad
+            ? "border-format-bad-border"
+            : "border-border focus:border-border-active"
+        }`
+      : "hidden";
+
+  const chip = (selected: boolean) =>
+    `px-2 rounded-md ${
+      selected
+        ? "bg-clear-hover"
+        : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+          hover:bg-opacity-50`
+    }`;
+
+  const errorText =
+    errorLine === undefined
+      ? en
+        ? "Invalid input"
+        : "输入无效"
+      : view === "matrix"
+        ? en
+          ? `line ${errorLine}: expected a square matrix of integers`
+          : `第 ${errorLine} 行：应为整数方阵`
+        : en
+          ? `line ${errorLine}: expected "u v [w]"`
+          : `第 ${errorLine} 行：应为 "u v [w]"`;
+
+  const labelsPlaceholder = en ? "TIP: '_' -> empty label" : "提示：'_' -> 空标签";
+
+  const sectionTitle = (text: string, visible: boolean) => (
+    <h4 className={visible ? "text-base font-semibold" : "hidden"}>{text}</h4>
+  );
+
   return (
     <>
       <li
@@ -317,419 +475,152 @@ export function GraphInput({
             : "hidden"
         }
       >
-        <h4 className="text-base font-semibold">
-          {settings.language == "en" ? "Current Nodes" : "节点"}
-        </h4>
-        <textarea
-          wrap="off"
-          rows={1}
-          name="graphInputCurrentNodes"
-          id={"graphInputCurrentNodes" + inputId}
-          onChange={processNodeLabels}
-          value={
-            testCases.get(inputId) === undefined
-              ? ""
-              : testCases.get(inputId)!.inputFormat === "edges"
-                ? sortNodes(testCases.get(inputId)!.graphEdges.nodes).join(" ")
-                : sortNodes(testCases.get(inputId)!.graphParChild.nodes).join(
-                    " ",
-                  )
-          }
-          readOnly
-          className="bg-ovr font-semibold font-jetbrains resize-none border-2
-            rounded-md px-2 py-1 border-single focus:outline-none text-lg
-            text-current-nodes border-border w-auto no-scrollbar"
-        ></textarea>
-
-        <h4 className="text-base font-semibold">
-          {settings.language == "en" ? "Node Labels" : "节点标签"}
-        </h4>
-        <textarea
-          wrap="off"
-          name="graphInputNodeLabelsEdges"
-          id={"graphInputNodeLabelsEdges" + inputId}
-          rows={1}
-          onChange={processNodeLabels}
-          onKeyDown={handleTextAreaKeyDown}
-          placeholder={
-            settings.language == "en"
-              ? "TIP: '_' -> empty label"
-              : "提示：'_' -> 空标签"
-          }
-          className={
-            testCases.get(inputId)?.inputFormat === "edges"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active placeholder-placeholder
-                w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
-        <textarea
-          wrap="off"
-          name="graphInputNodeLabelsParChild"
-          id={"graphInputNodeLabelsParChild" + inputId}
-          rows={1}
-          onChange={processNodeLabels}
-          onKeyDown={handleTextAreaKeyDown}
-          placeholder={
-            settings.language == "en"
-              ? "TIP: '_' -> empty label"
-              : "提示：'_' -> 空标签"
-          }
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active placeholder-placeholder
-                w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
-
-        <br />
-
-        <div className="flex font-light text-sm justify-between">
-          <span>
-            <span>
-              {testCases.get(inputId)?.inputFormat === "edges" ? (
-                <span className="text-selected p-0 hover:cursor-pointer">
-                  {settings.language == "en" ? "Edges" : "边集"}
-                </span>
-              ) : (
-                <span
-                  className="p-0 hover:cursor-pointer"
-                  onClick={() => {
-                    setTestCases((testCases) => {
-                      const newTestCases = new Map(testCases);
-                      newTestCases.set(inputId, {
-                        graphEdges: newTestCases.get(inputId)!.graphEdges,
-                        graphParChild:
-                          newTestCases.get(inputId)!.graphParChild!,
-                        inputFormat: "edges",
-                      });
-                      return newTestCases;
-                    });
-                    let checkbox = document.getElementById(
-                      "inputFormatCheckbox" + inputId,
-                    ) as HTMLInputElement;
-                    checkbox.checked = false;
-                  }}
-                >
-                  {settings.language == "en" ? "Edges" : "边集"}
-                </span>
-              )}
-            </span>
-            <span> | </span>
-            <span>
-              {testCases.get(inputId)?.inputFormat === "parentChild" ? (
-                <span className="text-selected p-0 hover:cursor-pointer">
-                  {settings.language == "en" ? "Parent-Child" : "父亲-子节点"}
-                </span>
-              ) : (
-                <span
-                  className="p-0 hover:cursor-pointer"
-                  onClick={() => {
-                    setTestCases((testCases) => {
-                      const newTestCases = new Map(testCases);
-                      newTestCases.set(inputId, {
-                        graphEdges: newTestCases.get(inputId)!.graphEdges,
-                        graphParChild:
-                          newTestCases.get(inputId)!.graphParChild!,
-                        inputFormat: "parentChild",
-                      });
-                      return newTestCases;
-                    });
-                    let checkbox = document.getElementById(
-                      "inputFormatCheckbox" + inputId,
-                    ) as HTMLInputElement;
-                    checkbox.checked = true;
-                  }}
-                >
-                  {settings.language == "en" ? "Parent-Child" : "父亲-子节点"}
-                </span>
-              )}
-            </span>
-          </span>
-          <label className="relative inline w-9">
-            <input
-              onClick={() => {
-                setTestCases((testCases) => {
-                  const newTestCases = new Map(testCases);
-                  const oldInputFormat = newTestCases.get(inputId)!.inputFormat;
-
-                  newTestCases.set(inputId, {
-                    graphEdges: newTestCases.get(inputId)!.graphEdges,
-                    graphParChild: newTestCases.get(inputId)!.graphParChild!,
-                    inputFormat:
-                      oldInputFormat === "edges" ? "parentChild" : "edges",
-                  });
-                  return newTestCases;
-                });
-              }}
-              type="checkbox"
-              defaultChecked={
-                testCases.get(inputId)?.inputFormat === "parentChild"
-              }
-              id={"inputFormatCheckbox" + inputId}
-              className="peer invisible"
-            />
-            <span
-              className="absolute top-0 left-0 w-9 h-5 cursor-pointer
-                rounded-full bg-toggle-uncheck border-none transition-all
-                duration-75 hover:bg-toggle-hover peer-checked:bg-toggle-check"
-            ></span>
-            <span
-              className="absolute top-0.5 left-0.5 w-4 h-4 bg-toggle-circle
-                rounded-full transition-all duration-75 cursor-pointer
-                peer-checked:translate-x-4"
-            ></span>
-          </label>
+        <div className="flex flex-wrap gap-1 text-sm">
+          {(
+            [
+              ["edges", en ? "Edges" : "边集"],
+              ["matrix", en ? "Matrix" : "矩阵"],
+              ["parentChild", en ? "Parent-Child" : "父-子"],
+            ] as ["edges" | "matrix" | "parentChild", string][]
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              className={chip(view === v)}
+              onClick={() => chooseView(v)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex font-light text-sm justify-between">
-          <span>
-            <span>
-              {!directed ? (
-                <span className="text-selected p-0 hover:cursor-pointer">
-                  {settings.language == "en" ? "Undirected" : "无向"}
-                </span>
-              ) : (
-                <span
-                  className="p-0 hover:cursor-pointer"
-                  onClick={() => {
-                    setDirected(false);
-                  }}
-                >
-                  {settings.language == "en" ? "Undirected" : "无向"}
-                </span>
-              )}
-            </span>
-            <span> | </span>
-            <span>
-              {directed ? (
-                <span className="text-selected p-0 hover:cursor-pointer">
-                  {settings.language == "en" ? "Directed" : "有向"}
-                </span>
-              ) : (
-                <span
-                  className="p-0 hover:cursor-pointer"
-                  onClick={() => {
-                    setDirected(true);
-                  }}
-                >
-                  {settings.language == "en" ? "Directed" : "有向"}
-                </span>
-              )}
-            </span>
-          </span>
-          <label className="relative inline w-9">
-            <input
-              type="checkbox"
-              id={"directedCheckbox" + inputId}
-              className="peer invisible"
-              checked={directed}
-              onChange={() => setDirected(!directed)}
-            />
-            <span
-              className="absolute top-0 left-0 w-9 h-5 cursor-pointer
-                rounded-full bg-toggle-uncheck border-none transition-all
-                duration-75 hover:bg-toggle-hover peer-checked:bg-toggle-check"
-            ></span>
-            <span
-              className="absolute top-0.5 left-0.5 w-4 h-4 bg-toggle-circle
-                rounded-full transition-all duration-75 cursor-pointer
-                peer-checked:translate-x-4"
-            ></span>
-          </label>
-        </div>
+        {convertNote !== undefined ? (
+          <div className="text-xs text-format-bad-border">{convertNote}</div>
+        ) : (
+          <></>
+        )}
 
-        <br />
-
-        <h4
-          className={
-            !directed && testCases.get(inputId)?.inputFormat === "edges"
-              ? "text-base font-semibold"
-              : "hidden"
-          }
-        >
-          {settings.language == "en" ? "Roots" : "根"}
-        </h4>
-        <textarea
-          wrap="off"
-          name="graphInputRootsEdges"
-          id={"graphInputRootsEdges" + inputId}
-          rows={1}
-          onChange={processGraphInput}
-          onKeyDown={handleTextAreaKeyDown}
-          className={
-            !directed && testCases.get(inputId)?.inputFormat === "edges"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
-
-        <h4
-          className={
-            !directed && testCases.get(inputId)?.inputFormat === "parentChild"
-              ? "text-base font-semibold"
-              : "hidden"
-          }
-        >
-          {settings.language == "en" ? "Roots" : "根"}
-        </h4>
-        <textarea
-          wrap="off"
-          name="graphInputRootsParChild"
-          id={"graphInputRootsParChild" + inputId}
-          rows={1}
-          onChange={processGraphInput}
-          onKeyDown={handleTextAreaKeyDown}
-          className={
-            !directed && testCases.get(inputId)?.inputFormat === "parentChild"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
-
-        <div
-          className={
-            testCases.get(inputId)?.inputFormat === "edges"
-              ? "flex justify-between items-center"
-              : "hidden"
-          }
-        >
-          <h4 className="text-base font-semibold">
-            {edgesMode === "matrix"
-              ? settings.language == "en"
-                ? "Adjacency Matrix"
-                : "邻接矩阵"
-              : settings.language == "en"
-                ? "Edges"
-                : "边集"}
-          </h4>
-          <div className="text-sm">
-            {(["list", "matrix"] as EdgesMode[]).map((m, i) => (
-              <button
-                key={m}
-                className={`px-2 ${i === 0 ? "rounded-l-md" : "rounded-r-md"} ${
-                  edgesMode === m
-                    ? "bg-clear-hover"
-                    : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
-                      hover:bg-opacity-50`
-                }`}
-                onClick={() => setEdgesMode(m)}
-              >
-                {m === "list"
-                  ? settings.language == "en"
-                    ? "List"
-                    : "列表"
-                  : settings.language == "en"
-                    ? "Matrix"
-                    : "矩阵"}
-              </button>
-            ))}
-          </div>
-        </div>
         <textarea
           wrap="off"
           name="graphInputEdges"
           id={"graphInputEdges" + inputId}
           data-edges-mode={edgesMode}
           placeholder={
-            edgesMode === "matrix" ? "[n]\na11 a12 ...\na21 a22 ..." : undefined
+            view === "matrix"
+              ? "[n]\na11 a12 ...\na21 a22 ..."
+              : "u v [w]\n..."
           }
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
           rows={8}
-          className={
-            testCases.get(inputId)?.inputFormat === "edges"
-              ? `font-semibold font-jetbrains resize-none border-2 rounded-md
-                px-2 py-1 border-single focus:outline-none text-lg border-border
-                focus:border-border-active bg-ovr w-auto no-scrollbar`
-              : "hidden"
-          }
+          className={taClass(!isParChild, !inputStatus)}
         ></textarea>
+        {!inputStatus && !isParChild ? (
+          <div className="text-xs text-format-bad-border">{errorText}</div>
+        ) : (
+          <></>
+        )}
 
-        <h4
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? "text-base font-semibold"
-              : "hidden"
-          }
-        >
-          {settings.language == "en" ? "Parent Array" : "父节点数组"}
-        </h4>
-        <textarea
-          wrap="off"
-          name="graphInputParent"
-          id={"graphInputParent" + inputId}
-          rows={1}
-          onChange={processGraphInput}
-          onKeyDown={handleTextAreaKeyDown}
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
+        <div className={isParChild ? "flex flex-col space-y-3" : "hidden"}>
+          {sectionTitle(en ? "Parent Array" : "父节点数组", true)}
+          <textarea
+            wrap="off"
+            name="graphInputParent"
+            id={"graphInputParent" + inputId}
+            rows={1}
+            onChange={processGraphInput}
+            onKeyDown={handleTextAreaKeyDown}
+            className={taClass(true)}
+          ></textarea>
+          {sectionTitle(en ? "Child Array" : "子节点数组", true)}
+          <textarea
+            wrap="off"
+            name="graphInputChild"
+            id={"graphInputChild" + inputId}
+            rows={1}
+            defaultValue={"1 2 3 4 5 6 7 8 9"}
+            onChange={processGraphInput}
+            onKeyDown={handleTextAreaKeyDown}
+            className={taClass(true)}
+          ></textarea>
+          {sectionTitle(en ? "Edge Labels" : "边标签", true)}
+          <textarea
+            wrap="off"
+            name="graphInputEdgeLabels"
+            id={"graphInputEdgeLabels" + inputId}
+            rows={1}
+            onChange={processGraphInput}
+            onKeyDown={handleTextAreaKeyDown}
+            className={taClass(true)}
+          ></textarea>
+        </div>
 
-        <h4
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? "text-base font-semibold"
-              : "hidden"
-          }
+        <button
+          className="text-left text-sm font-light text-border-hover
+            hover:text-text"
+          onClick={() => setExtraOpen((o) => !o)}
         >
-          {settings.language == "en" ? "Child Array" : "子节点数组"}
-        </h4>
-        <textarea
-          wrap="off"
-          name="graphInputChild"
-          id={"graphInputChild" + inputId}
-          rows={1}
-          defaultValue={"1 2 3 4 5 6 7 8 9"}
-          onChange={processGraphInput}
-          onKeyDown={handleTextAreaKeyDown}
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active w-auto no-scrollbar`
-              : "hidden"
-          }
-        ></textarea>
+          {extraOpen ? "▾" : "▸"} {en ? "Node labels · Roots" : "点权 · 根"}
+        </button>
+        <div className={extraOpen ? "flex flex-col space-y-3" : "hidden"}>
+          {sectionTitle(en ? "Node Labels" : "节点标签", true)}
+          <textarea
+            wrap="off"
+            name="graphInputNodeLabelsEdges"
+            id={"graphInputNodeLabelsEdges" + inputId}
+            rows={1}
+            onChange={processNodeLabels}
+            onKeyDown={handleTextAreaKeyDown}
+            placeholder={labelsPlaceholder}
+            className={taClass(!isParChild)}
+          ></textarea>
+          <textarea
+            wrap="off"
+            name="graphInputNodeLabelsParChild"
+            id={"graphInputNodeLabelsParChild" + inputId}
+            rows={1}
+            onChange={processNodeLabels}
+            onKeyDown={handleTextAreaKeyDown}
+            placeholder={labelsPlaceholder}
+            className={taClass(isParChild)}
+          ></textarea>
 
-        <h4
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? "text-base font-semibold"
-              : "hidden"
-          }
-        >
-          {settings.language == "en" ? "Edge Labels" : "边标签"}
-        </h4>
+          {sectionTitle(en ? "Roots" : "根", !directed)}
+          <textarea
+            wrap="off"
+            name="graphInputRootsEdges"
+            id={"graphInputRootsEdges" + inputId}
+            rows={1}
+            onChange={processGraphInput}
+            onKeyDown={handleTextAreaKeyDown}
+            className={taClass(!directed && !isParChild)}
+          ></textarea>
+          <textarea
+            wrap="off"
+            name="graphInputRootsParChild"
+            id={"graphInputRootsParChild" + inputId}
+            rows={1}
+            onChange={processGraphInput}
+            onKeyDown={handleTextAreaKeyDown}
+            className={taClass(!directed && isParChild)}
+          ></textarea>
+        </div>
+
+        {/* NOTE: read by processNodeLabels; the visible summary is below */}
         <textarea
-          wrap="off"
-          name="graphInputEdgeLabels"
-          id={"graphInputEdgeLabels" + inputId}
-          rows={1}
-          onChange={processGraphInput}
-          onKeyDown={handleTextAreaKeyDown}
-          className={
-            testCases.get(inputId)?.inputFormat === "parentChild"
-              ? `bg-ovr font-semibold font-jetbrains resize-none border-2
-                rounded-md px-2 py-1 border-single focus:outline-none text-lg
-                border-border focus:border-border-active w-auto no-scrollbar`
-              : "hidden"
-          }
+          readOnly
+          className="hidden"
+          name="graphInputCurrentNodes"
+          id={"graphInputCurrentNodes" + inputId}
+          value={sortedNodes.join(" ")}
+          onChange={processNodeLabels}
         ></textarea>
+        <div
+          className="text-xs font-light text-border-hover truncate"
+          title={sortedNodes.join(" ")}
+        >
+          {sortedNodes.length} {en ? "nodes" : "个点"}
+          {sortedNodes.length ? ": " + sortedNodes.join(" ") : ""}
+        </div>
 
         <div className="flex justify-between">
           <button
@@ -737,39 +628,28 @@ export function GraphInput({
               active:bg-clear-active inline rounded-md px-2 py-1
               whitespace-nowrap"
             onClick={() => {
-              if (testCases.get(inputId)?.inputFormat === "edges") {
-                (
-                  document.getElementById(
-                    "graphInputEdges" + inputId,
-                  ) as HTMLTextAreaElement
-                ).value = "";
-              } else {
-                (
-                  document.getElementById(
-                    "graphInputParent" + inputId,
-                  ) as HTMLTextAreaElement
-                ).value = "";
+              setConvertNote(undefined);
+              // NOTE: clear every box that holds the graph itself (node
+              // labels and roots are kept)
+              const boxes =
+                inputFormat === "edges"
+                  ? ["graphInputEdges"]
+                  : [
+                      "graphInputParent",
+                      "graphInputChild",
+                      "graphInputEdgeLabels",
+                    ];
+              for (const id of boxes) {
+                const el = document.getElementById(
+                  id + inputId,
+                ) as HTMLTextAreaElement | null;
+                if (el !== null) el.value = "";
               }
               processGraphInput();
             }}
           >
-            {settings.language == "en" ? "Clear" : "清除"}
+            {en ? "Clear" : "清除"}
           </button>
-          {inputStatus ? (
-            <span
-              className="font-jetbrains bg-format-ok rounded-md text-right px-2
-                py-1 flex items-center whitespace-nowrap"
-            >
-              {settings.language == "en" ? "Format ✓" : "格式 ✓"}
-            </span>
-          ) : (
-            <span
-              className="font-jetbrains bg-format-bad rounded-md text-right px-2
-                py-1 flex items-center whitespace-nowrap"
-            >
-              {settings.language == "en" ? "Format 𝗫" : "格式 𝗫"}
-            </span>
-          )}
           <div
             className={`flex rounded-md overflow-hidden ${
               needsSetup ? "animate-pulse" : ""
@@ -779,22 +659,18 @@ export function GraphInput({
               className="bg-randomize hover:bg-randomize-hover px-2 py-1
                 whitespace-nowrap"
               title={
-                settings.language == "en"
+                en
                   ? "Generate a random graph into this tab (overwrites it)"
                   : "生成随机图（覆盖当前输入）"
               }
               onClick={fillRandomGraph}
             >
-              {settings.language == "en" ? "Random" : "随机"}
+              {en ? "Random" : "随机"}
             </button>
             <button
               className="bg-randomize hover:bg-randomize-hover px-1.5 py-1
                 border-l-2 border-block"
-              title={
-                settings.language == "en"
-                  ? "Randomizer settings"
-                  : "随机化设置"
-              }
+              title={en ? "Randomizer settings" : "随机化设置"}
               onClick={() => setRandomizer(true)}
             >
               ⚙
@@ -804,9 +680,7 @@ export function GraphInput({
         <button
           className="text-left text-sm font-light text-border-hover
             hover:text-text truncate"
-          title={
-            settings.language == "en" ? "Randomizer settings" : "随机化设置"
-          }
+          title={en ? "Randomizer settings" : "随机化设置"}
           onClick={() => setRandomizer(true)}
         >
           {summary}

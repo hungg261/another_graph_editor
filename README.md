@@ -4,6 +4,13 @@
   <a href="README_zh.md">简体中文</a> | English
 </p>
 
+> [!NOTE]
+> This is a **personal fork** of [anAcc22/another_graph_editor](https://github.com/anAcc22/another_graph_editor),
+> maintained for my own use (competitive programming practice). All credit for
+> the original editor goes to its author; this fork adds algorithms, CP tools
+> and UI changes on top. Bugs in the original features are best reported
+> upstream, and this fork does not offer official support.
+
 A graph editor inspired by [CS Academy's graph editor](https://csacademy.com/app/graph_editor/),
 built for competitive programming: paste a test case, see the graph, run an
 algorithm on it, and copy it back out in the format your solution reads.
@@ -31,16 +38,21 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 ## Input
 
-Pick an input format per tab and type away. The status badge turns red when
-the text cannot be parsed.
+Pick **Edges**, **Matrix** or **Parent-Child** at the top of a tab and type
+away. If the text cannot be parsed, the box turns red and names the first bad
+line. Directed / undirected is switched on the row just below the tabs and
+applies to every tab. Switching between the three views **converts** the current graph (nodes,
+directions, labels) instead of re-reading the old text; the matrix view can lose
+information (non-0…n-1 names are renumbered, parallel edges merge, zero or
+non-integer weights are dropped) and says so under the buttons.
 
 | Format | Syntax |
 | --- | --- |
 | **Edges** | One edge per line: `u v` or `u v w` (`w` is the edge label / weight). `u` or `u u` alone adds a single node. |
 | **LeetCode style** | A single line such as `[[2,4],[1,3],[2,1],[4,3]]` (no spaces inside). Works inside *Edges*. |
-| **Edges → Matrix** | Switch the *Edges* box to **Matrix**: `n` rows of `n` integers, optionally preceded by a line with just `n`. Nodes are `0 … n-1`, a non-zero entry is an edge, and values other than 0/1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or `a[j][i]`). |
+| **Matrix** | The same box read as an adjacency matrix: `n` rows of `n` integers, optionally preceded by a line with just `n`. Nodes are `0 … n-1`, a non-zero entry is an edge, and values other than 0/1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or `a[j][i]`). |
 | **Parent-Child** | Two arrays `p` and `c`, where `p[i] → c[i]` is an edge, plus an optional array of edge labels. |
-| **Node labels** | Values attached to nodes, in sorted node order (paste an array `a` straight in). Use `_` to skip a node. |
+| **Node labels** | (Under *Node labels · Roots*, which opens by itself when filled.) Values attached to nodes, in sorted node order (paste an array `a` straight in). Use `_` to skip a node. |
 | **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
 
 > [!IMPORTANT]
@@ -265,6 +277,7 @@ under a sub-path, change `base` in `vite.config.ts`.
 
 ## Credits
 
+- [anAcc22/another_graph_editor](https://github.com/anAcc22/another_graph_editor), the original project this fork is based on
 - [CS Academy's Graph Editor](https://csacademy.com/app/graph_editor/)
 - [Codeforces](https://codeforces.com/)
 - [Atcoder](https://atcoder.jp/)

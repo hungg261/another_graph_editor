@@ -166,26 +166,27 @@ export function parseGraphInputEdges(
   nodeLabels: string,
   testCaseNumber: number,
 ): ParsedGraph {
-  const leetcodes = new Array<string[]>();
+  const leetcodes: { parts: string[]; line: number }[] = [];
+  const raw: string[][] = [];
+  const lineOf: number[] = []; // input line of raw[i]
 
-  const raw = input
-    .split("\n")
-    .map((s) => {
-      const sTrimmed = s.trim().split(/\s+/);
-      const leet = parseLeetcodeStyle(sTrimmed[0]);
-      if (sTrimmed.length == 1 && leet.status === "ok") {
-        for (const l of leet.edges) {
-          leetcodes.push(l);
-        }
-        return [""];
-      }
-      return sTrimmed;
-    })
-    .filter((nodes) => nodes[0].length);
+  input.split("\n").forEach((s, idx) => {
+    const sTrimmed = s.trim().split(/\s+/);
+    const leet = parseLeetcodeStyle(sTrimmed[0]);
+    if (sTrimmed.length == 1 && leet.status === "ok") {
+      for (const l of leet.edges) leetcodes.push({ parts: l, line: idx + 1 });
+      return;
+    }
+    if (sTrimmed[0].length) {
+      raw.push(sTrimmed);
+      lineOf.push(idx + 1);
+    }
+  });
 
-  for (const s of leetcodes) {
-    if (s[0].length) {
-      raw.push(s);
+  for (const { parts, line } of leetcodes) {
+    if (parts[0].length) {
+      raw.push(parts);
+      lineOf.push(line);
     }
   }
 
@@ -207,7 +208,8 @@ export function parseGraphInputEdges(
       }
     });
 
-  for (const e of raw) {
+  for (let ri = 0; ri < raw.length; ri++) {
+    const e = raw[ri];
     if (e.length == 1) {
       const pu = padNode(e[0], testCaseNumber, "edges");
       if (!nodes.includes(pu)) {
@@ -256,6 +258,7 @@ export function parseGraphInputEdges(
     } else {
       return {
         status: "BAD",
+        line: lineOf[ri],
       };
     }
   }
@@ -319,11 +322,15 @@ export function parseGraphInputMatrix(
   testCaseNumber: number,
   directed: boolean,
 ): ParsedGraph {
+  const lineOf: number[] = [];
   let rows = input
     .split("\n")
-    .map((s) => s.trim())
-    .filter((s) => s.length)
-    .map((s) => s.split(/\s+/));
+    .map((s, idx) => ({ text: s.trim(), line: idx + 1 }))
+    .filter((r) => r.text.length)
+    .map((r) => {
+      lineOf.push(r.line);
+      return r.text.split(/\s+/);
+    });
 
   if (
     rows.length >= 1 &&
@@ -332,13 +339,17 @@ export function parseGraphInputMatrix(
     parseInt(rows[0][0]) === rows.length - 1
   ) {
     rows = rows.slice(1);
+    lineOf.shift();
   }
 
   const n = rows.length;
-  for (const r of rows) {
-    if (r.length !== n) return { status: "BAD" };
+  for (let i = 0; i < n; i++) {
+    const r = rows[i];
+    if (r.length !== n) return { status: "BAD", line: lineOf[i] };
     for (const x of r) {
-      if (parseInt(x).toString() !== x) return { status: "BAD" };
+      if (parseInt(x).toString() !== x) {
+        return { status: "BAD", line: lineOf[i] };
+      }
     }
   }
 
