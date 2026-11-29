@@ -17,7 +17,7 @@ function countComponents(nodes: string[], edges: string[]): number {
   return new Set(nodes.map(find)).size;
 }
 
-function reach(nodes: string[], edges: string[], s: string): Set<string> {
+function reach(edges: string[], s: string): Set<string> {
   const seen = new Set([s]);
   const q = [s];
   for (let i = 0; i < q.length; i++) {
@@ -94,7 +94,7 @@ describe("strongly connected components", () => {
       const compOf = new Map<string, number>();
       comps.forEach((c, i) => c.forEach((u) => compOf.set(u, i)));
       expect([...compOf.keys()].sort()).toEqual([...tg.nodes].sort());
-      const r = new Map(tg.nodes.map((u) => [u, reach(tg.nodes, tg.edges, u)]));
+      const r = new Map(tg.nodes.map((u) => [u, reach(tg.edges, u)]));
       for (const a of tg.nodes)
         for (const b of tg.nodes) {
           const mutual = r.get(a)!.has(b) && r.get(b)!.has(a);
