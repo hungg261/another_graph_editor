@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_OPTIONS,
+  KindInfo,
   STRING_KINDS,
   StringKind,
   StringOptions,
@@ -116,6 +117,9 @@ export function StructureBuilder({
   const numberInput =
     "bg-ovr border-2 border-border rounded-md px-1 w-14 focus:outline-none " +
     "focus:border-border-active";
+  const pick =
+    "bg-ovr border-2 border-border rounded-md px-1 focus:outline-none " +
+    "focus:border-border-active";
   const btn =
     "px-2 py-0.5 rounded-md bg-ovr-darkened bg-opacity-50 " +
     "hover:bg-clear-hover hover:bg-opacity-50 whitespace-nowrap";
@@ -135,13 +139,29 @@ export function StructureBuilder({
     >
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-base font-semibold">Build from…</h4>
-        <button
-          className={btn + " text-xs"}
-          title="Keep the graph and go back to the input boxes"
-          onClick={close}
-        >
-          Done
-        </button>
+        <div className="flex gap-1">
+          <button
+            className={btn + " text-xs"}
+            title="Throw the changes away and put the tab back as it was"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("cancelbuild", {
+                  detail: { id: currentId, changed: recorded.current },
+                }),
+              );
+              close();
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            className={btn + " text-xs"}
+            title="Keep the graph and go back to the input boxes"
+            onClick={close}
+          >
+            Done
+          </button>
+        </div>
       </div>
 
       <label className="flex items-center gap-2 text-xs">
@@ -154,10 +174,14 @@ export function StructureBuilder({
             border-border rounded-md px-1 py-0.5 focus:outline-none
             focus:border-border-active"
         >
-          {STRING_KINDS.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.name}
-            </option>
+          {(["Strings", "Numbers"] as KindInfo["group"][]).map((g) => (
+            <optgroup key={g} label={g}>
+              {STRING_KINDS.filter((k) => k.group === g).map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
@@ -235,6 +259,61 @@ export function StructureBuilder({
             />
             suffix links
           </label>
+        ) : (
+          <></>
+        )}
+        {draft.kind === "segmentTree" ? (
+          <label className="flex items-center gap-1">
+            Node holds
+            <select
+              aria-label="Node holds"
+              value={opts.agg}
+              onChange={(e) => patch({ agg: e.target.value as StringOptions["agg"] })}
+              className={pick}
+            >
+              <option value="sum">sum</option>
+              <option value="min">min</option>
+              <option value="max">max</option>
+            </select>
+          </label>
+        ) : (
+          <></>
+        )}
+        {draft.kind === "cartesianTree" || draft.kind === "binaryHeap" ? (
+          <label className="flex items-center gap-1">
+            On top
+            <select
+              aria-label="On top"
+              value={opts.top}
+              onChange={(e) => patch({ top: e.target.value as StringOptions["top"] })}
+              className={pick}
+            >
+              <option value="min">min</option>
+              <option value="max">max</option>
+            </select>
+          </label>
+        ) : (
+          <></>
+        )}
+        {draft.kind === "dsu" ? (
+          <>
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={opts.dsuSize}
+                onChange={(e) => patch({ dsuSize: e.target.checked })}
+              />
+              union by size
+            </label>
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={opts.dsuCompress}
+                onChange={(e) => patch({ dsuCompress: e.target.checked })}
+              />
+              path compression
+            </label>
+          </>
         ) : (
           <></>
         )}

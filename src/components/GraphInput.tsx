@@ -20,7 +20,7 @@ import {
   toLabelsText,
 } from "./stringStructures";
 import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
-import { HistoryEntry, pushHistory } from "./history";
+import { HistoryEntry, discardHistory, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
 import { EmptySymbolMenu } from "./EmptySymbolMenu";
 import { setEmptySymbols, useEmptySymbols } from "./emptySymbols";
@@ -712,8 +712,18 @@ export function GraphInput({
   // NOTE: the "Build from…" dialog sends its result here. The structure
   // replaces the graph (undo brings it back); arrows show which way the edges
   // go, so it starts directed.
+  const buildBase = useRef<
+    { snap: InputSnapshot; entry: HistoryEntry } | undefined
+  >(undefined);
   const applyBuild = (d: BuildRequest) => {
-    if (d.record !== false) recordInput();
+    if (d.record !== false) {
+      const snap = captureInput();
+      if (snap !== undefined) {
+        const entry = inputEntry(snap);
+        pushHistory(entry);
+        buildBase.current = { snap, entry };
+      }
+    }
     const box = boxOf("graphInputStrings");
     if (box !== null) box.value = d.text;
     strKindRef.current = d.kind;
@@ -741,11 +751,23 @@ export function GraphInput({
       const d = (e as CustomEvent<{ id: number }>).detail;
       if (d.id === inputId) keepAsEdgesRef.current();
     };
+    // NOTE: "Cancel" of the Build panel: back to what the tab held before
+    const onCancel = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number; changed: boolean }>).detail;
+      if (d.id !== inputId) return;
+      const base = buildBase.current;
+      buildBase.current = undefined;
+      if (!d.changed || base === undefined) return;
+      discardHistory(base.entry);
+      applyInputRef.current(base.snap);
+    };
     window.addEventListener("buildstructure", onBuild);
     window.addEventListener("keepasedges", onKeep);
+    window.addEventListener("cancelbuild", onCancel);
     return () => {
       window.removeEventListener("buildstructure", onBuild);
       window.removeEventListener("keepasedges", onKeep);
+      window.removeEventListener("cancelbuild", onCancel);
     };
   }, [inputId]);
 

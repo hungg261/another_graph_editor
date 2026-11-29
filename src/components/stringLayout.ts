@@ -35,10 +35,12 @@ function isTree(b: StringBuild): boolean {
 function treeLayout(b: StringBuild): Placement {
   const kids: [number, string][][] = Array.from({ length: b.nodes }, () => []);
   for (const [u, v, l] of b.edges) kids[u].push([v, l]);
+  // NOTE: an ordered tree (BST, segment tree...) keeps its left-to-right order
   const children = kids.map((list) =>
-    list
-      .sort((a, c) => (a[1] < c[1] ? -1 : a[1] > c[1] ? 1 : a[0] - c[0]))
-      .map(([v]) => v),
+    (b.ordered === true
+      ? list
+      : list.sort((a, c) => (a[1] < c[1] ? -1 : a[1] > c[1] ? 1 : a[0] - c[0]))
+    ).map(([v]) => v),
   );
 
   const x = new Array<number>(b.nodes).fill(0);

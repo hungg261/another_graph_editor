@@ -215,10 +215,13 @@ describe("GraphInput: built structures", () => {
     text: string,
     options: StringOptions = DEFAULT_OPTIONS,
     id = 0,
+    record?: boolean,
   ) =>
     act(() => {
       window.dispatchEvent(
-        new CustomEvent("buildstructure", { detail: { id, kind, text, options } }),
+        new CustomEvent("buildstructure", {
+          detail: { id, kind, text, options, record },
+        }),
       );
     });
 
@@ -300,6 +303,30 @@ describe("GraphInput: built structures", () => {
     build("suffixTrie", "a".repeat(80));
     expect(screen.getByText(/Too big/)).toBeTruthy();
     expect(graph().nodes).toEqual(["0"]);
+  });
+
+  it("cancelbuild puts the tab back and leaves no undo step", () => {
+    render(<Harness />);
+    typeEdges("1 2\n2 3");
+    const before = edgesBox().value;
+    build("trie", "ab"); // record: true by default
+    build("trie", "abc", DEFAULT_OPTIONS, 0, false);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("cancelbuild", { detail: { id: 0, changed: true } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(edgesBox().value).toBe(before);
+    expect(graph().nodes).toHaveLength(3);
+  });
+
+  it("cancelbuild with nothing changed does nothing", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("cancelbuild", { detail: { id: 0, changed: false } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
   });
 
   it("keepasedges from the panel converts the tab, other tabs ignore it", () => {

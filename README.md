@@ -32,7 +32,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | --- | --- |
 | **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
-| **Build from…** | Type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree or suffix automaton as a graph, tidily laid out |
+| **Build from…** | Type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
@@ -78,7 +78,7 @@ boxes. Pick a structure and type one string per line: the tab turns into that
 structure **as you type** (it starts with an example), with a live node / edge
 count under the box. The tab becomes **directed** so edges point from parent to
 child, and **Undo** brings back what it held before (one step for the whole
-session). When you like the result, **Done** closes the panel and keeps the
+session). When you like the result, **Cancel** throws the changes away and puts the tab back as it was (no Undo step is left); **Done** closes the panel and keeps the
 graph (the tab then shows *Built from …* with **Edit…** to reopen the panel),
 while **Keep as edges** turns it into a plain edge list you can edit by hand
 (the tidy placement and dashed links are then dropped). The graph is an ordinary
@@ -88,10 +88,10 @@ Dashed arrows are drawn over the graph but are not edges, so algorithms ignore
 them; a line under the box tells which colour is which.
 
 **Layout.** Each structure is placed on a tidy grid instead of being left to the
-physics. Trees (trie, bit trie, Aho-Corasick, suffix trie / tree) get one row
+physics. Trees (trie, bit trie, Aho-Corasick, suffix trie / tree and all the number structures below) get one row
 per depth, the leaves in consecutive columns and every parent centred over its
 children, with siblings ordered by label (a bit trie has `0` on the left and
-`1` on the right). The suffix automaton gets one row per depth with the order
+`1` on the right; the number structures keep their own left-to-right order, so a BST has smaller keys on the left). The suffix automaton gets one row per depth with the order
 inside a row chosen to cut crossings. Nodes are pulled to their place like in
 Grid Mode, so after dragging nodes around, **Arrange** puts them all back at
 once (it also works in Lock Mode). Several built tabs sit side by side. If a
@@ -108,6 +108,19 @@ small hint at the bottom of the screen offers it once.
 | **Suffix trie** | One string (only the first line is used). | All suffixes, one character per edge, ended by a terminator (`$`, or another character if `$` is in the text). A leaf is labelled `sK`, the suffix starting at position `K` (1-based). Limited to about 1500 nodes, so about 53 characters. |
 | **Suffix tree** | One string (the first line, up to 700 characters). | The suffix trie with paths compressed: an edge is a substring, cut to **Label length** characters followed by `…`. Dashed **suffix links** between internal nodes can be switched off. |
 | **Suffix automaton** | One string (the first line, up to 700 characters). | The smallest automaton of all substrings. A node is labelled with its `len`, and `★` marks the terminal states (those accepting a suffix). Edges with the same ends are merged (`a,b`). Dashed **suffix links** point to the next shorter class. |
+
+The **Numbers** group takes numbers (separated by blanks, commas or lines; at most 400):
+
+| Structure | Input | Result |
+| --- | --- | --- |
+| **Prüfer sequence → tree** | `n-2` numbers from `1…n`. | The one tree with `n` nodes that has this Prüfer sequence, rooted at node 1 (drawn as node `0`; the label shows the original name). |
+| **Huffman tree** | `symbol:frequency` tokens (a plain number is a frequency without a symbol). | The two smallest frequencies are joined again and again (ties go to the older one). Edges are `0` (left) and `1` (right); a leaf is `symbol:freq`, an inner node holds the sum. |
+| **Segment tree** | An array. | Node `[l,r]=v` covers a range and holds its **sum, min or max** (your choice); a leaf is `[i]=v`. |
+| **Cartesian tree** | An array. | The root holds the **min or max** (leftmost on ties), left and right are the trees of the parts on each side. Labels are `index:value`; the in-order walk gives the array back. |
+| **Binary search tree** | Keys in insertion order. | Edges `L` / `R`; repeated keys are ignored. |
+| **AVL tree** | Keys in insertion order. | The same, rotated after every insertion so the two sides of any node differ in height by at most 1. |
+| **Binary heap** | Values in insertion order. | Each value is pushed and sifted up (min or max on top). Node `i` is slot `i` of the array, the children of `i` are `2i+1` and `2i+2`; the array is shown under the box. |
+| **Union-find forest** | One union `a b` per line, elements `0, 1, 2…`. | Arrows go from a root down to the elements hanging from it; a root of a set with more than one element is labelled `n=size`. **Union by size** and **path compression** can be switched on and off. |
 
 A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
 refused with a message instead of being drawn. Choosing another structure

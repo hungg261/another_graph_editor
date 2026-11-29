@@ -95,6 +95,45 @@ describe("StructureBuilder panel", () => {
     expect(l.got).toEqual([]);
   });
 
+  it("Cancel tells the tab to go back (changed once something was sent)", () => {
+    const close = vi.fn();
+    render(<StructureBuilder close={close} currentId={6} relaxed={false} setRelaxed={() => {}} />);
+    const l = listen("cancelbuild");
+    fireEvent.click(screen.getByText("Cancel"));
+    l.stop();
+    expect(l.got).toEqual([{ id: 6, changed: true }]);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("Cancel on a built tab that was not touched reports no change", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<textarea id="graphInputStrings0" data-kind="trie" data-options="{}">ab</textarea>
+       <textarea id="graphInputEdges0" data-edges-mode="strings"></textarea>`,
+    );
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
+    const l = listen("cancelbuild");
+    fireEvent.click(screen.getByText("Cancel"));
+    l.stop();
+    expect(l.got).toEqual([{ id: 0, changed: false }]);
+  });
+
+  it("lists the structures in two groups and shows each one's options", () => {
+    const l = listen("buildstructure");
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
+    expect(document.querySelectorAll("optgroup")).toHaveLength(2);
+    pick("segmentTree");
+    fireEvent.change(screen.getByLabelText("Node holds"), { target: { value: "max" } });
+    pick("binaryHeap");
+    fireEvent.change(screen.getByLabelText("On top"), { target: { value: "max" } });
+    pick("dsu");
+    fireEvent.click(screen.getByLabelText("path compression"));
+    l.stop();
+    const last = l.got[l.got.length - 1] as { options: Record<string, unknown> };
+    expect(last.options).toMatchObject({ agg: "max", top: "max", dsuCompress: true, dsuSize: true });
+    expect(screen.queryByLabelText("Node holds")).toBeNull();
+  });
+
   it("Keep as edges asks the tab to convert, then closes", () => {
     const close = vi.fn();
     render(<StructureBuilder close={close} currentId={4} relaxed={false} setRelaxed={() => {}} />);

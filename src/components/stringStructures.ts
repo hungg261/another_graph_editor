@@ -16,13 +16,32 @@
  * Suffix structures end the text with a terminator that is not in it.
  */
 
+import {
+  Raw,
+  buildBst,
+  buildCartesian,
+  buildDsu,
+  buildHeap,
+  buildHuffman,
+  buildPrufer,
+  buildSegmentTree,
+} from "./treeStructures";
+
 export type StringKind =
   | "trie"
   | "bitTrie"
   | "ahoCorasick"
   | "suffixTrie"
   | "suffixTree"
-  | "suffixAutomaton";
+  | "suffixAutomaton"
+  | "pruferTree"
+  | "huffman"
+  | "segmentTree"
+  | "cartesianTree"
+  | "bst"
+  | "avl"
+  | "binaryHeap"
+  | "dsu";
 
 export interface StringOptions {
   bits: number; // bitTrie: width of every number, 0 = just enough
@@ -30,6 +49,10 @@ export interface StringOptions {
   dict: boolean; // ahoCorasick: draw dictionary (output) links
   suffix: boolean; // suffixTree / suffixAutomaton: draw suffix links
   maxLabel: number; // suffixTree: longest edge label shown (rest is "…")
+  agg: "sum" | "min" | "max"; // segmentTree: what a node holds
+  top: "min" | "max"; // cartesianTree, binaryHeap: what sits on top
+  dsuSize: boolean; // dsu: attach the smaller tree to the larger
+  dsuCompress: boolean; // dsu: compress paths on every find
 }
 
 export const DEFAULT_OPTIONS: StringOptions = {
@@ -38,10 +61,15 @@ export const DEFAULT_OPTIONS: StringOptions = {
   dict: true,
   suffix: true,
   maxLabel: 6,
+  agg: "sum",
+  top: "min",
+  dsuSize: true,
+  dsuCompress: false,
 };
 
 export interface KindInfo {
   id: StringKind;
+  group: "Strings" | "Numbers";
   name: string;
   hint: string;
   example: string;
@@ -51,6 +79,7 @@ export interface KindInfo {
 export const STRING_KINDS: KindInfo[] = [
   {
     id: "trie",
+    group: "Strings",
     name: "Trie",
     hint: "One word per line. A node is a prefix; #k marks the end of word k.",
     example: "he\nshe\nhis\nhers",
@@ -58,6 +87,7 @@ export const STRING_KINDS: KindInfo[] = [
   },
   {
     id: "bitTrie",
+    group: "Strings",
     name: "Bit trie",
     hint: "One non-negative integer per line, written in the same number of bits (most significant first). =v marks the number.",
     example: "1\n5\n6\n7",
@@ -65,6 +95,7 @@ export const STRING_KINDS: KindInfo[] = [
   },
   {
     id: "ahoCorasick",
+    group: "Strings",
     name: "Aho-Corasick",
     hint: "The trie of the words plus failure links (the longest proper suffix that is a prefix) and dictionary links (the nearest word ending that way).",
     example: "he\nshe\nhis\nhers",
@@ -72,6 +103,7 @@ export const STRING_KINDS: KindInfo[] = [
   },
   {
     id: "suffixTrie",
+    group: "Strings",
     name: "Suffix trie",
     hint: "All suffixes of the first line, one character per edge, ended by a terminator. sK = the suffix starting at position K (1-based).",
     example: "banana",
@@ -79,6 +111,7 @@ export const STRING_KINDS: KindInfo[] = [
   },
   {
     id: "suffixTree",
+    group: "Strings",
     name: "Suffix tree",
     hint: "The suffix trie with paths compressed: an edge is a substring. sK = the suffix starting at K. Dashed arrows are suffix links.",
     example: "banana",
@@ -86,10 +119,75 @@ export const STRING_KINDS: KindInfo[] = [
   },
   {
     id: "suffixAutomaton",
+    group: "Strings",
     name: "Suffix automaton",
     hint: "The smallest automaton of all substrings of the first line. A node shows its len; ★ = terminal (accepts a suffix). Dashed arrows are suffix links.",
     example: "banana",
     placeholder: "one string (the first line)",
+  },
+  {
+    id: "pruferTree",
+    group: "Numbers",
+    name: "Prüfer sequence → tree",
+    hint: "n-2 numbers from 1…n decode to the one tree with n nodes. Node 1 is the root; labels show the original names.",
+    example: "3 3 3 4",
+    placeholder: "numbers 1…n, e.g.\n3 3 3 4",
+  },
+  {
+    id: "huffman",
+    group: "Numbers",
+    name: "Huffman tree",
+    hint: "Symbol:frequency, separated by blanks or lines. The two smallest are joined again and again; edges are 0 (left) and 1 (right).",
+    example: "a:45\nb:13\nc:12\nd:16\ne:9\nf:5",
+    placeholder: "symbol:frequency\na:5\nb:9",
+  },
+  {
+    id: "segmentTree",
+    group: "Numbers",
+    name: "Segment tree",
+    hint: "An array. Every node covers a range [l,r] and holds its sum, min or max.",
+    example: "5 3 8 1 9 2",
+    placeholder: "numbers, e.g.\n5 3 8 1 9 2",
+  },
+  {
+    id: "cartesianTree",
+    group: "Numbers",
+    name: "Cartesian tree",
+    hint: "An array. The root holds the min (or max); left and right are the Cartesian trees of the parts on each side. Labels are index:value.",
+    example: "3 1 4 1 5 9 2 6",
+    placeholder: "numbers, e.g.\n3 1 4 1 5 9 2 6",
+  },
+  {
+    id: "bst",
+    group: "Numbers",
+    name: "Binary search tree",
+    hint: "Keys in the order they are inserted. Smaller goes left (L), larger goes right (R); repeated keys are ignored.",
+    example: "5 3 8 1 4 7 9",
+    placeholder: "keys in insertion order, e.g.\n5 3 8 1 4",
+  },
+  {
+    id: "avl",
+    group: "Numbers",
+    name: "AVL tree",
+    hint: "Like the binary search tree, but rotated after every insertion so the two sides of a node differ in height by at most 1.",
+    example: "1 2 3 4 5 6 7",
+    placeholder: "keys in insertion order, e.g.\n1 2 3 4 5",
+  },
+  {
+    id: "binaryHeap",
+    group: "Numbers",
+    name: "Binary heap",
+    hint: "Values pushed one by one, each sifted up. Node i is slot i of the array; the children of i are 2i+1 and 2i+2.",
+    example: "5 3 8 1 9 2",
+    placeholder: "values in insertion order, e.g.\n5 3 8 1 9 2",
+  },
+  {
+    id: "dsu",
+    group: "Numbers",
+    name: "Union-find forest",
+    hint: "One union per line: a b. Elements are 0, 1, 2, …; arrows go from a root down to the elements hanging from it. n= is the size of a set.",
+    example: "0 1\n2 3\n0 2\n4 5\n6 4\n3 6",
+    placeholder: "one union per line\n0 1\n2 3",
   },
 ];
 
@@ -115,6 +213,11 @@ export function sanitizeOptions(raw: unknown): StringOptions {
   if (typeof r.maxLabel === "number" && Number.isInteger(r.maxLabel)) {
     out.maxLabel = Math.min(40, Math.max(1, r.maxLabel));
   }
+  if (r.agg === "sum" || r.agg === "min" || r.agg === "max") out.agg = r.agg;
+  if (r.top === "min" || r.top === "max") out.top = r.top;
+  for (const k of ["dsuSize", "dsuCompress"] as const) {
+    if (typeof r[k] === "boolean") out[k] = r[k] as boolean;
+  }
   return out;
 }
 
@@ -133,6 +236,7 @@ export interface StringBuild {
   aux: AuxLink[];
   labels: string[]; // per node, "" = none
   depth: number[]; // per node, 1 for the root (for the layered layout)
+  ordered?: boolean; // children keep the order of their edges (left, right)
   warnings: string[];
   error?: string;
 }
@@ -564,7 +668,37 @@ export function buildStrings(
       return buildSuffixTree(text, o);
     case "suffixAutomaton":
       return buildSuffixAutomaton(text, o);
+    case "pruferTree":
+      return fromRaw(buildPrufer(text));
+    case "huffman":
+      return fromRaw(buildHuffman(text));
+    case "segmentTree":
+      return fromRaw(buildSegmentTree(text, o.agg));
+    case "cartesianTree":
+      return fromRaw(buildCartesian(text, o.top));
+    case "bst":
+      return fromRaw(buildBst(text, false));
+    case "avl":
+      return fromRaw(buildBst(text, true));
+    case "binaryHeap":
+      return fromRaw(buildHeap(text, o.top));
+    case "dsu":
+      return fromRaw(buildDsu(text, o));
   }
+}
+
+// NOTE: the number structures come as a ready tree; children keep their order
+function fromRaw(r: Raw): StringBuild {
+  if (r.error !== undefined) return failed(r.error, r.warnings);
+  return {
+    nodes: r.nodes,
+    edges: r.edges,
+    aux: [],
+    labels: r.labels,
+    depth: r.depth ?? depthsOf(r.nodes, r.edges),
+    ordered: true,
+    warnings: r.warnings,
+  };
 }
 
 /* <<- Text for the other input boxes ->> */
@@ -572,7 +706,9 @@ export function buildStrings(
 // NOTE: "u v label" lines; a lone root is declared by its name
 export function toEdgeText(b: StringBuild): string {
   if (b.edges.length === 0) return "0";
-  return b.edges.map(([u, v, l]) => `${u} ${v} ${l}`).join("\n");
+  return b.edges
+    .map(([u, v, l]) => (l === "" ? `${u} ${v}` : `${u} ${v} ${l}`))
+    .join("\n");
 }
 
 // NOTE: one token per node in node order; `empty` marks a node without label
