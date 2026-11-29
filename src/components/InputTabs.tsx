@@ -98,10 +98,12 @@ export function InputTabs({
           [&>*]:shrink-0"
       >
         <div className="flex space-x-3 items-start">
-          {/* NOTE: only the tabs scroll; + and Init always stay visible */}
+          {/* NOTE: only the tabs scroll; + and Init always stay visible. The
+              padding on every side leaves room for the corner buttons of a
+              tab, which stick out of it and would be clipped otherwise */}
           <div
             className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2
-              pb-2 -mb-2 min-w-0 flex-1"
+              pb-2 pl-2 -mb-2 min-w-0 flex-1"
           >
             {tabs.map((tab, idx) => (
               <InputTab

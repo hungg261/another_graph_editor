@@ -138,9 +138,13 @@ export function GraphStats({ info, directed }: Props) {
         )}
       </button>
       {open ? (
-        stats.map((s) => (
-          <Row key={s.id} s={s} directed={directed} showId={stats.length > 1} />
-        ))
+        // NOTE: many testcases scroll inside instead of pushing the algorithms
+        // out of sight
+        <div className="flex flex-col space-y-2 max-h-56 overflow-y-auto thin-scrollbar pr-1">
+          {stats.map((s) => (
+            <Row key={s.id} s={s} directed={directed} showId={stats.length > 1} />
+          ))}
+        </div>
       ) : (
         <></>
       )}
