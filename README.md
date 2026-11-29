@@ -191,7 +191,8 @@ The **Init** button imports a whole test case in a common contest format
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
-drawn together. Hover a tab to reveal three small buttons: the red cross that
+drawn together (a new tab's graph appears in the free space beside the others,
+not on top of them). Hover a tab to reveal three small buttons: the red cross that
 deletes it, the **eye** that temporarily hides that testcase's graph on the
 canvas (handy when graphs overlap; the tab number is struck through while
 hidden), and the **two squares** that **duplicate** it. A duplicate is a new
@@ -434,8 +435,10 @@ configuration is valid.
 - **Ranges:** the **⚄** button next to a count turns it into a `min => max`
   range that is drawn on every generation (with *connected*, an impossibly
   small `m` is raised to `n - 1`).
-- Optional **node weights**, **edge weights** and **node labels**, each with its own range,
+- Optional **node weights**, **edge weights** and **node labels**, each with its own range
+  (pre-filled with `1 => 10`, `1 => 20` and `1 => 10` the first time),
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
+  `Esc` closes the dialog.
 - Graphs are simple by default. **Self-loops** (general graphs) and
   **Multi-edges** (general, DAG, bipartite) are off by default; turn them on
   to generate such graphs (m is then limited only by the 10 000-edge cap).

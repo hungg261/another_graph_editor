@@ -175,6 +175,13 @@ export function RandomizerScreen({
   const err = validateRandomizer(randomizerConfig);
   const [genError, setGenError] = useState<string | undefined>(undefined);
   useEffect(() => setGenError(undefined), [randomizerConfig]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRandomizer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setRandomizer]);
   const shownError = err !== undefined ? randErrText(err) : genError;
 
   const direction: RandomDirection = info.directedOnly
