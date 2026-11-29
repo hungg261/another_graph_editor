@@ -32,15 +32,16 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | --- | --- |
 | **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
-| **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
+| **Build from…** | Type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
+| **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
 ## Input
 
-Pick **Edges**, **Matrix** or **Parent-Child** at the top of a tab and type
-away. If the text cannot be parsed, the box turns red and names the first bad
+Pick **Edges**, **Matrix** or **Parent-Child** at the top of a tab
+and type away. If the text cannot be parsed, the box turns red and names the first bad
 line. Directed / undirected is switched on the row just below the tabs and
 applies to every tab. Switching between the three views **converts** the current graph (nodes,
 directions, labels) instead of re-reading the old text; the matrix view can lose
@@ -68,6 +69,62 @@ They are shared by every tab, remembered in the browser and carried by share
 links (links made before this setting existed open with `0` for the matrix).
 A matrix that has `0` cells but no empty symbol shows a **Use 0 as empty**
 shortcut.
+
+### Build from…
+
+The **Build…** button at the bottom of a tab (next to *Random*) opens a
+**Build from…** panel at the top of the left column, in place of the input
+boxes. Pick a structure and type one string per line: the tab turns into that
+structure **as you type** (it starts with an example), with a live node / edge
+count under the box. The tab becomes **directed** so edges point from parent to
+child, and **Undo** brings back what it held before (one step for the whole
+session). When you like the result, **Cancel** throws the changes away and puts the tab back as it was (no Undo step is left); **Done** closes the panel and keeps the
+graph (the tab then shows *Built from …* with **Edit…** to reopen the panel),
+while **Keep as edges** turns it into a plain edge list you can edit by hand
+(the tidy placement and dashed links are then dropped). The graph is an ordinary
+one, so you can switch to *Edges* or *Matrix*, share it, export it, or run the
+algorithms on it. Nodes are named `0 … n-1` and the root is `0`.
+Dashed arrows are drawn over the graph but are not edges, so algorithms ignore
+them; a line under the box tells which colour is which.
+
+**Layout.** Each structure is placed on a tidy grid instead of being left to the
+physics. Trees (trie, bit trie, Aho-Corasick, suffix trie / tree and all the number structures below) get one row
+per depth, the leaves in consecutive columns and every parent centred over its
+children, with siblings ordered by label (a bit trie has `0` on the left and
+`1` on the right; the number structures keep their own left-to-right order, so a BST has smaller keys on the left). The suffix automaton gets one row per depth with the order
+inside a row chosen to cut crossings. Nodes are pulled to their place like in
+Grid Mode, so after dragging nodes around, **Arrange** puts them all back at
+once (it also works in Lock Mode). Several built tabs sit side by side. If a
+tree has more leaves than fit in the canvas the nodes squeeze together; use
+**Expand Canvas** or use fewer strings. Prefer to move nodes freely? Turn on
+**Relaxed Layout** (below; the panel has the same switch, **Relax**, and the two always agree); after you drag nodes that keep snapping back, a
+small hint at the bottom of the screen offers it once.
+
+| Structure | Input | Result |
+| --- | --- | --- |
+| **Trie** | One word per line. | One node per distinct prefix, edges labelled with a character. A word's last node is labelled `#k` (its line number; `#1,3` if words repeat). |
+| **Bit trie** | One non-negative integer per line (up to 64 bits). | Every number written in the same number of bits, most significant first, edges `0` / `1`. **Bits** sets the width (0 = just enough). A leaf is labelled `=v`. |
+| **Aho-Corasick** | One pattern per line. | The trie plus dashed **failure links** (longest proper suffix that is a prefix of some word) and **dictionary links** (nearest word ending that way, when it differs from the failure link). Links to the root are not drawn. Each kind can be switched off. |
+| **Suffix trie** | One string (only the first line is used). | All suffixes, one character per edge, ended by a terminator (`$`, or another character if `$` is in the text). A leaf is labelled `sK`, the suffix starting at position `K` (1-based). Limited to about 1500 nodes, so about 53 characters. |
+| **Suffix tree** | One string (the first line, up to 700 characters). | The suffix trie with paths compressed: an edge is a substring, cut to **Label length** characters followed by `…`. Dashed **suffix links** between internal nodes can be switched off. |
+| **Suffix automaton** | One string (the first line, up to 700 characters). | The smallest automaton of all substrings. A node is labelled with its `len`, and `★` marks the terminal states (those accepting a suffix). Edges with the same ends are merged (`a,b`). Dashed **suffix links** point to the next shorter class. |
+
+The **Numbers** group takes numbers (separated by blanks, commas or lines; at most 400):
+
+| Structure | Input | Result |
+| --- | --- | --- |
+| **Prüfer sequence → tree** | `n-2` numbers from `1…n`. | The one tree with `n` nodes that has this Prüfer sequence, rooted at node 1 (drawn as node `0`; the label shows the original name). |
+| **Huffman tree** | `symbol:frequency` tokens (a plain number is a frequency without a symbol). | The two smallest frequencies are joined again and again (ties go to the older one). Edges are `0` (left) and `1` (right); a leaf is `symbol:freq`, an inner node holds the sum. |
+| **Segment tree** | An array. | Node `[l,r]=v` covers a range and holds its **sum, min or max** (your choice); a leaf is `[i]=v`. |
+| **Cartesian tree** | An array. | The root holds the **min or max** (leftmost on ties), left and right are the trees of the parts on each side. Labels are `index:value`; the in-order walk gives the array back. |
+| **Binary search tree** | Keys in insertion order. | Edges `L` / `R`; repeated keys are ignored. |
+| **AVL tree** | Keys in insertion order. | The same, rotated after every insertion so the two sides of any node differ in height by at most 1. |
+| **Binary heap** | Values in insertion order. | Each value is pushed and sifted up (min or max on top). Node `i` is slot `i` of the array, the children of `i` are `2i+1` and `2i+2`; the array is shown under the box. |
+| **Union-find forest** | One union `a b` per line, elements `0, 1, 2…`. | Arrows go from a root down to the elements hanging from it; a root of a set with more than one element is labelled `n=size`. **Union by size** and **path compression** can be switched on and off. |
+
+A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
+refused with a message instead of being drawn. Choosing another structure
+replaces an untouched example, but never text you typed.
 
 > [!IMPORTANT]
 > If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),
@@ -170,6 +227,7 @@ There are three tabs: **Modes**, **Algos**, and **Appearance**.
 | Tree Mode | Lays nodes out in layers from the roots; non-trees show a DFS tree with back edges dotted | Undirected only |
 | Bipartite Mode | Colours and positions the two sides | Only available if the graph is bipartite |
 | Grid Mode | Arranges nodes on a grid | |
+| Relaxed Layout | Tree / Bipartite / Grid Mode and built structures only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay. Greyed out unless one of those layouts is active | Rigid: nodes are held on their layer or cell |
 | Lock Mode | Freezes every node in place | By default nodes repel and edges pull |
 | Mark / Unmark Nodes on Click | Click a node to mark it (double border); marked nodes can pick the source / target / root for algorithms | |
 | Fixed Mode | Keeps marked nodes in place | Needs marking |

@@ -3,6 +3,7 @@ import { Settings } from "../types";
 import {
   ColorMap,
   CutMap,
+  GhostEdge,
   LayerMap,
   BackedgeMap,
   BridgeMap,
@@ -173,6 +174,26 @@ const ALGO_CYCLE_DARK = "hsl(215, 25%, 78%)";
 const TEXT_Y_OFFSET = 1;
 
 const NODE_FRICTION = 0.05;
+const RELAXED_PULL = 0.04; // strength of the layout pull in Relaxed Layout
+
+// NOTE: tells the app when the user keeps dragging nodes that the rigid
+// layout pulls back, so it can offer Relaxed Layout
+let snapBacks = 0;
+function watchSnapBack(u: string | undefined, heldMS: number): void {
+  if (u === undefined || heldMS <= 200) return;
+  if (settings.relaxedMode || settings.lockMode) return;
+  if (layerMap === undefined && positionMap === undefined && !placement) return;
+  const released = nodeMap.get(u)?.pos;
+  if (released === undefined) return;
+  const from = { x: released.x, y: released.y };
+  setTimeout(() => {
+    const now = nodeMap.get(u)?.pos;
+    if (now === undefined) return;
+    if (Math.hypot(now.x - from.x, now.y - from.y) < 25) return;
+    snapBacks++;
+    if (snapBacks === 2) window.dispatchEvent(new Event("layouthint"));
+  }, 900);
+}
 
 const CANVAS_FIELD_DIST = 50;
 
@@ -336,6 +357,7 @@ let settings: Settings = {
   treeMode: false,
   bipartiteMode: false,
   gridMode: false,
+  relaxedMode: false,
   markedNodes: false,
   lockMode: false,
   fixedMode: false,
@@ -381,6 +403,25 @@ let edgeCurvatureMap = new Map<string, number>();
 
 let colorMap: ColorMap | undefined = undefined;
 let layerMap: LayerMap | undefined = undefined;
+// NOTE: graphs built from strings bring their own places and dashed links
+let placement: PositionMap | undefined = undefined;
+let auxGhosts: GhostEdge[] = [];
+
+// NOTE: canvas position of a grid cell. The step shrinks to keep layoutPad
+// free on every side, and the grid is centred in the canvas.
+function cellTarget(grid: PositionMap, cell: [number, number]): Vector2D {
+  const layoutPad = getLayoutPad();
+  const cellSide = (nodeDist * 4) / 5;
+  const stepFor = (cells: number, size: number): number =>
+    cells > 1
+      ? Math.min(cellSide, Math.max(0, size - 2 * layoutPad) / (cells - 1))
+      : 0;
+  const xSize = stepFor(grid.gridWidth, canvasWidth);
+  const ySize = stepFor(grid.gridHeight, canvasHeight);
+  const xOff = (canvasWidth - (grid.gridWidth - 1) * xSize) / 2;
+  const yOff = (canvasHeight - (grid.gridHeight - 1) * ySize) / 2;
+  return { x: cell[0] * xSize + xOff, y: cell[1] * ySize + yOff };
+}
 
 let backedgeMap: BackedgeMap | undefined = undefined;
 
@@ -421,6 +462,9 @@ function updateNodes(graphNodes: string[]): void {
         coords = lastDeletedNodePos;
         lastDeletedNodePos = { x: -1, y: -1 };
       }
+
+      const cell = placement?.positions.get(u);
+      if (cell !== undefined) coords = cellTarget(placement!, cell);
 
       const saved = pendingLayout?.nodes[u];
       if (saved !== undefined) coords = { x: saved.x, y: saved.y };
@@ -757,13 +801,22 @@ function updateVelocities() {
       y: clamp((nodeMap.get(u)!.vel.y + ayB) * (1 - NODE_FRICTION), -100, 100),
     };
 
-    if (layerMap !== undefined) {
-      nodeMap.get(u)!.vel = {
-        x: nodeMap.get(u)!.vel.x,
-        y: 0,
-      };
-      const depth = layerMap.get(u)![0];
-      const maxDepth = layerMap.get(u)![1];
+    // NOTE: a node without a layer (another testcase's) moves freely
+    const layer = layerMap?.get(u);
+    const grid = positionMap ?? placement;
+    const cell = grid?.positions.get(u);
+    // NOTE: Relaxed Layout: layers and cells only pull softly, so nodes can be
+    // dragged away and stay roughly where they are put
+    const pull = settings.relaxedMode ? RELAXED_PULL : 1;
+    if (layer !== undefined) {
+      if (!settings.relaxedMode) {
+        nodeMap.get(u)!.vel = {
+          x: nodeMap.get(u)!.vel.x,
+          y: 0,
+        };
+      }
+      const depth = layer[0];
+      const maxDepth = layer[1];
 
       let layerHeight = (nodeDist * 4) / 5;
 
@@ -774,7 +827,7 @@ function updateVelocities() {
       const yTarget = layoutPad + (depth - 0.5) * layerHeight;
       const y = nodeMap.get(u)!.pos.y;
 
-      let ay = Math.pow(Math.abs(y - yTarget), 1.75) / 100;
+      let ay = (Math.pow(Math.abs(y - yTarget), 1.75) / 100) * pull;
 
       if (y > yTarget) {
         ay *= -1;
@@ -784,31 +837,18 @@ function updateVelocities() {
         x: nodeMap.get(u)!.vel.x,
         y: clamp((nodeMap.get(u)!.vel.y + ay) * (1 - NODE_FRICTION), -100, 100),
       };
-    } else if (positionMap !== undefined) {
-      // NOTE: cells are indexed 0..gridWidth-1, so the grid spans
-      // (gridWidth - 1) steps; shrink the step to keep layoutPad free on
-      // every side, then center the grid in the canvas
-      const cellSide = (nodeDist * 4) / 5;
-      const stepFor = (cells: number, size: number): number =>
-        cells > 1
-          ? Math.min(cellSide, Math.max(0, size - 2 * layoutPad) / (cells - 1))
-          : 0;
-      const xSize = stepFor(positionMap.gridWidth, canvasWidth);
-      const ySize = stepFor(positionMap.gridHeight, canvasHeight);
-      const xOff = (canvasWidth - (positionMap.gridWidth - 1) * xSize) / 2;
-      const yOff = (canvasHeight - (positionMap.gridHeight - 1) * ySize) / 2;
-
-      const xTarget = positionMap.positions.get(u)![0] * xSize + xOff;
-      const yTarget = positionMap.positions.get(u)![1] * ySize + yOff;
+    } else if (cell !== undefined) {
+      // NOTE: a node without a cell (another testcase's) moves freely
+      const { x: xTarget, y: yTarget } = cellTarget(grid!, cell);
 
       const x = nodeMap.get(u)!.pos.x;
       const y = nodeMap.get(u)!.pos.y;
 
-      let ax = Math.pow(Math.abs(x - xTarget), 1.75) / 100;
+      let ax = (Math.pow(Math.abs(x - xTarget), 1.75) / 100) * pull;
       if (x > xTarget) {
         ax *= -1;
       }
-      let ay = Math.pow(Math.abs(y - yTarget), 1.75) / 100;
+      let ay = (Math.pow(Math.abs(y - yTarget), 1.75) / 100) * pull;
       if (y > yTarget) {
         ay *= -1;
       }
@@ -1114,8 +1154,32 @@ export function updateGraph(testCases: TestCases) {
   let rawEdgeLabels = new Map<string, string>();
   let rawNodeLabels = new Map<string, string>();
   const rawNodeWeights = new Map<string, number>();
+  // NOTE: the places of every strings testcase, side by side
+  const rawCells = new Map<string, [number, number]>();
+  let cellsWide = 0;
+  let cellsHigh = 0;
+  const rawAux: GhostEdge[] = [];
 
   testCases.forEach((testCase, caseId) => {
+    if (testCase.inputFormat === "edges") {
+      const pl = testCase.graphEdges.placement;
+      if (pl !== undefined && !hiddenCases.has(caseId)) {
+        const shift = cellsWide === 0 ? 0 : cellsWide + 1;
+        pl.pos.forEach(([x, y], k) => rawCells.set(k, [x + shift, y]));
+        cellsWide = shift + pl.width;
+        cellsHigh = Math.max(cellsHigh, pl.height);
+      }
+      for (const a of testCase.graphEdges.auxLinks ?? []) {
+        rawAux.push({
+          u: a.u,
+          v: a.v,
+          label: "", // NOTE: the colour tells the kind; the panel has a key
+          highlight: a.kind === "dict" ? "alert" : "accent",
+          faint: true,
+        });
+      }
+    }
+
     if (testCase.inputFormat === "edges") {
       testCase.graphParChild.nodes.map((u) => nodesToConceal.add(u));
     } else {
@@ -1188,6 +1252,12 @@ export function updateGraph(testCases: TestCases) {
   }
 
   localStorage.setItem("isEdgeNumeric", isEdgeNumeric.toString());
+
+  placement =
+    rawCells.size > 0
+      ? { positions: rawCells, gridWidth: cellsWide, gridHeight: cellsHigh }
+      : undefined;
+  auxGhosts = rawAux;
 
   updateNodes(rawNodes);
   updateEdges(rawEdges, rawSelfLoops);
@@ -1615,7 +1685,7 @@ function renderEdges(renderer: GraphRenderer) {
 // NOTE: hypothetical edges of an algorithm (e.g. the edge added to an MST),
 // drawn dashed and bent like one more parallel edge so they stay visible
 function renderGhostEdges(renderer: GraphRenderer, seenEdges: Set<string>) {
-  for (const ghost of algoOverlay?.ghostEdges ?? []) {
+  for (const ghost of [...(algoOverlay?.ghostEdges ?? []), ...auxGhosts]) {
     let { u, v } = ghost;
     if (!nodeMap.has(u) || !nodeMap.has(v)) continue;
     if (nodesToConceal.has(u) || nodesToConceal.has(v)) continue;
@@ -1666,13 +1736,14 @@ function renderGhostEdges(renderer: GraphRenderer, seenEdges: Set<string>) {
       hashed,
       edgeCurvatureMap,
       nodePositions,
-      edgeBorderWidthHalf * 2,
+      edgeBorderWidthHalf * (ghost.faint ? 1 : 2),
       color,
       mousePos,
       0,
     );
     renderer.setLineDash([]);
 
+    if (ghost.label === "") continue;
     drawEdgeLabel(
       renderer,
       pt1,
@@ -1928,6 +1999,19 @@ export function animateGraph(
 ) {
   generateRandomCoords();
 
+  // NOTE: the Arrange button of the Strings view: every node with a place
+  // goes there at once (also in Lock Mode, where nothing moves by itself)
+  window.addEventListener("arrangestrings", () => {
+    const grid = positionMap ?? placement;
+    if (grid === undefined) return;
+    for (const [u, cell] of grid.positions) {
+      const node = nodeMap.get(u);
+      if (node === undefined) continue;
+      node.pos = cellTarget(grid, cell);
+      node.vel = { x: 0, y: 0 };
+    }
+  });
+
   canvasAnnotation.addEventListener("pointerdown", (event) => {
     event.preventDefault();
 
@@ -2177,6 +2261,7 @@ export function animateGraph(
         latestColorChangeMS = performance.now();
       }
     }
+    watchSnapBack(draggedNodes[0], curMS - prevMS);
     draggedNodes = [];
     panning = false;
     canvas.style.cursor = "default";

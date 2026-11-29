@@ -51,6 +51,14 @@ export function pushHistory(entry: HistoryEntry): void {
   emit();
 }
 
+/* NOTE: take back an entry that was just pushed (a cancelled action leaves no
+ * step behind); does nothing if something else was pushed after it */
+export function discardHistory(entry: HistoryEntry): void {
+  if (past[past.length - 1] !== entry) return;
+  past.pop();
+  emit();
+}
+
 export function undo(): void {
   const entry = past.pop();
   if (entry === undefined) return;

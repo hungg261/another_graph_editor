@@ -2,9 +2,25 @@ import { parseGraphInputEdges } from "./parseGraphInput";
 import { parseGraphInputParentChild } from "./parseGraphInput";
 import { parseGraphInputMatrix, parseNodeWeights } from "./parseGraphInput";
 import { useState, useEffect, useRef } from "react";
-import { initialEdgesMode, initialMatrixBase } from "./shareState";
+import {
+  initialEdgesMode,
+  initialMatrixBase,
+  initialStrings,
+} from "./shareState";
+import { layoutStrings } from "./stringLayout";
+import { BuildRequest } from "./StructureBuilder";
+import {
+  DEFAULT_OPTIONS,
+  StringBuild,
+  StringKind,
+  StringOptions,
+  buildStrings,
+  kindInfo,
+  toEdgeText,
+  toLabelsText,
+} from "./stringStructures";
 import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
-import { HistoryEntry, pushHistory } from "./history";
+import { HistoryEntry, discardHistory, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
 import { EmptySymbolMenu } from "./EmptySymbolMenu";
 import { setEmptySymbols, useEmptySymbols } from "./emptySymbols";
@@ -34,6 +50,7 @@ const SNAPSHOT_BOXES = [
   "graphInputNodeLabelsParChild",
   "graphInputRootsEdges",
   "graphInputRootsParChild",
+  "graphInputStrings",
 ];
 
 interface InputSnapshot {
@@ -42,6 +59,7 @@ interface InputSnapshot {
   matrixBase: 0 | 1;
   format: InputFormat;
   directed: boolean;
+  strings: { kind: StringKind; options: StringOptions };
 }
 
 interface Props {
@@ -54,6 +72,7 @@ interface Props {
   setDirected: React.Dispatch<React.SetStateAction<boolean>>;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
+  hidden?: boolean; // the Build panel stands in for this card
 }
 
 export function GraphInput({
@@ -65,6 +84,7 @@ export function GraphInput({
   setDirected,
   setRandomizer,
   randomizerConfig,
+  hidden,
 }: Props) {
   const [inputStatus, setInputStatus] = useState<boolean>(true);
   const [errorLine, setErrorLine] = useState<number | undefined>(undefined);
@@ -148,6 +168,24 @@ export function GraphInput({
   const matrixBaseRef = useRef<0 | 1>(matrixBase);
   matrixBaseRef.current = matrixBase;
 
+  // NOTE: the Strings view: which structure, its options, and what the last
+  // build said (for the status line and the layered layout)
+  const sharedStrings = initialStrings(inputId);
+  const [strKind, setStrKind] = useState<StringKind>(
+    sharedStrings?.kind ?? "trie",
+  );
+  const [strOpts, setStrOpts] = useState<StringOptions>(
+    sharedStrings?.options ?? DEFAULT_OPTIONS,
+  );
+  const strKindRef = useRef<StringKind>(strKind);
+  strKindRef.current = strKind;
+  const strOptsRef = useRef<StringOptions>(strOpts);
+  strOptsRef.current = strOpts;
+  const [strStatus, setStrStatus] = useState<StringBuild | undefined>(
+    undefined,
+  );
+  const strBuildRef = useRef<StringBuild | undefined>(undefined);
+
   // NOTE: shown when the matrix would have to rename the nodes
   const [renumberPrompt, setRenumberPrompt] = useState<boolean>(false);
 
@@ -167,6 +205,7 @@ export function GraphInput({
       matrixBase: matrixBaseRef.current,
       format: tc.inputFormat,
       directed,
+      strings: { kind: strKindRef.current, options: strOptsRef.current },
     };
   };
 
@@ -185,6 +224,10 @@ export function GraphInput({
     setEdgesMode(snap.edgesMode);
     matrixBaseRef.current = snap.matrixBase;
     setMatrixBase(snap.matrixBase);
+    strKindRef.current = snap.strings.kind;
+    setStrKind(snap.strings.kind);
+    strOptsRef.current = snap.strings.options;
+    setStrOpts(snap.strings.options);
     setConvertNote(undefined);
     setRenumberPrompt(false);
     setFormat(snap.format);
@@ -202,6 +245,47 @@ export function GraphInput({
   const recordInput = () => {
     const snap = captureInput();
     if (snap !== undefined) pushHistory(inputEntry(snap));
+  };
+
+  const boxOf = (id: string) =>
+    document.getElementById(id + inputId) as HTMLTextAreaElement | null;
+
+  // NOTE: Strings view: builds the structure and writes it, as edges and node
+  // labels, into the boxes the normal parser reads
+  const regenerateStrings = () => {
+    const build = buildStrings(
+      strKindRef.current,
+      boxOf("graphInputStrings")?.value ?? "",
+      strOptsRef.current,
+    );
+    strBuildRef.current = build;
+    setStrStatus(build);
+    const edges = boxOf("graphInputEdges");
+    if (edges !== null) edges.value = toEdgeText(build);
+    const labels = boxOf("graphInputNodeLabelsEdges");
+    if (labels !== null) {
+      labels.value = toLabelsText(build, emptyRef.current.label);
+    }
+    const roots = boxOf("graphInputRootsEdges");
+    if (roots !== null) roots.value = "";
+  };
+
+  // NOTE: the layered layout and the dashed links come with the graph
+  const attachStrings = (g: Graph) => {
+    const build = strBuildRef.current;
+    if (build === undefined) return;
+    const pad = (i: number) => padNode(String(i), inputId, "edges");
+    const place = layoutStrings(build);
+    g.placement = {
+      pos: new Map(place.pos.map((p, i) => [pad(i), p])),
+      width: place.width,
+      height: place.height,
+    };
+    g.auxLinks = build.aux.map((a) => ({
+      u: pad(a.from),
+      v: pad(a.to),
+      kind: a.kind,
+    }));
   };
 
   const processGraphInput = () => {
@@ -229,6 +313,7 @@ export function GraphInput({
     }
 
     if (inputFormat === "edges") {
+      if (edgesModeRef.current === "strings") regenerateStrings();
       const edgesText = (
         document.getElementById(
           "graphInputEdges" + inputId,
@@ -272,6 +357,9 @@ export function GraphInput({
         setInputStatus(true);
         setErrorLine(undefined);
         attachWeights(parsedGraph.graph!);
+        if (edgesModeRef.current === "strings") {
+          attachStrings(parsedGraph.graph!);
+        }
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -519,11 +607,13 @@ export function GraphInput({
 
   const inputFormat = testCases.get(inputId)?.inputFormat;
   const isParChild = inputFormat === "parentChild";
-  const view: "edges" | "matrix" | "parentChild" = isParChild
+  const view: "edges" | "matrix" | "parentChild" | "strings" = isParChild
     ? "parentChild"
     : edgesMode === "matrix"
       ? "matrix"
-      : "edges";
+      : edgesMode === "strings"
+        ? "strings"
+        : "edges";
 
   const setFormat = (format: "edges" | "parentChild") => {
     setTestCases((testCases) => {
@@ -619,6 +709,73 @@ export function GraphInput({
     setParseTick((t) => t + 1);
   };
 
+  // NOTE: the "Build from…" dialog sends its result here. The structure
+  // replaces the graph (undo brings it back); arrows show which way the edges
+  // go, so it starts directed.
+  const buildBase = useRef<
+    { snap: InputSnapshot; entry: HistoryEntry } | undefined
+  >(undefined);
+  const applyBuild = (d: BuildRequest) => {
+    if (d.record !== false) {
+      const snap = captureInput();
+      if (snap !== undefined) {
+        const entry = inputEntry(snap);
+        pushHistory(entry);
+        buildBase.current = { snap, entry };
+      }
+    }
+    const box = boxOf("graphInputStrings");
+    if (box !== null) box.value = d.text;
+    strKindRef.current = d.kind;
+    setStrKind(d.kind);
+    strOptsRef.current = d.options;
+    setStrOpts(d.options);
+    setConvertNote(undefined);
+    setRenumberPrompt(false);
+    if (!directed) setDirected(true);
+    setFormat("edges");
+    edgesModeRef.current = "strings";
+    setEdgesMode("strings");
+    setParseTick((t) => t + 1);
+  };
+  const applyBuildRef = useRef(applyBuild);
+  applyBuildRef.current = applyBuild;
+
+  useEffect(() => {
+    const onBuild = (e: Event) => {
+      const d = (e as CustomEvent<BuildRequest>).detail;
+      if (d.id === inputId) applyBuildRef.current(d);
+    };
+    // NOTE: "Keep as edges" of the Build panel
+    const onKeep = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number }>).detail;
+      if (d.id === inputId) keepAsEdgesRef.current();
+    };
+    // NOTE: "Cancel" of the Build panel: back to what the tab held before
+    const onCancel = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number; changed: boolean }>).detail;
+      if (d.id !== inputId) return;
+      const base = buildBase.current;
+      buildBase.current = undefined;
+      if (!d.changed || base === undefined) return;
+      discardHistory(base.entry);
+      applyInputRef.current(base.snap);
+    };
+    window.addEventListener("buildstructure", onBuild);
+    window.addEventListener("keepasedges", onKeep);
+    window.addEventListener("cancelbuild", onCancel);
+    return () => {
+      window.removeEventListener("buildstructure", onBuild);
+      window.removeEventListener("keepasedges", onKeep);
+      window.removeEventListener("cancelbuild", onCancel);
+    };
+  }, [inputId]);
+
+  const keepAsEdgesRef = useRef(() => {});
+  keepAsEdgesRef.current = () => chooseView("edges");
+
+  const openBuilder = () => window.dispatchEvent(new Event("openbuilder"));
+
   // NOTE: 0-indexed <-> 1-indexed matrix; the text stays, the node names shift
   const chooseBase = (b: 0 | 1) => {
     if (b === matrixBaseRef.current) return;
@@ -654,6 +811,15 @@ export function GraphInput({
           hover:bg-opacity-50`
     }`;
 
+  // NOTE: the view switcher: equal-width cells that share one row
+  const segChip = (selected: boolean) =>
+    `px-1 py-0.5 rounded-md flex-auto text-center whitespace-nowrap ${
+      selected
+        ? "bg-clear-hover"
+        : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+          hover:bg-opacity-50`
+    }`;
+
   const errorText =
     errorLine === undefined
       ? "Invalid input"
@@ -678,14 +844,17 @@ export function GraphInput({
     <>
       <li
         className={
-          inputId === currentId
+          inputId === currentId && hidden !== true
             ? `font-jetbrains flex flex-col border-2 rounded-lg bg-block
               shadow-shadow shadow border-border p-3 space-y-3 list-none
               hover:border-border-hover mb-2`
             : "hidden"
         }
       >
-        <div className="flex flex-wrap gap-1 text-sm">
+        {/* NOTE: one row of equal chips; "Parent-Child" is shortened in the
+            narrow sidebar of mid-size windows (the full name stays as the
+            accessible name) */}
+        <div className="flex gap-1 text-xs">
           {(
             [
               ["edges", "Edges"],
@@ -695,10 +864,19 @@ export function GraphInput({
           ).map(([v, label]) => (
             <button
               key={v}
-              className={chip(view === v)}
+              aria-label={label}
+              title={label}
+              className={segChip(view === v)}
               onClick={() => chooseView(v)}
             >
-              {label}
+              {v === "parentChild" ? (
+                <>
+                  <span className="hidden xl:inline 2xl:hidden">Parent</span>
+                  <span className="xl:hidden 2xl:inline">{label}</span>
+                </>
+              ) : (
+                label
+              )}
             </button>
           ))}
         </div>
@@ -756,6 +934,109 @@ export function GraphInput({
           <></>
         )}
 
+        {view === "strings" ? (
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span>
+              Built from <b>{kindInfo(strKind).name}</b>
+            </span>
+            <div className="flex gap-1">
+              <button
+                className={chip(false)}
+                title="Open the Build panel"
+                onClick={openBuilder}
+              >
+                Edit…
+              </button>
+              <button
+                className={chip(false)}
+                title="Keep the graph as a plain edge list"
+                onClick={() => chooseView("edges")}
+              >
+                To Edges
+              </button>
+            </div>
+          </div>
+        ) : (
+          <></>
+        )}
+
+        {/* NOTE: always mounted, so Share and Undo can read it */}
+        <textarea
+          wrap="off"
+          name="graphInputStrings"
+          id={"graphInputStrings" + inputId}
+          data-kind={strKind}
+          data-options={JSON.stringify(strOpts)}
+          placeholder={kindInfo(strKind).placeholder}
+          onChange={processGraphInput}
+          onKeyDown={handleTextAreaKeyDown}
+          rows={6}
+          className={taClass(false)}
+        ></textarea>
+
+        {view === "strings" ? (
+          <div className="flex flex-col gap-1 text-xs">
+            {strStatus !== undefined ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-light text-border-hover">
+                    {strStatus.nodes} nodes · {strStatus.edges.length} edges
+                    {strStatus.aux.length > 0
+                      ? ` · ${strStatus.aux.length} dashed links`
+                      : ""}
+                  </span>
+                  <button
+                    className={chip(false)}
+                    title="Put every node back on its tidy place (also works in Lock Mode)"
+                    onClick={() =>
+                      window.dispatchEvent(new Event("arrangestrings"))
+                    }
+                  >
+                    Arrange
+                  </button>
+                </div>
+                {strStatus.aux.length > 0 ? (
+                  <div className="font-light">
+                    Dashed arrows:{" "}
+                    {[
+                      strStatus.aux.some((a) => a.kind === "fail")
+                        ? "blue = failure link"
+                        : "",
+                      strStatus.aux.some((a) => a.kind === "dict")
+                        ? "red = dictionary link"
+                        : "",
+                      strStatus.aux.some((a) => a.kind === "suffix")
+                        ? "blue = suffix link"
+                        : "",
+                    ]
+                      .filter((t) => t !== "")
+                      .join(", ")}
+                    .
+                  </div>
+                ) : (
+                  <></>
+                )}
+                {strStatus.error !== undefined ? (
+                  <div className="text-format-bad-border">
+                    {strStatus.error}
+                  </div>
+                ) : (
+                  <></>
+                )}
+                {strStatus.warnings.map((w) => (
+                  <div key={w} className="font-light">
+                    {w}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <></>
+            )}
+          </div>
+        ) : (
+          <></>
+        )}
+
         <textarea
           wrap="off"
           name="graphInputEdges"
@@ -770,9 +1051,9 @@ export function GraphInput({
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
           rows={8}
-          className={taClass(!isParChild, !inputStatus)}
+          className={taClass(!isParChild && view !== "strings", !inputStatus)}
         ></textarea>
-        {!inputStatus && !isParChild ? (
+        {!inputStatus && !isParChild && view !== "strings" ? (
           <div className="text-xs text-format-bad-border">{errorText}</div>
         ) : (
           <></>
@@ -918,7 +1199,7 @@ export function GraphInput({
               // labels and roots are kept)
               const boxes =
                 inputFormat === "edges"
-                  ? ["graphInputEdges"]
+                  ? [view === "strings" ? "graphInputStrings" : "graphInputEdges"]
                   : [
                       "graphInputParent",
                       "graphInputChild",
@@ -943,6 +1224,15 @@ export function GraphInput({
             }}
           >
             Clear
+          </button>
+          <button
+            className="bg-clear-normal hover:bg-clear-hover
+              active:bg-clear-active inline rounded-md px-2 py-1
+              whitespace-nowrap"
+            title="Open the Build panel: a trie, suffix tree, automaton… from text"
+            onClick={openBuilder}
+          >
+            Build…
           </button>
           <div
             className={`flex rounded-md overflow-hidden ${

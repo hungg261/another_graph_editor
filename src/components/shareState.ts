@@ -21,6 +21,12 @@ import {
 } from "./emptySymbols";
 import { Size, fitByCanvas, validSize } from "./layoutScale";
 import {
+  StringKind,
+  StringOptions,
+  isStringKind,
+  sanitizeOptions,
+} from "./stringStructures";
+import {
   LEGACY_SESSION,
   SharePart,
   ShareParts,
@@ -72,6 +78,10 @@ export interface SharedTab {
   child: string;
   edgeLabels: string;
   layout?: TabLayout;
+  // NOTE: tabs in the Strings view (absent in older links)
+  strings?: string;
+  stringKind?: StringKind;
+  stringOpts?: StringOptions;
 }
 
 export interface Annotation {
@@ -265,7 +275,17 @@ export function sharedTestCases(): TestCases | undefined {
 }
 
 export function initialEdgesMode(id: number): EdgesMode {
-  return shared?.tabs[id]?.edgesMode === "matrix" ? "matrix" : "list";
+  const mode = shared?.tabs[id]?.edgesMode;
+  return mode === "matrix" || mode === "strings" ? mode : "list";
+}
+
+// NOTE: the structure and options of a tab that was shared in the Strings view
+export function initialStrings(
+  id: number,
+): { kind: StringKind; options: StringOptions } | undefined {
+  const t = shared?.tabs[id];
+  if (t === undefined || !isStringKind(t.stringKind)) return undefined;
+  return { kind: t.stringKind, options: sanitizeOptions(t.stringOpts) };
 }
 
 export function initialMatrixBase(id: number): 0 | 1 {
@@ -295,6 +315,7 @@ const FIELDS: [keyof SharedTab, string[]][] = [
   ["child", ["graphInputChild"]],
   ["edgeLabels", ["graphInputEdgeLabels"]],
   ["nodeWeights", ["graphInputNodeWeights"]],
+  ["strings", ["graphInputStrings"]],
 ];
 
 // NOTE: id of the textarea holding `field` for a tab of this format
@@ -448,14 +469,28 @@ export function buildShareState(
     const testCase = testCases.get(id)!;
     const format = testCase.inputFormat;
     const el = document.getElementById("graphInputEdges" + id);
+    const mode = el?.getAttribute("data-edges-mode");
     const tab = {
       format,
-      edgesMode:
-        el?.getAttribute("data-edges-mode") === "matrix" ? "matrix" : "list",
+      edgesMode: mode === "matrix" || mode === "strings" ? mode : "list",
       matrixBase: el?.getAttribute("data-matrix-base") === "1" ? 1 : 0,
     } as SharedTab;
     for (const [field] of FIELDS) {
       (tab[field] as string) = value(fieldId(field, format) + id);
+    }
+    if (tab.edgesMode === "strings") {
+      const box = document.getElementById("graphInputStrings" + id);
+      const kind = box?.getAttribute("data-kind");
+      if (isStringKind(kind)) tab.stringKind = kind;
+      try {
+        tab.stringOpts = sanitizeOptions(
+          JSON.parse(box?.getAttribute("data-options") ?? "null"),
+        );
+      } catch {
+        // NOTE: unreadable options: the receiver uses the defaults
+      }
+    } else {
+      delete tab.strings; // NOTE: keep links of other tabs short
     }
 
     if (layout !== undefined) {

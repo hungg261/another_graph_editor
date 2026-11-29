@@ -87,6 +87,7 @@ export const MODE_SETTINGS: Key[] = [
   "treeMode",
   "bipartiteMode",
   "gridMode",
+  "relaxedMode",
   "lockMode",
   "markedNodes",
   "fixedMode",

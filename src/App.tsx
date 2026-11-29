@@ -6,6 +6,7 @@ import { GraphSettings } from "./components/GraphSettings";
 import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
+import { LayoutHint } from "./components/LayoutHint";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
@@ -211,6 +212,7 @@ function App() {
         ? (localStorage.getItem("settingsFormat") as SettingsFormat)
         : "modes",
     gridMode: false,
+    relaxedMode: false,
     };
     ownSettings.current = base;
     return { ...base, ...sharedSettings() };
@@ -218,6 +220,14 @@ function App() {
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
+  const [builderOpen, setBuilderOpen] = useState<boolean>(false);
+  // NOTE: the panel works on one tab; another tab starts without it
+  useEffect(() => setBuilderOpen(false), [currentId]);
+  useEffect(() => {
+    const open = () => setBuilderOpen(true);
+    window.addEventListener("openbuilder", open);
+    return () => window.removeEventListener("openbuilder", open);
+  }, []);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
 
   useShortcuts(setSettings, () => setShortcutsOpen((open) => !open));
@@ -308,6 +318,8 @@ function App() {
           <></>
         )}
 
+        <LayoutHint settings={settings} setSettings={setSettings} />
+
         {randomizer ? (
           <ModalPortal>
             <RandomizerScreen
@@ -369,6 +381,10 @@ function App() {
           setInit={setInit}
           setRandomizer={setRandomizer}
           randomizerConfig={randomizerConfig}
+          relaxed={settings.relaxedMode}
+          setRelaxed={(on) => setSettings((s) => ({ ...s, relaxedMode: on }))}
+          builderOpen={builderOpen}
+          setBuilderOpen={setBuilderOpen}
           hiddenTabs={hiddenTabs}
           setHiddenTabs={setHiddenTabs}
         />
@@ -389,6 +405,9 @@ function App() {
           <></>
         ) : (
           <GraphSettings
+            hasPlacement={[...testCases.values()].some(
+              (t) => t.graphEdges.placement !== undefined,
+            )}
             directed={directed}
             settings={settings}
             setSettings={setSettings}

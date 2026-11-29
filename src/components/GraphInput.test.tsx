@@ -5,11 +5,13 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Randomizer, TestCases } from "../types";
 import { DEFAULT_EMPTY, setEmptySymbols } from "./emptySymbols";
 import { getDefaultGraph } from "./utils";
+import { DEFAULT_OPTIONS, StringKind, StringOptions } from "./stringStructures";
 
 // NOTE: shareState pulls in the canvas; GraphInput only reads the initial view
 vi.mock("./shareState", () => ({
   initialEdgesMode: () => "list",
   initialMatrixBase: () => 1,
+  initialStrings: () => undefined,
 }));
 
 import { GraphInput } from "./GraphInput";
@@ -40,6 +42,7 @@ const randomizer: Randomizer = {
 };
 
 let testCases: TestCases;
+let directedNow = false;
 
 function Harness({ directed: d = false }: { directed?: boolean }) {
   const [tcs, setTcs] = useState<TestCases>(
@@ -57,6 +60,7 @@ function Harness({ directed: d = false }: { directed?: boolean }) {
   );
   const [directed, setDirected] = useState(d);
   testCases = tcs;
+  directedNow = directed;
   return (
     <GraphInput
       key={0}
@@ -198,5 +202,189 @@ describe("GraphInput", () => {
     fireEvent.change(edgesBox(), { target: { value: "2\n0 5\n5 0" } });
     // NOTE: with "0" as the empty symbol the zeros are no edge, 5 is one
     expect(testCases.get(0)!.graphEdges.edges).toHaveLength(1);
+  });
+});
+
+describe("GraphInput: built structures", () => {
+  const stringsBox = () =>
+    document.getElementById("graphInputStrings0") as HTMLTextAreaElement;
+  const graph = () => testCases.get(0)!.graphEdges;
+  // NOTE: what the "Build from…" dialog sends
+  const build = (
+    kind: StringKind,
+    text: string,
+    options: StringOptions = DEFAULT_OPTIONS,
+    id = 0,
+    record?: boolean,
+  ) =>
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent("buildstructure", {
+          detail: { id, kind, text, options, record },
+        }),
+      );
+    });
+
+  it("has no Strings chip; Build… opens the panel", () => {
+    render(<Harness />);
+    expect(screen.queryByRole("button", { name: "Strings" })).toBeNull();
+    const opened = vi.fn();
+    window.addEventListener("openbuilder", opened);
+    fireEvent.click(screen.getByText("Build…"));
+    window.removeEventListener("openbuilder", opened);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("builds the graph, directed, and hides the raw boxes", () => {
+    render(<Harness />);
+    build("ahoCorasick", "he\nshe\nhis\nhers", { ...DEFAULT_OPTIONS, fail: false });
+    expect(directedNow).toBe(true);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    expect(edgesBox().className).toContain("hidden");
+    expect(stringsBox().className).toContain("hidden");
+    expect(stringsBox().value).toBe("he\nshe\nhis\nhers");
+    // NOTE: the root and 9 distinct prefixes
+    expect(graph().nodes).toHaveLength(10);
+    expect(graph().edges).toHaveLength(9);
+    expect(screen.getByText(/10 nodes · 9 edges/)).toBeTruthy();
+    expect(screen.getByText("Aho-Corasick")).toBeTruthy();
+  });
+
+  it("ignores a request meant for another tab", () => {
+    render(<Harness />);
+    build("trie", "abc", DEFAULT_OPTIONS, 7);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(stringsBox().value).toBe("");
+  });
+
+  it("a second request rebuilds the graph", () => {
+    render(<Harness />);
+    build("trie", "ab\nac");
+    expect(graph().nodes).toHaveLength(4);
+    expect(edgesBox().value).toBe("0 1 a\n1 2 b\n1 3 c");
+    expect([...graph().edgeLabels.values()].sort()).toEqual(["a", "b", "c"]);
+    build("trie", "xyz");
+    expect(graph().nodes).toHaveLength(4);
+    expect(edgesBox().value).toBe("0 1 x\n1 2 y\n2 3 z");
+  });
+
+  it("labels the end of each word and gives positions", () => {
+    render(<Harness />);
+    build("trie", "ab\nb");
+    expect([...graph().nodeLabels.values()].sort()).toEqual(["#1", "#2"]);
+    // NOTE: a and b under the root; the root sits between its two children
+    const place = graph().placement!;
+    expect(place.pos.get("0")).toEqual([0.5, 0]);
+    expect(place.pos.get("2")).toEqual([0, 2]);
+    expect(place.pos.get("3")).toEqual([1, 1]);
+    expect([place.width, place.height]).toEqual([2, 3]);
+    expect(graph().auxLinks).toEqual([]);
+  });
+
+  it("Aho-Corasick brings dashed failure links unless switched off", () => {
+    render(<Harness />);
+    build("ahoCorasick", "he\nshe\nhis\nhers");
+    expect(graph().auxLinks!.some((a) => a.kind === "fail")).toBe(true);
+    expect(screen.getByText(/dashed links/)).toBeTruthy();
+    build("ahoCorasick", "he\nshe\nhis\nhers", { ...DEFAULT_OPTIONS, fail: false });
+    expect(graph().auxLinks!.some((a) => a.kind === "fail")).toBe(false);
+  });
+
+  it("keeps the structure and options in data attributes (for sharing)", () => {
+    render(<Harness />);
+    build("bitTrie", "1", { ...DEFAULT_OPTIONS, bits: 4 });
+    expect(stringsBox().getAttribute("data-kind")).toBe("bitTrie");
+    expect(JSON.parse(stringsBox().getAttribute("data-options")!).bits).toBe(4);
+    expect(graph().nodes).toHaveLength(5);
+  });
+
+  it("shows why a structure is refused and keeps a lone root", () => {
+    render(<Harness />);
+    build("suffixTrie", "a".repeat(80));
+    expect(screen.getByText(/Too big/)).toBeTruthy();
+    expect(graph().nodes).toEqual(["0"]);
+  });
+
+  it("cancelbuild puts the tab back and leaves no undo step", () => {
+    render(<Harness />);
+    typeEdges("1 2\n2 3");
+    const before = edgesBox().value;
+    build("trie", "ab"); // record: true by default
+    build("trie", "abc", DEFAULT_OPTIONS, 0, false);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("cancelbuild", { detail: { id: 0, changed: true } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(edgesBox().value).toBe(before);
+    expect(graph().nodes).toHaveLength(3);
+  });
+
+  it("cancelbuild with nothing changed does nothing", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("cancelbuild", { detail: { id: 0, changed: false } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+  });
+
+  it("keepasedges from the panel converts the tab, other tabs ignore it", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("keepasedges", { detail: { id: 5 } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("keepasedges", { detail: { id: 0 } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+  });
+
+  it("Edit… opens the panel; To Edges keeps plain edges", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    const opened = vi.fn();
+    window.addEventListener("openbuilder", opened);
+    fireEvent.click(screen.getByText("Edit…"));
+    window.removeEventListener("openbuilder", opened);
+    expect(opened).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText("To Edges"));
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(edgesBox().className).not.toContain("hidden");
+    expect(edgesBox().value.split("\n")).toEqual(
+      expect.arrayContaining(["0 1 a", "1 2 b"]),
+    );
+    typeEdges("0 1 a\n1 2 b\n2 3 c");
+    expect(graph().nodes).toHaveLength(4);
+    expect(graph().placement).toBeUndefined();
+    expect(graph().auxLinks).toBeUndefined();
+  });
+
+  it("converts to a matrix like any other graph", () => {
+    render(<Harness />);
+    build("trie", "a");
+    fireEvent.click(chip("Matrix"));
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("matrix");
+    expect(edgesBox().value.split("\n")).toHaveLength(2);
+  });
+
+  it("Clear empties the strings, not the generated edges box", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    fireEvent.click(screen.getByText("Clear"));
+    expect(stringsBox().value).toBe("");
+    expect(graph().nodes).toEqual(["0"]);
+  });
+
+  it("works from Parent-Child too", () => {
+    render(<Harness />);
+    typeEdges("1 2");
+    fireEvent.click(chip("Parent-Child"));
+    build("trie", "abc");
+    expect(testCases.get(0)!.inputFormat).toBe("edges");
+    expect(graph().nodes).toHaveLength(4);
   });
 });

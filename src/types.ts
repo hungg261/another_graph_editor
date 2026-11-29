@@ -10,6 +10,15 @@ export interface Graph {
   edgeLabels: Map<string, string>;
   nodeLabels: Map<string, string>;
   nodeWeights: Map<string, number>; // from the Node weights box
+  // NOTE: only graphs built from strings. Where each node should sit (grid
+  // cells, like Grid Mode), and links that are drawn as dashed arrows but are
+  // not edges (failure / suffix links).
+  placement?: {
+    pos: Map<string, [number, number]>;
+    width: number;
+    height: number;
+  };
+  auxLinks?: { u: string; v: string; kind: "fail" | "dict" | "suffix" }[];
 }
 
 export interface TestCase {
@@ -28,7 +37,8 @@ export interface TestCase {
 export type TreeDpKind = "mis" | "cover" | "matching";
 export type SecondMstKind = "strict" | "nonstrict";
 
-export type EdgesMode = "list" | "matrix";
+// NOTE: "strings" = the edges are built from the Strings view (trie, ...)
+export type EdgesMode = "list" | "matrix" | "strings";
 
 export type TestCases = Map<number, TestCase>;
 
@@ -96,6 +106,7 @@ export interface Settings {
   treeMode: boolean;
   bipartiteMode: boolean;
   gridMode: boolean;
+  relaxedMode: boolean; // layers / grid cells only pull softly
   lockMode: boolean;
   markedNodes: boolean;
   fixedMode: boolean;
@@ -200,8 +211,9 @@ export interface GraphInfo {
 export interface GhostEdge {
   u: string;
   v: string;
-  label: string;
+  label: string; // "" draws no label
   highlight: EdgeHighlight;
+  faint?: boolean; // thinner line, for links that only annotate the graph
 }
 
 export interface AlgoOverlay {
