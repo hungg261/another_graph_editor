@@ -6,6 +6,8 @@ import { Randomizer, TestCases } from "../types";
 import { DEFAULT_EMPTY, setEmptySymbols } from "./emptySymbols";
 import { getDefaultGraph } from "./utils";
 import { DEFAULT_OPTIONS, StringKind, StringOptions } from "./stringStructures";
+import { queueSnapshot, tabHandle, takeSnapshot } from "./tabHandles";
+import { resetHistory, undo } from "./history";
 
 // NOTE: shareState pulls in the canvas; GraphInput only reads the initial view
 vi.mock("./shareState", () => ({
@@ -386,5 +388,79 @@ describe("GraphInput: built structures", () => {
     build("trie", "abc");
     expect(testCases.get(0)!.inputFormat).toBe("edges");
     expect(graph().nodes).toHaveLength(4);
+  });
+});
+
+describe("GraphInput: tab handles (replace and duplicate)", () => {
+  it("replace puts a new edge list in place, clears what hung on the old nodes, and Undo brings it back", () => {
+    render(<Harness />);
+    typeEdges("1 2\n2 3");
+    const weights = document.getElementById("graphInputNodeWeights0") as HTMLTextAreaElement;
+    fireEvent.change(weights, { target: { value: "5 6 7" } });
+    resetHistory();
+    act(() => tabHandle(0)!.replace("a b\nb c", "x _ y"));
+    expect(edgesBox().value).toBe("a b\nb c");
+    expect(weights.value).toBe("");
+    expect([...testCases.get(0)!.graphEdges.nodes].sort()).toEqual(["a", "b", "c"]);
+    expect(testCases.get(0)!.graphEdges.nodeLabels.size).toBe(2);
+    act(() => undo());
+    expect(edgesBox().value).toBe("1 2\n2 3");
+    expect(weights.value).toBe("5 6 7");
+    expect([...testCases.get(0)!.graphEdges.nodes].sort()).toEqual(["1", "2", "3"]);
+  });
+
+  it("replace works from the Parent-Child view and from a built structure", () => {
+    render(<Harness />);
+    fireEvent.click(chip("Parent-Child"));
+    act(() => tabHandle(0)!.replace("1 2", ""));
+    expect(testCases.get(0)!.inputFormat).toBe("edges");
+    expect(edgesBox().value).toBe("1 2");
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent("buildstructure", {
+          detail: { id: 0, kind: "trie", text: "ab", options: DEFAULT_OPTIONS },
+        }),
+      );
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    act(() => tabHandle(0)!.replace("p q", ""));
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(testCases.get(0)!.graphEdges.placement).toBeUndefined();
+  });
+
+  it("capture reads the whole input, and a queued snapshot is applied by a new tab", () => {
+    render(<Harness />);
+    typeEdges("1 2\n2 3");
+    fireEvent.click(chip("Matrix"));
+    const snap = tabHandle(0)!.capture()!;
+    expect(snap.edgesMode).toBe("matrix");
+    expect(snap.values["graphInputEdges"]).toContain("_");
+    cleanup();
+    // NOTE: a new tab (same id here) that starts from the snapshot
+    queueSnapshot(0, snap);
+    render(<Harness />);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("matrix");
+    expect(edgesBox().value).toBe(snap.values["graphInputEdges"]);
+    expect(takeSnapshot(0)).toBeUndefined();
+  });
+
+  it("a duplicate of a built structure keeps its kind and options", () => {
+    render(<Harness />);
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent("buildstructure", {
+          detail: { id: 0, kind: "bitTrie", text: "5\n6", options: { ...DEFAULT_OPTIONS, bits: 4 } },
+        }),
+      );
+    });
+    const snap = tabHandle(0)!.capture()!;
+    cleanup();
+    queueSnapshot(0, snap);
+    render(<Harness />);
+    const box = document.getElementById("graphInputStrings0") as HTMLTextAreaElement;
+    expect(box.getAttribute("data-kind")).toBe("bitTrie");
+    expect(JSON.parse(box.getAttribute("data-options")!).bits).toBe(4);
+    expect(box.value).toBe("5\n6");
+    expect(testCases.get(0)!.graphEdges.nodes.length).toBeGreaterThan(2);
   });
 });

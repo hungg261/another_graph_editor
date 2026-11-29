@@ -41,7 +41,8 @@ import {
   buildShortestPaths,
   detectShortestPathAlgo,
 } from "./graphShortestPaths";
-import { buildTopoSort, isDAG } from "./graphTopoSort";
+import { buildTopoSort, isDAG, topoOrder } from "./graphTopoSort";
+import { topoLayout } from "./graphTopoLayout";
 import {
   buildCentroids,
   buildTreeDiameters,
@@ -357,6 +358,7 @@ let settings: Settings = {
   treeMode: false,
   bipartiteMode: false,
   gridMode: false,
+  topoMode: false,
   relaxedMode: false,
   markedNodes: false,
   lockMode: false,
@@ -928,6 +930,13 @@ function buildSettings(): void {
     if (settings.showComponents) {
       colorMap = buildSCComponents(nodes, adj, rev);
     }
+    // NOTE: Topological Mode: column k = the k-th node of the order (the same
+    // order as the #k badges); nothing happens if there is a cycle
+    if (settings.topoMode) {
+      const succ = (u: string) => adj.get(u) ?? [];
+      const order = topoOrder(nodes, succ);
+      if (order !== undefined) positionMap = topoLayout(order, succ);
+    }
   } else {
     if (settings.showComponents) {
       colorMap = buildComponents(nodes, adj, rev);
@@ -1292,6 +1301,11 @@ export function updateGraph(testCases: TestCases) {
   let isBipartite: boolean;
   [isBipartite] = buildBipartite(nodes, adj);
   localStorage.setItem("isBipartite", isBipartite.toString());
+  // NOTE: tells the Modes tab whether Topological Mode can be used
+  localStorage.setItem(
+    "isDag",
+    String(topoOrder(nodes, (u) => adj.get(u) ?? []) !== undefined),
+  );
 
   let curIdx = 0;
   testCaseMap.clear();

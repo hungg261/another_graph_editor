@@ -181,6 +181,36 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         ) : (
           <></>
         )}
+        {a.layout !== undefined &&
+        settings[a.settingsName] &&
+        !a.dimmed?.(graphInfo) ? (
+          (a.layout.needs?.(graphInfo) ?? true) ? (
+            <SettingsToggleSection
+              title={a.layout.title}
+              leftLabel="Off"
+              rightLabel="On"
+              toggleId={a.layout.toggleId}
+              gap="space-y-1"
+              settingsName={a.layout.settingsName}
+              settings={settings}
+              setSettings={setSettings}
+            />
+          ) : (
+            <SettingsToggleSectionDimmed
+              title={a.layout.title}
+              leftLabel="Off"
+              rightLabel="On"
+              toggleId={a.layout.toggleId}
+              gap="space-y-1"
+              reason={a.layout.reason}
+              settingsName={a.layout.settingsName}
+              settings={settings}
+              setSettings={setSettings}
+            />
+          )
+        ) : (
+          <></>
+        )}
         {a.choice !== undefined &&
         settings[a.settingsName] &&
         !a.dimmed?.(graphInfo) ? (

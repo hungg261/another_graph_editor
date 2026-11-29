@@ -4,6 +4,10 @@ import { InputTab } from "./InputTab";
 import { createTestCase } from "./createTestCase";
 import { Randomizer } from "../types";
 import { StructureBuilder } from "./StructureBuilder";
+import { BuilderMode, BuilderModeSwitch } from "./BuilderModeSwitch";
+import { TransformPanel } from "./TransformPanel";
+import { toEdgeLines, toLabelLines } from "./graphTransforms";
+import { queueSnapshot, tabHandle } from "./tabHandles";
 
 import { useEffect } from "react";
 
@@ -25,6 +29,8 @@ interface Props {
   randomizerConfig: Randomizer;
   relaxed: boolean;
   setRelaxed: (on: boolean) => void;
+  builderMode: BuilderMode;
+  setBuilderMode: (m: BuilderMode) => void;
   builderOpen: boolean;
   setBuilderOpen: React.Dispatch<React.SetStateAction<boolean>>;
   hiddenTabs: Set<number>;
@@ -49,6 +55,8 @@ export function InputTabs({
   randomizerConfig,
   relaxed,
   setRelaxed,
+  builderMode,
+  setBuilderMode,
   builderOpen,
   setBuilderOpen,
   hiddenTabs,
@@ -62,6 +70,24 @@ export function InputTabs({
     setInputs(newInputs);
   }, [testCases]);
 
+  // NOTE: the copy starts from everything the original's input holds
+  const duplicateTab = (id: number) => {
+    const snap = tabHandle(id)?.capture();
+    if (snap !== undefined) queueSnapshot(testCaseNumber + 1, snap);
+    createTestCase(
+      testCaseNumber,
+      setTestCaseNumber,
+      setTestCases,
+      setTabs,
+      setCurrentId,
+      undefined,
+      undefined,
+      // NOTE: the new tab must start in the format it is copied into, or its
+      // first parse would read the wrong boxes
+      snap?.format ?? "edges",
+    );
+  };
+
   return (
     <>
       <div
@@ -72,10 +98,12 @@ export function InputTabs({
           [&>*]:shrink-0"
       >
         <div className="flex space-x-3 items-start">
-          {/* NOTE: only the tabs scroll; + and Init always stay visible */}
+          {/* NOTE: only the tabs scroll; + and Init always stay visible. The
+              padding on every side leaves room for the corner buttons of a
+              tab, which stick out of it and would be clipped otherwise */}
           <div
             className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2
-              pb-2 -mb-2 min-w-0 flex-1"
+              pb-2 pl-2 -mb-2 min-w-0 flex-1"
           >
             {tabs.map((tab, idx) => (
               <InputTab
@@ -89,12 +117,13 @@ export function InputTabs({
                 setTestCases={setTestCases}
                 hidden={hiddenTabs.has(tab)}
                 setHiddenTabs={setHiddenTabs}
+                onDuplicate={duplicateTab}
               />
             ))}
           </div>
           <div className="flex space-x-2 shrink-0 mt-2">
             <button
-              className="hover:bg-format-ok-hover duration-500 ease-in-out
+              className="hover:bg-format-ok-hover duration-150 ease-in-out
                 transition hover:rounded-3xl bg-format-ok rounded-md px-2 py-1
                 w-7 h-7 inline-flex items-center justify-center border-2
                 border-format-ok-border active:bg-format-ok-active
@@ -155,13 +184,56 @@ export function InputTabs({
           ))}
         </div>
 
-        {builderOpen ? (
+        {builderOpen && builderMode === "text" ? (
           <StructureBuilder
             key={currentId}
             currentId={currentId}
             relaxed={relaxed}
             setRelaxed={setRelaxed}
             close={() => setBuilderOpen(false)}
+            switcher={
+              <BuilderModeSwitch mode={builderMode} setMode={setBuilderMode} />
+            }
+          />
+        ) : (
+          <></>
+        )}
+        {builderOpen && builderMode === "graph" ? (
+          <TransformPanel
+            key={currentId}
+            graph={(() => {
+              const tc = testCases.get(currentId);
+              if (tc === undefined) return undefined;
+              return tc.inputFormat === "parentChild"
+                ? tc.graphParChild
+                : tc.graphEdges;
+            })()}
+            directed={directed}
+            close={() => setBuilderOpen(false)}
+            switcher={
+              <BuilderModeSwitch mode={builderMode} setMode={setBuilderMode} />
+            }
+            replace={(r, emptyLabel) =>
+              tabHandle(currentId)?.replace(
+                toEdgeLines(r),
+                toLabelLines(r, emptyLabel),
+              )
+            }
+            create={(r, emptyLabel) => {
+              createTestCase(
+                testCaseNumber,
+                setTestCaseNumber,
+                setTestCases,
+                setTabs,
+                setCurrentId,
+                {
+                  nodeLabels: toLabelLines(r, emptyLabel),
+                  roots: "",
+                  edges: toEdgeLines(r),
+                },
+                undefined,
+              );
+            }}
           />
         ) : (
           <></>

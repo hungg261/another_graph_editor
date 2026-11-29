@@ -141,4 +141,27 @@ describe("AlgorithmSettings", () => {
     const { container } = render(<Other />);
     expect(container.firstElementChild!.className).toContain("hidden");
   });
+
+  it("Topological Sort carries the same switch as Topological Mode in Modes", () => {
+    localStorage.setItem("algoGroupsOpen", JSON.stringify({ paths: true }));
+    render(<Harness directed />);
+    sendInfo(info({ isDAG: true }));
+    // NOTE: the arrange switch only shows once the algorithm is on
+    expect(screen.queryByText("Arrange in topological order")).toBeNull();
+    fireEvent.click(document.getElementById("settingsShowTopoSort")!);
+    expect(screen.getByText("Arrange in topological order")).toBeTruthy();
+    expect(latest.topoMode).toBeFalsy();
+    fireEvent.click(document.getElementById("settingsTopoModeAlgo")!);
+    expect(latest.topoMode).toBe(true);
+  });
+
+  it("the arrange switch is greyed out when the graph has a cycle", () => {
+    localStorage.setItem("algoGroupsOpen", JSON.stringify({ paths: true }));
+    render(<Harness directed />);
+    sendInfo(info({ isDAG: false }));
+    fireEvent.click(document.getElementById("settingsShowTopoSort")!);
+    const sw = document.getElementById("settingsTopoModeAlgo") as HTMLInputElement;
+    fireEvent.click(sw);
+    expect(latest.topoMode).toBeFalsy();
+  });
 });

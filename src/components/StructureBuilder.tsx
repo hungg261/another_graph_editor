@@ -27,6 +27,7 @@ interface Props {
   // NOTE: the same switch as Relaxed Layout in Modes, so both stay in step
   relaxed: boolean;
   setRelaxed: (on: boolean) => void;
+  switcher?: React.ReactNode; // the From text | From graph tabs
 }
 
 interface Draft {
@@ -36,7 +37,16 @@ interface Draft {
 }
 
 // NOTE: when the tab already holds a built structure, the panel starts from it
-function initial(currentId: number): { draft: Draft; built: boolean } {
+function initial(currentId: number): {
+  draft: Draft;
+  built: boolean;
+  empty: boolean; // the tab holds no graph of its own
+} {
+  const filled = ["graphInputEdges", "graphInputParent"].some(
+    (id) =>
+      ((document.getElementById(id + currentId) as HTMLTextAreaElement | null)
+        ?.value ?? "").trim() !== "",
+  );
   const box = document.getElementById(
     "graphInputStrings" + currentId,
   ) as HTMLTextAreaElement | null;
@@ -51,7 +61,11 @@ function initial(currentId: number): { draft: Draft; built: boolean } {
     } catch {
       // NOTE: keep the defaults
     }
-    return { draft: { kind, text: box.value, options }, built: true };
+    return {
+      draft: { kind, text: box.value, options },
+      built: true,
+      empty: false,
+    };
   }
   return {
     draft: {
@@ -60,6 +74,7 @@ function initial(currentId: number): { draft: Draft; built: boolean } {
       options: DEFAULT_OPTIONS,
     },
     built: false,
+    empty: !filled,
   };
 }
 
@@ -68,6 +83,7 @@ export function StructureBuilder({
   currentId,
   relaxed,
   setRelaxed,
+  switcher,
 }: Props) {
   const start = useMemo(() => initial(currentId), [currentId]);
   const [draft, setDraft] = useState<Draft>(start.draft);
@@ -88,10 +104,11 @@ export function StructureBuilder({
     window.dispatchEvent(new CustomEvent("buildstructure", { detail }));
   };
 
-  // NOTE: opening the panel on a tab that holds no structure builds the
-  // example at once, so there is something to look at and change
+  // NOTE: opening the panel on an empty tab builds the example at once, so
+  // there is something to look at and change. A tab that already holds a
+  // graph keeps it until something is changed here.
   useEffect(() => {
-    if (!start.built) send(start.draft);
+    if (!start.built && start.empty) send(start.draft);
   }, []);
 
   const update = (patch: Partial<Draft>) => {
@@ -163,6 +180,8 @@ export function StructureBuilder({
           </button>
         </div>
       </div>
+
+      {switcher}
 
       <label className="flex items-center gap-2 text-xs">
         <span className="font-light">Structure</span>
@@ -396,6 +415,14 @@ export function StructureBuilder({
           Keep as edges
         </button>
       </div>
+      {!start.built && !start.empty && !recorded.current ? (
+        <div className="text-xs text-format-bad-border">
+          This tab already has a graph. It stays until you change something
+          here (Cancel keeps it).
+        </div>
+      ) : (
+        <></>
+      )}
       <div className="text-xs font-light">
         Changes apply to the graph as you type. Undo brings back what the tab
         held before.

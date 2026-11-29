@@ -38,6 +38,22 @@ describe("StructureBuilder panel", () => {
     expect(screen.getByText(/nodes · .* edges/)).toBeTruthy();
   });
 
+  it("keeps a graph the tab already has until something is changed", () => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<textarea id="graphInputEdges0" data-edges-mode="list">1 2</textarea>`,
+    );
+    const l = listen("buildstructure");
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
+    expect(l.got).toEqual([]);
+    expect(screen.getByText(/already has a graph/)).toBeTruthy();
+    fireEvent.change(box(), { target: { value: "ab" } });
+    l.stop();
+    expect(l.got).toHaveLength(1);
+    expect((l.got[0] as { record: boolean }).record).toBe(true);
+    expect(screen.queryByText(/already has a graph/)).toBeNull();
+  });
+
   it("every change is sent at once; only the first one goes to Undo", () => {
     const l = listen("buildstructure");
     render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
