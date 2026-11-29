@@ -182,7 +182,7 @@ are on *and* usable.
 | Struck through when | Algorithms |
 | --- | --- |
 | No component is a tree (connected, `m = n - 1`, ≥ 2 nodes) | Tree diameter, rooted tree, centroid, HLD, sack, centroid decomposition, virtual tree, tree DP |
-| Some edge has no numeric weight | Minimum spanning tree |
+| Some edge has no numeric weight | Minimum spanning tree, second best MST, interactive MST |
 | Fewer than 2 nodes | Max flow / min cut |
 | No edges | Euler path / circuit |
 | No nodes | Shortest paths, DFS order |
@@ -210,6 +210,8 @@ bridge / cut-vertex counts, next to the ones that already had one (flow,
 | Flow & Matching | Max flow / min cut | both | `flow/capacity` on edges (weights, or 1 each), min cut in red, total flow | source, sink |
 | | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
 | Trees | Minimum spanning tree(s) | undirected | MST edges bold, total weight in the title; needs a numeric weight (integer or decimal) on every edge | |
+| | Second best MST | undirected | The cheapest tree that differs from the MST by one edge swap (Kruskal + max edge on the tree path): added edge blue (`+w`), removed edge red (`−w`), the cycle dashed; title shows `total=… (+Δ)` or `none`. Choose **Strict (>)** or **Non-strict (≥)**; needs a numeric weight on every edge | |
+| | Interactive MST | undirected | Pretends an edge u–v of weight w is added (drawn dashed, not really added): if it closes a cycle and is lighter than the heaviest tree edge on it, that edge turns red and the title shows `old → new`; otherwise `unchanged`, `joins trees` or `self-loop` | u, v, w (typed, or two marked nodes) |
 | | Tree diameter | undirected | Diameter endpoints and centre | |
 | | Rooted tree | undirected | `dep`, `sz` (and `sw` = subtree weight) per node; LCA query with `dist=` and `Σw=` | root, u, v |
 | | Tree centroid | undirected | Centroid(s) with `max=` | |
