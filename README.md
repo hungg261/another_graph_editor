@@ -85,6 +85,14 @@ The **Init** button imports a whole test case in a common contest format
 <em>LeetCode-Style Edge Lists Work Under Edges</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/matrix.png?" />
+</p>
+
+<p align="center">
+<em>Adjacency Matrix Input and Node Weights</em>
+</p>
+
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
@@ -174,7 +182,7 @@ are on *and* usable.
 | Struck through when | Algorithms |
 | --- | --- |
 | No component is a tree (connected, `m = n - 1`, ≥ 2 nodes) | Tree diameter, rooted tree, centroid, HLD, sack, centroid decomposition, virtual tree, tree DP |
-| Some edge has no numeric weight | Minimum spanning tree |
+| Some edge has no numeric weight | Minimum spanning tree, second best MST, interactive MST |
 | Fewer than 2 nodes | Max flow / min cut |
 | No edges | Euler path / circuit |
 | No nodes | Shortest paths, DFS order |
@@ -202,6 +210,8 @@ bridge / cut-vertex counts, next to the ones that already had one (flow,
 | Flow & Matching | Max flow / min cut | both | `flow/capacity` on edges (weights, or 1 each), min cut in red, total flow | source, sink |
 | | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
 | Trees | Minimum spanning tree(s) | undirected | MST edges bold, total weight in the title; needs a numeric weight (integer or decimal) on every edge | |
+| | Second best MST | undirected | The cheapest tree that differs from the MST by one edge swap (Kruskal + max edge on the tree path): added edge blue (`+w`), removed edge red (`−w`), the cycle dashed; title shows `total=… (+Δ)` or `none`. Choose **Strict (>)** or **Non-strict (≥)**; needs a numeric weight on every edge | |
+| | Interactive MST | undirected | Pretends an edge u–v of weight w is added (drawn dashed, not really added): if it closes a cycle and is lighter than the heaviest tree edge on it, that edge turns red and the title shows `old → new`; otherwise `unchanged`, `joins trees` or `self-loop` | u, v, w (typed, or two marked nodes) |
 | | Tree diameter | undirected | Diameter endpoints and centre | |
 | | Rooted tree | undirected | `dep`, `sz` (and `sw` = subtree weight) per node; LCA query with `dist=` and `Σw=` | root, u, v |
 | | Tree centroid | undirected | Centroid(s) with `max=` | |
@@ -245,6 +255,14 @@ what turns off:
 <em>A Minimum Spanning Tree</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/algos.png?" />
+</p>
+
+<p align="center">
+<em>Graph Stats &amp; Shortest Paths (Dark Mode)</em>
+</p>
+
 ### Appearance
 
 Light / dark theme and sliders for node radius, font size, edge length, border
@@ -283,6 +301,14 @@ configuration is valid.
   to generate such graphs (m is then limited only by the 10 000-edge cap).
   Output is capped at 10 000 nodes and 10 000 edges.
 
+<p align="center">
+    <img src="screenshots/randomizer.png?" />
+</p>
+
+<p align="center">
+<em>Random Graph Generator Configuration</em>
+</p>
+
 ### Export
 
 The **Export** button under the canvas turns the graph back into text you can
@@ -299,6 +325,14 @@ paste into a solution or a stress test.
 Options: keep names / 0-indexed / 1-indexed, include edge weights, include
 node weights (a line `a₁ … aₙ` right after the header, `[w=…]` in DOT), and
 export all testcases with the count `t` first.
+
+<p align="center">
+    <img src="screenshots/export.png?" />
+</p>
+
+<p align="center">
+<em>Export Input &amp; Share Code</em>
+</p>
 
 ### Share, Import and Export Code
 
