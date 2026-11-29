@@ -6,8 +6,13 @@ interface Props {
 }
 
 export function GraphPalette({ settings, setSettings }: Props) {
+  // NOTE: a swatch paints, except that it keeps Pen and Text active
+  const pick =
+    settings.drawMode === "pen" || settings.drawMode === "text"
+      ? settings.drawMode
+      : "node";
   return (
-    <div className="flex-col space-y-1.5 mb-3">
+    <div className="flex-col space-y-1.5">
       <div className="flex space-x-1.5">
         <div
           className={
@@ -19,7 +24,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 ease-in-out hover:scale-150 duration-100 hover:border-text
                 border-dotted border-text border-2`
           }
-          onClick={() => setSettings({ ...settings, markColor: 1, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 1, drawMode: pick })}
         ></div>
         <div
           className={
@@ -31,19 +36,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 3, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 3, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 5
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-lemon rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-lemon`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-lemon rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 5, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 5, drawMode: pick })}
         ></div>
         <div
           className={
@@ -55,19 +60,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 7, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 7, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 9
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-green rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-green`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-green rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 9, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 9, drawMode: pick })}
         ></div>
         <div
           className={
@@ -79,19 +84,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 11, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 11, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 13
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-teal rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-teal`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-teal rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 13, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 13, drawMode: pick })}
         ></div>
         <div
           className={
@@ -103,7 +108,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 15, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 15, drawMode: pick })}
         ></div>
         <div
           className={
@@ -115,7 +120,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 xl:block transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 17, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 17, drawMode: pick })}
         ></div>
         <div
           className={
@@ -127,19 +132,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 19, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 19, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 21
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-flower rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-flower`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-flower rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 21, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 21, drawMode: pick })}
         ></div>
         <div
           className={
@@ -151,19 +156,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 23, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 23, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 25
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-violet rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-violet`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-violet rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 25, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 25, drawMode: pick })}
         ></div>
         <div
           className={
@@ -175,19 +180,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 27, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 27, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 29
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-pink rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-pink`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-pink rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 29, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 29, drawMode: pick })}
         ></div>
         <div
           className={
@@ -199,19 +204,19 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 31, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 31, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 33
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-flesh rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-flesh`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-flesh rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 33, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 33, drawMode: pick })}
         ></div>
         <div
           className={
@@ -223,31 +228,31 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 xl:block transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 35, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 35, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 37
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-orange rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-orange`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-orange rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 37, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 37, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 39
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-moon rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100 outline-palette-moon`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-moon rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 39, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 39, drawMode: pick })}
         ></div>
       </div>
 
@@ -262,7 +267,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 ease-in-out hover:scale-150 duration-100 hover:border-format-bad
                 border-dotted border-format-bad border-2`
           }
-          onClick={() => setSettings({ ...settings, markColor: 2, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 2, drawMode: pick })}
         ></div>
         <div
           className={
@@ -275,20 +280,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 rounded-full transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 4, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 4, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 6
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-lemon-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-lemon-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-lemon-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 6, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 6, drawMode: pick })}
         ></div>
         <div
           className={
@@ -300,20 +305,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 8, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 8, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 10
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-green-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-green-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-green-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 10, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 10, drawMode: pick })}
         ></div>
         <div
           className={
@@ -325,20 +330,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 12, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 12, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 14
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-teal-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-teal-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-teal-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 14, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 14, drawMode: pick })}
         ></div>
         <div
           className={
@@ -350,20 +355,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 16, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 16, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 18
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-sea-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-sea-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-sea-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 18, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 18, drawMode: pick })}
         ></div>
         <div
           className={
@@ -375,7 +380,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 20, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 20, drawMode: pick })}
         ></div>
         <div
           className={
@@ -388,7 +393,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 xl:block rounded-full transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 22, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 22, drawMode: pick })}
         ></div>
         <div
           className={
@@ -401,7 +406,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 rounded-full transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 24, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 24, drawMode: pick })}
         ></div>
         <div
           className={
@@ -414,7 +419,7 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 xl:block rounded-full transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 26, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 26, drawMode: pick })}
         ></div>
         <div
           className={
@@ -426,20 +431,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 28, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 28, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 30
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-pink-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-pink-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-pink-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 30, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 30, drawMode: pick })}
         ></div>
         <div
           className={
@@ -452,33 +457,33 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 rounded-full transition ease-in-out hover:scale-150 duration-100
                 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 32, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 32, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 34
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-flesh-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-flesh-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-flesh-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 34, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 34, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 36
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-raw-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-raw-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-raw-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 36, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 36, drawMode: pick })}
         ></div>
         <div
           className={
@@ -491,20 +496,20 @@ export function GraphPalette({ settings, setSettings }: Props) {
                 xl:block rounded-full transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 38, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 38, drawMode: pick })}
         ></div>
         <div
           className={
             settings.markColor === 40
               ? `h-4 w-4 hover:drop-shadow-sm bg-palette-moon-dull rounded-full
-                hidden xl:block outline outline-2 outline-offset-2 transition
+                outline outline-2 outline-offset-2 transition
                 ease-in-out hover:scale-150 duration-100
                 outline-palette-moon-dull`
               : `h-4 w-4 hover:drop-shadow-sm bg-palette-moon-dull rounded-full
-                hidden xl:block transition ease-in-out hover:scale-150
+                transition ease-in-out hover:scale-150
                 duration-100 hover:border-text`
           }
-          onClick={() => setSettings({ ...settings, markColor: 40, drawMode: "node" })}
+          onClick={() => setSettings({ ...settings, markColor: 40, drawMode: pick })}
         ></div>
       </div>
     </div>

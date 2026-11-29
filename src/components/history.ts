@@ -13,6 +13,14 @@ export interface HistoryEntry {
   heavy?: boolean;
 }
 
+/* NOTE: two entries that undo / redo as one step */
+export function combineEntries(a: HistoryEntry, b: HistoryEntry): HistoryEntry {
+  return {
+    heavy: a.heavy === true || b.heavy === true,
+    apply: () => combineEntries(a.apply(), b.apply()),
+  };
+}
+
 const MAX_ENTRIES = 50;
 const MAX_HEAVY = 10;
 
@@ -55,6 +63,13 @@ export function redo(): void {
   if (entry === undefined) return;
   past.push(entry.apply());
   trim();
+  emit();
+}
+
+/* NOTE: forget everything (used by tests) */
+export function resetHistory(): void {
+  past = [];
+  future = [];
   emit();
 }
 

@@ -7,6 +7,12 @@ import {
 } from "../types";
 import { getDefaultGraph, padNode, stripNode } from "./utils";
 import {
+  TextAnnotation,
+  deserializeTexts,
+  serializeTexts,
+} from "./textAnnotations";
+import { getTexts, setTexts } from "./textStore";
+import {
   GraphLayout,
   NodeLayout,
   getGraphLayout,
@@ -59,6 +65,7 @@ interface SessionState {
   settings: Partial<Settings>;
   markOrder: [number, string][]; // [tab index, stripped node]
   annotation?: Annotation;
+  texts?: TextAnnotation[]; // text annotations (structured, not a bitmap)
 }
 
 interface SharedState {
@@ -352,6 +359,9 @@ export function applySharedInputs(): void {
     // NOTE: after the canvases got their final size
     setTimeout(() => annotationIO?.restore(annotation), 300);
   }
+  // NOTE: links are untrusted input, so the list is validated field by field
+  const texts = deserializeTexts(state.session?.texts);
+  if (texts.length > 0) setTexts(texts);
 }
 
 /* <<- Building ->> */
@@ -420,6 +430,7 @@ export function buildShareState(
     };
     const annotation = annotationIO?.get();
     if (annotation !== undefined) state.session.annotation = annotation;
+    if (getTexts().length > 0) state.session.texts = serializeTexts(getTexts());
   }
   return state;
 }

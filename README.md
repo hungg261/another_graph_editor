@@ -35,7 +35,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files, random graph generator with presets |
-| **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download |
+| **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
 ## Input
 
@@ -107,10 +107,48 @@ Hidden graphs are also skipped by the algorithms, and hiding is not saved.
 
 ### Node Colouring
 
-Pick a colour in the palette above the canvas, then click nodes to paint them.
-The top-left circle resets the cursor, the red circle below it clears a node's
-colour. Painted colours override those produced by *Components* or *Bipartite
-Mode*.
+Open the colour button at the top left of the toolbar, pick a colour in the
+palette, then click nodes to paint them. The first circle resets the cursor,
+the red circle below it clears a node's colour. Painted colours override those
+produced by *Components* or *Bipartite Mode*. The same colour is used by the
+Pen and the Text tool.
+
+### Drawing and Text
+
+The toolbar above the canvas has five tools, each with a single-key hotkey
+(ignored while typing) and an `Alt+digit` one that also works while typing:
+
+| Tool | Keys | What it does |
+|---|---|---|
+| **Move** | `V`, `Alt+1` | Drag nodes; drag empty space to pan |
+| **Paint** | `B`, `Alt+2` | Click nodes / edges to paint them |
+| **Pen** | `P`, `Alt+3` | Freehand drawing; *Thickness* and *Transparency* appear under the toolbar |
+| **Eraser** | `E`, `Alt+4` | Erases pen strokes; *Radius* appears under the toolbar |
+| **Text** | `T`, `Alt+5` | Click the canvas to type a text block |
+
+The `⋯` menu holds **Clear ALL Annotations** (pen strokes and text, one undo
+step) and **Expand / Contract Canvas**.
+
+With the **Text** tool, click empty space to start a block and click an
+existing block to edit it; drag a block to move it. Finish with `Esc`,
+`Ctrl+Enter` or by clicking elsewhere. An empty block is removed. The options
+under the toolbar set the size (px), **B** bold, **I** italic and **S**
+strikethrough, and the colour comes from the palette; with a block selected or
+open they change that block, otherwise the next one. Inside a block you can
+use a small Markdown subset (no math, links or images):
+
+| Write | Result |
+|---|---|
+| `**text**` | bold (`Ctrl+B` wraps the selection) |
+| `*text*` or `_text_` | italic (`Ctrl+I`) |
+| `~~text~~` | strikethrough (`Ctrl+Shift+X`) |
+| `` `code` `` | code |
+| `# `, `## `, `### ` at line start | heading |
+| `- ` / `* ` or `1. ` at line start | bullet / numbered list |
+| `\*` | a literal `*` |
+
+`Delete` removes the selected block. Text blocks are undoable like everything
+else, and `Ctrl+/` shows the full shortcut list.
 
 ## Settings Panels
 
@@ -344,7 +382,7 @@ it picks what goes into the link:
   matrix mode, directed / undirected).
 - **Graph + algorithms + drawing**: also the enabled algorithms and their
   parameters, the mode toggles, node positions, painted nodes / edges, marked
-  nodes and pen strokes, so you can keep working where you left off. Language,
+  nodes, pen strokes and text blocks, so you can keep working where you left off. Language,
   theme and size settings are not included.
 
 Everything lives in the URL hash, so nothing is uploaded anywhere.
@@ -357,8 +395,8 @@ file, and replaces the current tabs with it.
 ### Image Download
 
 **PNG** / **SVG** under the canvas open a preview dialog. Pick the background
-(canvas colour, transparent, or a custom colour) and whether pen drawings are
-included, then download.
+(canvas colour, transparent, or a custom colour) and whether *pen & text
+annotations* are included, then download. In SVG, text stays real text.
 
 ## Development
 

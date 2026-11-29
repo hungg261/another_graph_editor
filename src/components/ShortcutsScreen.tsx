@@ -21,10 +21,24 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
   {
     title: "Tools",
     rows: [
-      { keys: [["Alt", "1"]], label: "Move (drag nodes, pan)" },
-      { keys: [["Alt", "2"]], label: "Paint" },
-      { keys: [["Alt", "3"]], label: "Pen" },
-      { keys: [["Alt", "4"]], label: "Eraser" },
+      {
+        keys: [["V"], ["Alt", "1"]],
+        label: "Move (drag nodes, pan)",
+      },
+      { keys: [["B"], ["Alt", "2"]], label: "Paint" },
+      { keys: [["P"], ["Alt", "3"]], label: "Pen" },
+      { keys: [["E"], ["Alt", "4"]], label: "Eraser" },
+      { keys: [["T"], ["Alt", "5"]], label: "Text" },
+    ],
+  },
+  {
+    title: "Text (while typing a text block)",
+    rows: [
+      { keys: [["Ctrl", "B"]], label: "Bold" },
+      { keys: [["Ctrl", "I"]], label: "Italic" },
+      { keys: [["Ctrl", "Shift", "X"]], label: "Strikethrough" },
+      { keys: [["Ctrl", "Enter"], ["Esc"]], label: "Finish" },
+      { keys: [["Delete"]], label: "Delete the selected text block" },
     ],
   },
   {

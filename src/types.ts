@@ -33,7 +33,7 @@ export type EdgesMode = "list" | "matrix";
 export type TestCases = Map<number, TestCase>;
 
 export interface Settings {
-  drawMode: "move" | "node" | "pen" | "erase";
+  drawMode: "move" | "node" | "pen" | "erase" | "text";
   expandedCanvas: boolean;
   markBorder: MarkBorder;
   markColor: number;
@@ -49,6 +49,10 @@ export interface Settings {
   penThickness: number;
   penTransparency: number;
   eraserRadius: number;
+  textSize: number;
+  textBold: boolean;
+  textItalic: boolean;
+  textStrike: boolean;
   tension: number;
   nodeRepulsion: number;
   testCaseBoundingBoxes: boolean;
