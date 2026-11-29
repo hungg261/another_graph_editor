@@ -174,6 +174,7 @@ const ALGO_CYCLE_DARK = "hsl(215, 25%, 78%)";
 const TEXT_Y_OFFSET = 1;
 
 const NODE_FRICTION = 0.05;
+const RELAXED_PULL = 0.04; // strength of the layout pull in Relaxed Layout
 
 const CANVAS_FIELD_DIST = 50;
 
@@ -337,6 +338,7 @@ let settings: Settings = {
   treeMode: false,
   bipartiteMode: false,
   gridMode: false,
+  relaxedMode: false,
   markedNodes: false,
   lockMode: false,
   fixedMode: false,
@@ -784,11 +786,16 @@ function updateVelocities() {
     const layer = layerMap?.get(u);
     const grid = positionMap ?? placement;
     const cell = grid?.positions.get(u);
+    // NOTE: Relaxed Layout: layers and cells only pull softly, so nodes can be
+    // dragged away and stay roughly where they are put
+    const pull = settings.relaxedMode ? RELAXED_PULL : 1;
     if (layer !== undefined) {
-      nodeMap.get(u)!.vel = {
-        x: nodeMap.get(u)!.vel.x,
-        y: 0,
-      };
+      if (!settings.relaxedMode) {
+        nodeMap.get(u)!.vel = {
+          x: nodeMap.get(u)!.vel.x,
+          y: 0,
+        };
+      }
       const depth = layer[0];
       const maxDepth = layer[1];
 
@@ -801,7 +808,7 @@ function updateVelocities() {
       const yTarget = layoutPad + (depth - 0.5) * layerHeight;
       const y = nodeMap.get(u)!.pos.y;
 
-      let ay = Math.pow(Math.abs(y - yTarget), 1.75) / 100;
+      let ay = (Math.pow(Math.abs(y - yTarget), 1.75) / 100) * pull;
 
       if (y > yTarget) {
         ay *= -1;
@@ -818,11 +825,11 @@ function updateVelocities() {
       const x = nodeMap.get(u)!.pos.x;
       const y = nodeMap.get(u)!.pos.y;
 
-      let ax = Math.pow(Math.abs(x - xTarget), 1.75) / 100;
+      let ax = (Math.pow(Math.abs(x - xTarget), 1.75) / 100) * pull;
       if (x > xTarget) {
         ax *= -1;
       }
-      let ay = Math.pow(Math.abs(y - yTarget), 1.75) / 100;
+      let ay = (Math.pow(Math.abs(y - yTarget), 1.75) / 100) * pull;
       if (y > yTarget) {
         ay *= -1;
       }

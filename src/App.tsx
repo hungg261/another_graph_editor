@@ -211,6 +211,7 @@ function App() {
         ? (localStorage.getItem("settingsFormat") as SettingsFormat)
         : "modes",
     gridMode: false,
+    relaxedMode: false,
     };
     ownSettings.current = base;
     return { ...base, ...sharedSettings() };

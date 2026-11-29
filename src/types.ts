@@ -106,6 +106,7 @@ export interface Settings {
   treeMode: boolean;
   bipartiteMode: boolean;
   gridMode: boolean;
+  relaxedMode: boolean; // layers / grid cells only pull softly
   lockMode: boolean;
   markedNodes: boolean;
   fixedMode: boolean;

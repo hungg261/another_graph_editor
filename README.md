@@ -206,6 +206,7 @@ There are three tabs: **Modes**, **Algos**, and **Appearance**.
 | Tree Mode | Lays nodes out in layers from the roots; non-trees show a DFS tree with back edges dotted | Undirected only |
 | Bipartite Mode | Colours and positions the two sides | Only available if the graph is bipartite |
 | Grid Mode | Arranges nodes on a grid | |
+| Relaxed Layout | Tree / Bipartite / Grid Mode and Strings graphs only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay | Rigid: nodes are held on their layer or cell |
 | Lock Mode | Freezes every node in place | By default nodes repel and edges pull |
 | Mark / Unmark Nodes on Click | Click a node to mark it (double border); marked nodes can pick the source / target / root for algorithms | |
 | Fixed Mode | Keeps marked nodes in place | Needs marking |

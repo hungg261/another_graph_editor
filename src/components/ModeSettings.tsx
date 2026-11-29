@@ -100,6 +100,16 @@ export function ModeSettings({ directed, settings, setSettings }: Props) {
         />
 
         <SettingsToggleSection
+          title="Relaxed Layout"
+          leftLabel="Rigid"
+          rightLabel="Relaxed"
+          toggleId={"settingsRelaxedMode"}
+          settingsName={"relaxedMode"}
+          settings={settings}
+          setSettings={setSettings}
+        />
+
+        <SettingsToggleSection
           title="Lock Mode"
           leftLabel="Off"
           rightLabel="On"
