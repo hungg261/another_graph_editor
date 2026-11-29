@@ -23,6 +23,8 @@ interface Props {
   setInit: React.Dispatch<React.SetStateAction<boolean>>;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
+  relaxed: boolean;
+  setRelaxed: (on: boolean) => void;
   builderOpen: boolean;
   setBuilderOpen: React.Dispatch<React.SetStateAction<boolean>>;
   hiddenTabs: Set<number>;
@@ -45,6 +47,8 @@ export function InputTabs({
   setInit,
   setRandomizer,
   randomizerConfig,
+  relaxed,
+  setRelaxed,
   builderOpen,
   setBuilderOpen,
   hiddenTabs,
@@ -155,6 +159,8 @@ export function InputTabs({
           <StructureBuilder
             key={currentId}
             currentId={currentId}
+            relaxed={relaxed}
+            setRelaxed={setRelaxed}
             close={() => setBuilderOpen(false)}
           />
         ) : (

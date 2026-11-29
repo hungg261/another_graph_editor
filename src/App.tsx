@@ -381,6 +381,8 @@ function App() {
           setInit={setInit}
           setRandomizer={setRandomizer}
           randomizerConfig={randomizerConfig}
+          relaxed={settings.relaxedMode}
+          setRelaxed={(on) => setSettings((s) => ({ ...s, relaxedMode: on }))}
           builderOpen={builderOpen}
           setBuilderOpen={setBuilderOpen}
           hiddenTabs={hiddenTabs}

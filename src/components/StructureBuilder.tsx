@@ -23,6 +23,9 @@ export interface BuildRequest {
 interface Props {
   close: () => void;
   currentId: number;
+  // NOTE: the same switch as Relaxed Layout in Modes, so both stay in step
+  relaxed: boolean;
+  setRelaxed: (on: boolean) => void;
 }
 
 interface Draft {
@@ -59,7 +62,12 @@ function initial(currentId: number): { draft: Draft; built: boolean } {
   };
 }
 
-export function StructureBuilder({ close, currentId }: Props) {
+export function StructureBuilder({
+  close,
+  currentId,
+  relaxed,
+  setRelaxed,
+}: Props) {
   const start = useMemo(() => initial(currentId), [currentId]);
   const [draft, setDraft] = useState<Draft>(start.draft);
   const recorded = useRef<boolean>(false);
@@ -282,6 +290,19 @@ export function StructureBuilder({ close, currentId }: Props) {
           onClick={() => window.dispatchEvent(new Event("arrangestrings"))}
         >
           Arrange
+        </button>
+        <button
+          role="switch"
+          aria-checked={relaxed}
+          title="Nodes only pull softly toward their place, so you can drag them away (same switch as Relaxed Layout in Modes)"
+          className={
+            relaxed
+              ? "px-2 py-0.5 rounded-md bg-clear-hover whitespace-nowrap"
+              : btn
+          }
+          onClick={() => setRelaxed(!relaxed)}
+        >
+          Relax: {relaxed ? "on" : "off"}
         </button>
         <button
           className={btn}

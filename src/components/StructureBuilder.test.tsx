@@ -23,7 +23,7 @@ const pick = (id: string) =>
 describe("StructureBuilder panel", () => {
   it("builds the trie example at once on an unbuilt tab", () => {
     const l = listen("buildstructure");
-    render(<StructureBuilder close={() => {}} currentId={2} />);
+    render(<StructureBuilder close={() => {}} currentId={2} relaxed={false} setRelaxed={() => {}} />);
     l.stop();
     expect(box().value).toBe(kindInfo("trie").example);
     expect(l.got).toEqual([
@@ -40,7 +40,7 @@ describe("StructureBuilder panel", () => {
 
   it("every change is sent at once; only the first one goes to Undo", () => {
     const l = listen("buildstructure");
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     fireEvent.change(box(), { target: { value: "ab" } });
     fireEvent.change(box(), { target: { value: "abc" } });
     l.stop();
@@ -54,7 +54,7 @@ describe("StructureBuilder panel", () => {
   });
 
   it("a new structure swaps an untouched example, not the user's text", () => {
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     pick("bitTrie");
     expect(box().value).toBe(kindInfo("bitTrie").example);
     fireEvent.change(box(), { target: { value: "2\n3" } });
@@ -64,7 +64,7 @@ describe("StructureBuilder panel", () => {
 
   it("shows the options of the chosen structure only, and sends them", () => {
     const l = listen("buildstructure");
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     expect(screen.queryByLabelText("failure links")).toBeNull();
     pick("ahoCorasick");
     fireEvent.click(screen.getByLabelText("failure links"));
@@ -79,7 +79,7 @@ describe("StructureBuilder panel", () => {
   });
 
   it("explains a refusal", () => {
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     pick("suffixTrie");
     fireEvent.change(box(), { target: { value: "a".repeat(80) } });
     expect(screen.getByText(/Too big/)).toBeTruthy();
@@ -87,7 +87,7 @@ describe("StructureBuilder panel", () => {
 
   it("Done closes without touching the graph", () => {
     const close = vi.fn();
-    render(<StructureBuilder close={close} currentId={0} />);
+    render(<StructureBuilder close={close} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     const l = listen("buildstructure");
     fireEvent.click(screen.getByText("Done"));
     l.stop();
@@ -97,7 +97,7 @@ describe("StructureBuilder panel", () => {
 
   it("Keep as edges asks the tab to convert, then closes", () => {
     const close = vi.fn();
-    render(<StructureBuilder close={close} currentId={4} />);
+    render(<StructureBuilder close={close} currentId={4} relaxed={false} setRelaxed={() => {}} />);
     const l = listen("keepasedges");
     fireEvent.click(screen.getByText("Keep as edges"));
     l.stop();
@@ -105,8 +105,26 @@ describe("StructureBuilder panel", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("Relax is a switch that mirrors the shared setting", () => {
+    const set = vi.fn();
+    const { rerender } = render(
+      <StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={set} />,
+    );
+    const sw = () => screen.getByRole("switch");
+    expect(sw().getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(sw());
+    expect(set).toHaveBeenLastCalledWith(true);
+    // NOTE: turned on from Modes: the panel follows
+    rerender(
+      <StructureBuilder close={() => {}} currentId={0} relaxed={true} setRelaxed={set} />,
+    );
+    expect(sw().getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw());
+    expect(set).toHaveBeenLastCalledWith(false);
+  });
+
   it("Arrange asks the canvas to put nodes in place", () => {
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     const arrange = vi.fn();
     window.addEventListener("arrangestrings", arrange);
     fireEvent.click(screen.getByText("Arrange"));
@@ -122,7 +140,7 @@ describe("StructureBuilder panel", () => {
        <textarea id="graphInputEdges0" data-edges-mode="strings"></textarea>`,
     );
     const l = listen("buildstructure");
-    render(<StructureBuilder close={() => {}} currentId={0} />);
+    render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
     l.stop();
     expect(l.got).toEqual([]);
     expect(

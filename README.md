@@ -97,7 +97,7 @@ Grid Mode, so after dragging nodes around, **Arrange** puts them all back at
 once (it also works in Lock Mode). Several built tabs sit side by side. If a
 tree has more leaves than fit in the canvas the nodes squeeze together; use
 **Expand Canvas** or use fewer strings. Prefer to move nodes freely? Turn on
-**Relaxed Layout** (below); after you drag nodes that keep snapping back, a
+**Relaxed Layout** (below; the panel has the same switch, **Relax**, and the two always agree); after you drag nodes that keep snapping back, a
 small hint at the bottom of the screen offers it once.
 
 | Structure | Input | Result |
