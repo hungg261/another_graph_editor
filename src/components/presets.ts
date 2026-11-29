@@ -2,7 +2,7 @@ import { createTestCase } from "./createTestCase";
 import { EdgesParams, ParChildParams } from "./createTestCase";
 import { TestCase, TestCases } from "../types";
 
-export const initNameMap = new Map<string, string>();
+export const initNameMap = new Map<number, string>();
 export const initPreviewMap = new Map<string, string>();
 export const initBuildMap = new Map<
   number,
@@ -17,8 +17,7 @@ export const initBuildMap = new Map<
   ) => void
 >();
 
-initNameMap.set(0 + "en", "[single] basic (edges)");
-initNameMap.set(0 + "cn", "[单组] 基本 (边集)");
+initNameMap.set(0, "[single] basic (edges)");
 initPreviewMap.set("0 0", "n [...]\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
 initPreviewMap.set("0 1", "n [...]\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
 initBuildMap.set(
@@ -61,8 +60,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(1 + "en", "[single] node weights (edges)");
-initNameMap.set(1 + "cn", "[单组] 带点权 (边集)");
+initNameMap.set(1, "[single] node weights (edges)");
 initPreviewMap.set("1 0", "n [...]\na₀ ... aₙ₋₁\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
 initPreviewMap.set("1 1", "n [...]\na₁ ... aₙ\nu₁ v₁ [w]\n...\nuₘ vₘ [w]");
 initBuildMap.set(
@@ -106,8 +104,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(2 + "en", "[single] basic (parent-child)");
-initNameMap.set(2 + "cn", "[单组] 基本 (父-子节点)");
+initNameMap.set(2, "[single] basic (parent-child)");
 initPreviewMap.set("2 0", "n [...]\np₁ ... pₙ₋₁");
 initPreviewMap.set("2 1", "n [...]\np₂ ... pₙ");
 initBuildMap.set(
@@ -154,8 +151,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(3 + "en", "[single] node weights (parent-child)");
-initNameMap.set(3 + "cn", "[单组] 带点权 (父-子节点)");
+initNameMap.set(3, "[single] node weights (parent-child)");
 initPreviewMap.set("3 0", "n [...]\na₀ ... aₙ₋₁\np₁ ... pₙ₋₁");
 initPreviewMap.set("3 1", "n [...]\na₁ ... aₙ\np₂ ... pₙ");
 initBuildMap.set(
@@ -203,8 +199,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(4 + "en", "[multiple] basic (edges)");
-initNameMap.set(4 + "cn", "[多组] 基本 (边集)");
+initNameMap.set(4, "[multiple] basic (edges)");
 initPreviewMap.set(
   "4 0",
   "t\nn₁ m₁ [...]\nu₁ v₁ [w]\n...\nu_{m₁} v_{m₁} [w]\n...\nnₜ mₜ [...]\nu₁ v₁ [w]\n...\nu_{mₜ} v_{mₜ} [w]",
@@ -264,8 +259,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(5 + "en", "[multiple] node weights (edges)");
-initNameMap.set(5 + "cn", "[多组] 带点权 (边集)");
+initNameMap.set(5, "[multiple] node weights (edges)");
 initPreviewMap.set(
   "5 0",
   "t\nn₁ m₁ [...]\na₀ ... a_{n₁-1}\nu₁ v₁ [w]\n...\nu_{m₁} v_{m₁} [w]\n...\nnₜ mₜ [...]\na₀ ... a_{nₜ-1}\nu₁ v₁ [w]\n...\nu_{mₜ} v_{mₜ} [w]",
@@ -326,8 +320,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(6 + "en", "[multiple] tree (edges)");
-initNameMap.set(6 + "cn", "[多组] 树 (边集)");
+initNameMap.set(6, "[multiple] tree (edges)");
 initPreviewMap.set(
   "6 0",
   "t\nn₁ [...]\nu₁ v₁ [w]\n...\nu_{n₁-1} v_{n₁-1} [w]\n...\nnₜ [...]\nu₁ v₁ [w]\n...\nu_{nₜ-1} v_{nₜ-1} [w]",
@@ -387,8 +380,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(7 + "en", "[multiple] tree w/ weights (edges)");
-initNameMap.set(7 + "cn", "[多组] 树 边权和点权 (边集)");
+initNameMap.set(7, "[multiple] tree w/ weights (edges)");
 initPreviewMap.set(
   "7 0",
   "t\nn₁ [...]\na₀ ... a_{n₁-1}\nu₁ v₁ [w]\n...\nu_{n₁-1} v_{n₁-1} [w]\n...\nnₜ [...]\na₀ ... a_{nₜ-1}\nu₁ v₁ [w]\n...\nu_{nₜ-1} v_{nₜ-1} [w]",
@@ -449,8 +441,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(8 + "en", "[multiple] basic (parent-child)");
-initNameMap.set(8 + "cn", "[多组] 基础 (父-子节点)");
+initNameMap.set(8, "[multiple] basic (parent-child)");
 initPreviewMap.set(
   "8 0",
   "t\nn₁ [...]\np₁ ... p_{n₁-1}\n...\nnₜ [...]\np₁ ... p_{nₜ-1}",
@@ -513,8 +504,7 @@ initBuildMap.set(
   },
 );
 
-initNameMap.set(9 + "en", "[multiple] node weights (parent-child)");
-initNameMap.set(9 + "cn", "[多组] 带点权 (父-子节点)");
+initNameMap.set(9, "[multiple] node weights (parent-child)");
 initPreviewMap.set(
   "9 0",
   "t\nn₁ [...]\na₀ ... a_{n₁-1}\np₁ ... p_{n₁-1}\n...\nnₜ [...]\na₀ ... a_{nₜ-1}\np₁ ... p_{nₜ-1}",

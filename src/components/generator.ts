@@ -17,139 +17,105 @@ import { isInteger, randInt } from "./utils";
 export const MAX_NODES = 10000;
 export const MAX_EDGES = 10000;
 
-type Lang = "en" | "cn";
 type Edge = [number, number];
 
 interface KindInfo {
   id: GraphKind;
-  name: Record<Lang, string>;
+  name: string;
   params: "n" | "nm" | "grid"; // which count boxes are used
   directedOnly: boolean;
   minNodes: number;
-  hint: Record<Lang, string>;
+  hint: string;
 }
 
 export const KINDS: KindInfo[] = [
   {
     id: "general",
-    name: { en: "General", cn: "一般图" },
+    name: "General",
     params: "nm",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "n nodes, m random edges. Directed: each edge gets a random direction.",
-      cn: "n 个点、m 条随机边。有向时每条边随机定向。",
-    },
+    hint: "n nodes, m random edges. Directed: each edge gets a random direction.",
   },
   {
     id: "tree",
-    name: { en: "Tree", cn: "树" },
+    name: "Tree",
     params: "n",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "Uniformly random tree (Prüfer). Directed: edges point away from a random root.",
-      cn: "均匀随机的树（Prüfer 序列）。有向时边由随机根指向外。",
-    },
+    hint: "Uniformly random tree (Prüfer). Directed: edges point away from a random root.",
   },
   {
     id: "binaryTree",
-    name: { en: "Binary tree", cn: "二叉树" },
+    name: "Binary tree",
     params: "n",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "Every node has at most 2 children. Directed: parent → child.",
-      cn: "每个点至多 2 个孩子。有向时为 父 → 子。",
-    },
+    hint: "Every node has at most 2 children. Directed: parent → child.",
   },
   {
     id: "path",
-    name: { en: "Path", cn: "链" },
+    name: "Path",
     params: "n",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "A single path through all nodes.",
-      cn: "穿过所有点的一条链。",
-    },
+    hint: "A single path through all nodes.",
   },
   {
     id: "star",
-    name: { en: "Star", cn: "菊花图" },
+    name: "Star",
     params: "n",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "One center joined to every other node. Directed: center → leaf.",
-      cn: "一个中心连向其余所有点。有向时为 中心 → 叶子。",
-    },
+    hint: "One center joined to every other node. Directed: center → leaf.",
   },
   {
     id: "cycle",
-    name: { en: "Cycle", cn: "环" },
+    name: "Cycle",
     params: "n",
     directedOnly: false,
     minNodes: 3,
-    hint: {
-      en: "A single cycle through all nodes (n ≥ 3).",
-      cn: "穿过所有点的一个环（n ≥ 3）。",
-    },
+    hint: "A single cycle through all nodes (n ≥ 3).",
   },
   {
     id: "complete",
-    name: { en: "Complete", cn: "完全图" },
+    name: "Complete",
     params: "n",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "Every pair joined. Directed: a random tournament.",
-      cn: "每两点之间都有边。有向时为随机竞赛图。",
-    },
+    hint: "Every pair joined. Directed: a random tournament.",
   },
   {
     id: "bipartite",
-    name: { en: "Bipartite", cn: "二分图" },
+    name: "Bipartite",
     params: "nm",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "Sides of ⌈n/2⌉ and ⌊n/2⌋ nodes, m random edges between them. Directed: left → right.",
-      cn: "两侧各 ⌈n/2⌉、⌊n/2⌋ 个点，在两侧之间随机连 m 条边。有向时为 左 → 右。",
-    },
+    hint: "Sides of ⌈n/2⌉ and ⌊n/2⌋ nodes, m random edges between them. Directed: left → right.",
   },
   {
     id: "dag",
-    name: { en: "DAG", cn: "DAG" },
+    name: "DAG",
     params: "nm",
     directedOnly: true,
     minNodes: 0,
-    hint: {
-      en: "Random acyclic graph, m edges. Always directed.",
-      cn: "随机有向无环图，m 条边。始终为有向图。",
-    },
+    hint: "Random acyclic graph, m edges. Always directed.",
   },
   {
     id: "grid",
-    name: { en: "Grid", cn: "网格" },
+    name: "Grid",
     params: "grid",
     directedOnly: false,
     minNodes: 0,
-    hint: {
-      en: "rows × cols grid with 4-neighbour edges. Directed: right / down.",
-      cn: "rows × cols 的四连通网格。有向时方向为 向右 / 向下。",
-    },
+    hint: "rows × cols grid with 4-neighbour edges. Directed: right / down.",
   },
   {
     id: "functional",
-    name: { en: "Functional", cn: "函数图" },
+    name: "Functional",
     params: "n",
     directedOnly: true,
     minNodes: 2,
-    hint: {
-      en: "Every node has exactly one outgoing edge i → f(i), f(i) ≠ i (n ≥ 2). Always directed.",
-      cn: "每个点恰有一条出边 i → f(i)，f(i) ≠ i（n ≥ 2）。始终为有向图。",
-    },
+    hint: "Every node has exactly one outgoing edge i → f(i), f(i) ≠ i (n ≥ 2). Always directed.",
   },
 ];
 
@@ -170,45 +136,30 @@ export type RandErr =
   | { code: "weightRange" }
   | { code: "nodeWeightRange" };
 
-export function randErrText(err: RandErr, lang: Lang): string {
-  const en = lang === "en";
+export function randErrText(err: RandErr): string {
   switch (err.code) {
     case "empty":
-      return en ? `${err.field} is required` : `请输入 ${err.field}`;
+      return `${err.field} is required`;
     case "int":
-      return en
-        ? `${err.field} must be an integer ≥ 0`
-        : `${err.field} 必须是非负整数`;
+      return `${err.field} must be an integer ≥ 0`;
     case "min1":
-      return en
-        ? `${err.field} must be an integer ≥ 1`
-        : `${err.field} 必须是正整数`;
+      return `${err.field} must be an integer ≥ 1`;
     case "range":
-      return en
-        ? `${err.field}: the range needs integers with min ≤ max`
-        : `${err.field} 的范围不合法（需为整数且 min ≤ max）`;
+      return `${err.field}: the range needs integers with min ≤ max`;
     case "tooMany":
-      return en
-        ? `m must be ≤ ${err.max} for n = ${err.n}`
-        : `n = ${err.n} 时 m 不能超过 ${err.max}`;
+      return `m must be ≤ ${err.max} for n = ${err.n}`;
     case "tooFew":
-      return en
-        ? `m must be ≥ ${err.min} for n = ${err.n} (connected)`
-        : `n = ${err.n} 时 m 不能小于 ${err.min}（需保证连通）`;
+      return `m must be ≥ ${err.min} for n = ${err.n} (connected)`;
     case "minNodes":
-      return en
-        ? `n must be at least ${err.min} for this graph`
-        : `该图至少需要 n ≥ ${err.min}`;
+      return `n must be at least ${err.min} for this graph`;
     case "tooLarge":
-      return en
-        ? `Too large: at most ${MAX_NODES} nodes and ${MAX_EDGES} edges`
-        : `规模过大：最多 ${MAX_NODES} 个节点和 ${MAX_EDGES} 条边`;
+      return `Too large: at most ${MAX_NODES} nodes and ${MAX_EDGES} edges`;
     case "labelRange":
-      return en ? "invalid node label range" : "节点标签的范围不合法";
+      return "invalid node label range";
     case "weightRange":
-      return en ? "invalid edge weight range" : "边权的范围不合法";
+      return "invalid edge weight range";
     case "nodeWeightRange":
-      return en ? "invalid node weight range" : "点权的范围不合法";
+      return "invalid node weight range";
   }
 }
 
@@ -270,11 +221,7 @@ const clamp = (x: number, lo: number, hi: number) =>
 
 // NOTE: number of edges of the graph for these counts (a = n or rows,
 // b = m or cols; m is clamped like in the generator)
-function edgeTotal(
-  cfg: Randomizer,
-  a: number,
-  b: number,
-): number {
+function edgeTotal(cfg: Randomizer, a: number, b: number): number {
   switch (cfg.kind) {
     case "general":
     case "bipartite":
@@ -677,7 +624,10 @@ export function generateRandom(cfg: Randomizer): RandomResult {
     perm = shuffled(perm);
     edges = shuffled(canonical);
   }
-  edges = edges.map(([u, v]) => [perm[u] + cfg.indexing, perm[v] + cfg.indexing]);
+  edges = edges.map(([u, v]) => [
+    perm[u] + cfg.indexing,
+    perm[v] + cfg.indexing,
+  ]);
 
   const result: RandomResult = {
     n,
@@ -711,15 +661,14 @@ export function generateRandom(cfg: Randomizer): RandomResult {
 // NOTE: one-line description of the configuration, e.g.
 // "DAG · n=5..8 · m=10 · directed · 1-idx · w 1..9". Shown under the Random
 // button.
-export function summarizeRandomizer(cfg: Randomizer, lang: Lang): string {
-  if (cfg.nodeCount.trim() === "") return lang === "en" ? "Set up…" : "设置…";
+export function summarizeRandomizer(cfg: Randomizer): string {
+  if (cfg.nodeCount.trim() === "") return "Set up…";
 
   const info = kindInfo(cfg.kind);
-  const en = lang === "en";
   const range = (v: string, max: string, on: boolean) =>
     on ? `${v.trim()}..${max.trim()}` : v.trim();
 
-  const parts: string[] = [info.name[lang]];
+  const parts: string[] = [info.name];
   const grid = info.params === "grid";
   parts.push(
     `${grid ? "r" : "n"}=${range(cfg.nodeCount, cfg.nodeCountMax, cfg.nodeRandom)}`,
@@ -729,15 +678,15 @@ export function summarizeRandomizer(cfg: Randomizer, lang: Lang): string {
       `${grid ? "c" : "m"}=${range(cfg.edgeCount, cfg.edgeCountMax, cfg.edgeRandom)}`,
     );
   }
-  if (info.params === "nm" && cfg.connected) parts.push(en ? "conn" : "连通");
-  if (loopsOn(cfg)) parts.push(en ? "loops" : "自环");
-  if (multiOn(cfg)) parts.push(en ? "multi" : "重边");
+  if (info.params === "nm" && cfg.connected) parts.push("conn");
+  if (loopsOn(cfg)) parts.push("loops");
+  if (multiOn(cfg)) parts.push("multi");
   if (info.directedOnly || cfg.direction === "directed") {
-    parts.push(en ? "directed" : "有向");
+    parts.push("directed");
   } else if (cfg.direction === "random") {
-    parts.push(en ? "any direction" : "随机方向");
+    parts.push("any direction");
   } else {
-    parts.push(en ? "undirected" : "无向");
+    parts.push("undirected");
   }
   parts.push(cfg.indexing === 1 ? "1-idx" : "0-idx");
   if (cfg.hasEdgeLabel) {
@@ -746,6 +695,6 @@ export function summarizeRandomizer(cfg: Randomizer, lang: Lang): string {
   if (cfg.hasNodeWeight) {
     parts.push(`nw ${cfg.nodeWeightMin.trim()}..${cfg.nodeWeightMax.trim()}`);
   }
-  if (cfg.hasNodeLabel) parts.push(en ? "labels" : "标签");
+  if (cfg.hasNodeLabel) parts.push("labels");
   return parts.join(" · ");
 }

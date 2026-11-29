@@ -1,8 +1,9 @@
 # Another Graph Editor
 
-<p align="center">
-  <a href="README_zh.md">简体中文</a> | English
-</p>
+The UI and docs are English only. The last version with a Simplified Chinese
+UI and README is kept, unmaintained, on the
+[`archive/zh-final`](https://github.com/hungg261/another_graph_editor/tree/archive/zh-final)
+branch (tag `zh-final`).
 
 > [!NOTE]
 > This is a **personal fork** of [anAcc22/another_graph_editor](https://github.com/anAcc22/another_graph_editor),
@@ -34,7 +35,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files, random graph generator with presets |
-| **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download, English / 简体中文 |
+| **Look** | Light / dark theme, node colouring, adjustable sizes, PNG / SVG download |
 
 ## Input
 
@@ -168,8 +169,8 @@ when directed), components, weight range and multi-edges, and
 whether it is connected / a tree / a forest / bipartite / a DAG.
 
 Below it the algorithms sit in four collapsible groups (the open/closed state
-is remembered). The search box filters by name and keywords in English or
-Chinese (`dinic`, `lca`, `强连通` …); algorithms that do not apply to the
+is remembered). The search box filters by name and keywords (`dinic`,
+`lca`, `scc` …); algorithms that do not apply to the
 current graph type still show up, dimmed. Every title has an **(i)** tooltip
 explaining the output.
 

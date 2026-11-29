@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Settings } from "../types";
 
 export type ImageFormat = "png" | "svg";
 
@@ -11,7 +10,6 @@ export interface ImageOptions {
 type BgKind = "canvas" | "transparent" | "custom";
 
 interface Props {
-  settings: Settings;
   initialFormat: ImageFormat;
   close: () => void;
   render: (format: ImageFormat, opt: ImageOptions) => Promise<Blob | null>;
@@ -38,14 +36,11 @@ function save(key: string, v: string): void {
 const CHECKER = `repeating-conic-gradient(#8884 0% 25%, transparent 0% 50%) 50% / 16px 16px`;
 
 export function ImageExportScreen({
-  settings,
   initialFormat,
   close,
   render,
   canvasColor,
 }: Props) {
-  const en = settings.language === "en";
-
   const [format, setFormat] = useState<ImageFormat>(initialFormat);
   const [bgKind, setBgKind] = useState<BgKind>(() => {
     const v = load("imageBgKind");
@@ -117,13 +112,8 @@ export function ImageExportScreen({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center">
-          <h4 className="text-base font-semibold">
-            {en ? "Download image" : "下载图片"}
-          </h4>
-          <button
-            className="text-border-hover hover:text-text"
-            onClick={close}
-          >
+          <h4 className="text-base font-semibold">Download image</h4>
+          <button className="text-border-hover hover:text-text" onClick={close}>
             ✕
           </button>
         </div>
@@ -144,12 +134,12 @@ export function ImageExportScreen({
           </div>
 
           <div className="flex items-center gap-1">
-            <span className="opacity-70">{en ? "Background" : "背景"}</span>
+            <span className="opacity-70">Background</span>
             {(
               [
-                ["canvas", en ? "canvas" : "画布色"],
-                ["transparent", en ? "none" : "透明"],
-                ["custom", en ? "custom" : "自定义"],
+                ["canvas", "canvas"],
+                ["transparent", "none"],
+                ["custom", "custom"],
               ] as [BgKind, string][]
             ).map(([k, label]) => (
               <button
@@ -187,7 +177,7 @@ export function ImageExportScreen({
                 save("imagePen", String(e.target.checked));
               }}
             />
-            <span>{en ? "pen drawings" : "笔迹"}</span>
+            <span>pen drawings</span>
           </label>
         </div>
 
@@ -209,12 +199,13 @@ export function ImageExportScreen({
 
         <div className="flex justify-end">
           <button
-            className="bg-clear-normal hover:bg-clear-hover active:bg-clear-active
-              rounded-md px-2 py-1 text-sm disabled:opacity-50"
+            className="bg-clear-normal hover:bg-clear-hover
+              active:bg-clear-active rounded-md px-2 py-1 text-sm
+              disabled:opacity-50"
             disabled={blob === null}
             onClick={download}
           >
-            {en ? "Download" : "下载"} {format.toUpperCase()}
+            Download {format.toUpperCase()}
           </button>
         </div>
       </div>

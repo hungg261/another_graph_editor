@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Settings, TestCases } from "../types";
+import { TestCases } from "../types";
 
 import { initPreviewMap } from "./presets";
 import { initNameMap } from "./presets";
 import { initBuildMap } from "./presets";
 
 interface Props {
-  settings: Settings;
   setInit: React.Dispatch<React.SetStateAction<boolean>>;
   testCaseNumber: number;
   setTestCaseNumber: React.Dispatch<React.SetStateAction<number>>;
@@ -23,7 +22,6 @@ for (let i = 0; i < options; i++) {
 }
 
 export function InitScreen({
-  settings,
   setInit,
   testCaseNumber,
   setTestCaseNumber,
@@ -37,8 +35,8 @@ export function InitScreen({
   return (
     <>
       <div
-        className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100]
-          flex font-jetbrains overflow-auto p-2"
+        className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex
+          font-jetbrains overflow-auto p-2"
         onClick={() => setInit(false)}
       >
         <div
@@ -48,14 +46,12 @@ export function InitScreen({
           <div
             className={`font-jetbrains flex flex-col border-2 rounded-lg
               bg-block shadow-shadow shadow border-border
-              hover:border-border-hover p-3 space-y-3 w-full max-w-md
-              lg:w-72 xl:w-96 max-h-[85vh] overflow-y-auto no-scrollbar`}
+              hover:border-border-hover p-3 space-y-3 w-full max-w-md lg:w-72
+              xl:w-96 max-h-[85vh] overflow-y-auto no-scrollbar`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center">
-              <h4 className="text-base font-semibold">
-                {settings.language == "en" ? "Presets" : "预设"}
-              </h4>
+              <h4 className="text-base font-semibold">Presets</h4>
               <div>
                 <button
                   className={
@@ -66,7 +62,7 @@ export function InitScreen({
                   }
                   onClick={() => setIndexing(0)}
                 >
-                  {settings.language == "en" ? "0-indexed" : "0-索引"}
+                  0-indexed
                 </button>
                 <button
                   className={
@@ -77,7 +73,7 @@ export function InitScreen({
                   }
                   onClick={() => setIndexing(1)}
                 >
-                  {settings.language == "en" ? "1-indexed" : "1-索引"}
+                  1-indexed
                 </button>
               </div>
             </div>
@@ -93,7 +89,7 @@ export function InitScreen({
                   }
                   onClick={() => setSelected(idx)}
                 >
-                  {initNameMap.get(idx + settings.language) ?? ""}
+                  {initNameMap.get(idx) ?? ""}
                 </button>
               ))}
             </div>
@@ -106,9 +102,7 @@ export function InitScreen({
               xl:w-80`}
             onClick={(e) => e.stopPropagation()}
           >
-            <h4 className="text-base font-semibold">
-              {settings.language == "en" ? "Preview" : "示例"}
-            </h4>
+            <h4 className="text-base font-semibold">Preview</h4>
             <textarea
               wrap="off"
               name="initPreview"
@@ -132,9 +126,7 @@ export function InitScreen({
               xl:w-80`}
             onClick={(e) => e.stopPropagation()}
           >
-            <h4 className="text-base font-semibold">
-              {settings.language == "en" ? "Input" : "输入"}
-            </h4>
+            <h4 className="text-base font-semibold">Input</h4>
             <textarea
               wrap="off"
               name="initInput"
@@ -146,9 +138,7 @@ export function InitScreen({
                 h-[min(28rem,45vh)] no-scrollbar`}
             ></textarea>
             <div className="text-format-bad-border text-sm">
-              {settings.language == "en"
-                ? "WARN: This will override all data!"
-                : "警告: 这会覆盖当前所有数据!"}
+              WARN: This will override all data!
             </div>
 
             <div className="flex justify-between">
@@ -159,7 +149,7 @@ export function InitScreen({
                   active:bg-opacity-50 font-semibold text-format-bad-border`}
                 onClick={() => setInit(false)}
               >
-                {settings.language == "en" ? "Cancel" : "取消"}
+                Cancel
               </button>
               <button
                 className={`h-7 border-2 border-format-ok-border bg-block
@@ -186,7 +176,7 @@ export function InitScreen({
                   setInit(false);
                 }}
               >
-                {settings.language == "en" ? "Confirm" : "确定"}
+                Confirm
               </button>
             </div>
           </div>

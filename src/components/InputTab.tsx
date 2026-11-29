@@ -12,7 +12,6 @@ interface Props {
   setTestCases: React.Dispatch<React.SetStateAction<TestCases>>;
   hidden: boolean;
   setHiddenTabs: React.Dispatch<React.SetStateAction<Set<number>>>;
-  language: "en" | "cn";
 }
 
 export function InputTab({
@@ -25,7 +24,6 @@ export function InputTab({
   setTestCases,
   hidden,
   setHiddenTabs,
-  language,
 }: Props) {
   const [isHoveredMain, setIsHoveredMain] = useState<boolean>(false);
   const [isHoveredSide, setIsHoveredSide] = useState<boolean>(false);
@@ -57,22 +55,18 @@ export function InputTab({
       </button>
       {/* NOTE: temporarily hide this testcase's graph on the canvas */}
       <button
-        className={`transition duration-500 absolute border-2 text-[10px]
-          px-0 py-0 ease-in-out rounded-3xl bg-block border-border
-          hover:border-border-hover -bottom-2 -right-2 w-4 h-4 z-10
-          leading-none inline-flex items-center justify-center ${
-            hidden || isHoveredMain || isHoveredSide
+        className={`transition duration-500 absolute border-2 text-[10px] px-0
+          py-0 ease-in-out rounded-3xl bg-block border-border
+          hover:border-border-hover -bottom-2 -right-2 w-4 h-4 z-10 leading-none
+          inline-flex items-center justify-center ${
+          hidden || isHoveredMain || isHoveredSide
               ? "visible opacity-100"
               : "hover:visible hover:opacity-100 invisible opacity-0"
           }`}
         title={
           hidden
-            ? language === "en"
-              ? "Show this testcase on the canvas"
-              : "在画布上显示此样例"
-            : language === "en"
-              ? "Hide this testcase on the canvas"
-              : "在画布上隐藏此样例"
+            ? "Show this testcase on the canvas"
+            : "Hide this testcase on the canvas"
         }
         onPointerOver={() => setIsHoveredSide(true)}
         onPointerOut={() => setIsHoveredSide(false)}

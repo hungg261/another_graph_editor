@@ -45,7 +45,10 @@ function NodeInput({
 }: NodeInputProps) {
   const value = settings[field];
   const tokens = list
-    ? value.trim().split(/\s+/).filter((t) => t.length)
+    ? value
+        .trim()
+        .split(/\s+/)
+        .filter((t) => t.length)
     : value.trim() === ""
       ? []
       : [value.trim()];
@@ -62,8 +65,8 @@ function NodeInput({
         value={value}
         placeholder={numeric ? "number" : list ? "marked" : "auto"}
         spellCheck={false}
-        className={`${list ? "w-28" : "w-20"} bg-ovr border-2 rounded-md px-1 text-center
-          outline-none ${
+        className={`${list ? "w-28" : "w-20"} bg-ovr border-2 rounded-md px-1
+          text-center outline-none ${
           valid
               ? "border-border focus:border-border-hover"
               : "border-format-bad-border"
@@ -110,8 +113,6 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
     return () => window.removeEventListener("graphinfo", onInfo);
   }, []);
 
-  const lang = settings.language;
-  const en = lang == "en";
   const searching = query.trim() !== "";
 
   const toggleGroup = (id: GroupId) => {
@@ -127,7 +128,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
   };
 
   const renderEntry = (a: AlgoEntry) => {
-    const title = entryTitle(a, directed, graphInfo, lang);
+    const title = entryTitle(a, directed, graphInfo);
 
     if (!appliesTo(a, directed)) {
       // NOTE: only reachable while searching, so the user knows it exists
@@ -135,13 +136,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         <div key={a.toggleId} className="flex flex-col opacity-50">
           <span className="font-semibold text-base">{title}</span>
           <span className="text-xs font-light">
-            {a.applies === "directed"
-              ? en
-                ? "(directed only)"
-                : "（仅有向图）"
-              : en
-                ? "(undirected only)"
-                : "（仅无向图）"}
+            {a.applies === "directed" ? "(directed only)" : "(undirected only)"}
           </span>
         </div>
       );
@@ -155,13 +150,13 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
       <div key={a.toggleId} className="flex flex-col space-y-1">
         <Section
           title={title}
-          info={algoInfo(a.info(directed), lang)}
-          leftLabel={en ? "Hide" : "隐藏"}
-          rightLabel={en ? "Show" : "展示"}
+          info={algoInfo(a.info(directed))}
+          leftLabel="Hide"
+          rightLabel="Show"
           toggleId={a.toggleId}
           directed={directed}
           gap="space-y-1"
-          reason={a.dimmedReason?.[lang]}
+          reason={a.dimmedReason}
           settingsName={a.settingsName}
           settings={settings}
           setSettings={setSettings}
@@ -173,7 +168,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
             {a.inputs.map((inp) => (
               <NodeInput
                 key={inp.field}
-                label={inp.label[lang]}
+                label={inp.label}
                 field={inp.field}
                 list={inp.list}
                 numeric={inp.numeric}
@@ -198,12 +193,12 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
                     ? "bg-clear-hover"
                     : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
                       hover:bg-opacity-50`
-                }`}
+                  }`}
                 onClick={() =>
                   setSettings((s) => ({ ...s, [a.choice!.field]: o.value }))
                 }
               >
-                {o.label[lang]}
+                {o.label}
               </button>
             ))}
           </div>
@@ -240,7 +235,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
             : "hidden"
         }
       >
-        <GraphStats info={graphInfo} directed={directed} lang={lang} />
+        <GraphStats info={graphInfo} directed={directed} />
 
         <div className="relative flex items-center">
           <input
@@ -248,11 +243,9 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
             value={query}
             id="algoSearch"
             spellCheck={false}
-            placeholder={
-              en ? "Search algorithms… (Ctrl+K)" : "搜索算法…（Ctrl+K）"
-            }
-            className="w-full bg-ovr border-2 border-border rounded-md px-2 py-0.5
-              pr-7 text-sm outline-none focus:border-border-hover"
+            placeholder="Search algorithms… (Ctrl+K)"
+            className="w-full bg-ovr border-2 border-border rounded-md px-2
+              py-0.5 pr-7 text-sm outline-none focus:border-border-hover"
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") setQuery("");
@@ -262,7 +255,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
             <button
               className="absolute right-2 text-sm text-border-hover
                 hover:text-text"
-              title={en ? "Clear" : "清除"}
+              title="Clear"
               onClick={() => setQuery("")}
             >
               ✕
@@ -273,9 +266,7 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         </div>
 
         {groups.length === 0 ? (
-          <div className="text-sm font-light text-border-hover">
-            {en ? "No match" : "无匹配"}
-          </div>
+          <div className="text-sm font-light text-border-hover">No match</div>
         ) : (
           <></>
         )}
@@ -292,14 +283,14 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
               >
                 <span className="font-semibold">
                   <span className="inline-block w-4">{isOpen ? "▾" : "▸"}</span>
-                  {grp.name[lang]}
+                  {grp.name}
                 </span>
                 {activeCount > 0 ? (
                   <span
-                    className="text-xs px-1.5 rounded-md bg-clear-hover
-                      border border-clear-normal"
+                    className="text-xs px-1.5 rounded-md bg-clear-hover border
+                      border-clear-normal"
                   >
-                    {activeCount} {en ? "on" : "开"}
+                    {activeCount} on
                   </span>
                 ) : (
                   <></>

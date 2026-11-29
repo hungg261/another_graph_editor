@@ -75,7 +75,9 @@ export function convertGraph(
   if (to === "edges") {
     const lines = [
       ...isolated,
-      ...edges.map(([u, v, w]) => (w !== undefined ? `${u} ${v} ${w}` : `${u} ${v}`)),
+      ...edges.map(([u, v, w]) =>
+        w !== undefined ? `${u} ${v} ${w}` : `${u} ${v}`,
+      ),
     ];
     return { edges: lines.join("\n"), rename, warnings };
   }
@@ -115,13 +117,17 @@ export function convertGraph(
 
   const weighted =
     edges.length > 0 &&
-    edges.every(([, , w]) => w !== undefined && isInteger(w) && parseInt(w) !== 0);
+    edges.every(
+      ([, , w]) => w !== undefined && isInteger(w) && parseInt(w) !== 0,
+    );
   if (!weighted && edges.some(([, , w]) => w !== undefined)) {
     warnings.push("weights");
   }
 
   const n = sorted.length;
-  const a: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  const a: number[][] = Array.from({ length: n }, () =>
+    new Array<number>(n).fill(0),
+  );
   let merged = false;
   for (const [u, v, w] of edges) {
     const i = index.get(u)!;
@@ -140,21 +146,15 @@ export function convertGraph(
   };
 }
 
-export function warningText(w: ConvertWarning, en: boolean): string {
+export function warningText(w: ConvertWarning): string {
   switch (w) {
     case "renumbered":
-      return en
-        ? "Nodes were renumbered for the matrix"
-        : "节点已为矩阵重新编号";
+      return "Nodes were renumbered for the matrix";
     case "merged":
-      return en ? "Parallel edges merged into one entry" : "重边已合并为一项";
+      return "Parallel edges merged into one entry";
     case "weights":
-      return en
-        ? "Zero or non-integer weights were dropped"
-        : "为 0 或非整数的边权已丢弃";
+      return "Zero or non-integer weights were dropped";
     case "labels":
-      return en
-        ? "Edge labels dropped (not every edge has one)"
-        : "边标签已丢弃（并非每条边都有标签）";
+      return "Edge labels dropped (not every edge has one)";
   }
 }

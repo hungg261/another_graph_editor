@@ -1,15 +1,12 @@
 import { useRef, useState } from "react";
-import { Settings } from "../types";
 import { decodeShare, importShare } from "./shareState";
 
 interface Props {
-  settings: Settings;
   setImport: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 // NOTE: paste a share code / link, or upload a file saved from Export
-export function ImportScreen({ settings, setImport }: Props) {
-  const en = settings.language === "en";
+export function ImportScreen({ setImport }: Props) {
   const [text, setText] = useState<string>("");
   const [error, setError] = useState<string | undefined>(undefined);
   const [fileName, setFileName] = useState<string | undefined>(undefined);
@@ -18,11 +15,7 @@ export function ImportScreen({ settings, setImport }: Props) {
   const run = async (input: string) => {
     const state = await decodeShare(input);
     if (state === undefined) {
-      setError(
-        en
-          ? "Not a valid share code, link or file."
-          : "不是有效的分享代码、链接或文件。",
-      );
+      setError("Not a valid share code, link or file.");
       return;
     }
     importShare(input);
@@ -44,7 +37,7 @@ export function ImportScreen({ settings, setImport }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center">
-          <h4 className="text-base font-semibold">{en ? "Import" : "导入"}</h4>
+          <h4 className="text-base font-semibold">Import</h4>
           <button
             className="text-border-hover hover:text-text"
             onClick={() => setImport(false)}
@@ -56,16 +49,15 @@ export function ImportScreen({ settings, setImport }: Props) {
         <hr className="border-dashed border-border" />
 
         <div className="text-sm opacity-80">
-          {en
-            ? "Paste a share code or link, or upload a file saved from Export. This replaces the current tabs."
-            : "粘贴分享代码或链接，或上传从导出保存的文件。这会替换当前的标签页。"}
+          Paste a share code or link, or upload a file saved from Export. This
+          replaces the current tabs.
         </div>
 
         <textarea
           autoFocus
           rows={8}
           value={text}
-          placeholder={en ? "Share code or link…" : "分享代码或链接…"}
+          placeholder="Share code or link…"
           onChange={(e) => {
             setText(e.target.value);
             setError(undefined);
@@ -102,7 +94,7 @@ export function ImportScreen({ settings, setImport }: Props) {
                 active:bg-randomize-active rounded-md px-2 py-1 text-sm"
               onClick={() => fileRef.current?.click()}
             >
-              {en ? "Upload file" : "上传文件"}
+              Upload file
             </button>
             {fileName !== undefined ? (
               <span className="text-xs opacity-70 truncate">{fileName}</span>
@@ -111,12 +103,13 @@ export function ImportScreen({ settings, setImport }: Props) {
             )}
           </div>
           <button
-            className="bg-clear-normal hover:bg-clear-hover active:bg-clear-active
-              rounded-md px-2 py-1 text-sm disabled:opacity-50"
+            className="bg-clear-normal hover:bg-clear-hover
+              active:bg-clear-active rounded-md px-2 py-1 text-sm
+              disabled:opacity-50"
             disabled={!text.trim().length}
             onClick={() => run(text)}
           >
-            {en ? "Import" : "导入"}
+            Import
           </button>
         </div>
       </div>

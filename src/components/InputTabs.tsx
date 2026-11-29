@@ -1,4 +1,4 @@
-import { Settings, TestCases } from "../types";
+import { TestCases } from "../types";
 import { GraphInput } from "./GraphInput";
 import { InputTab } from "./InputTab";
 import { createTestCase } from "./createTestCase";
@@ -7,7 +7,6 @@ import { Randomizer } from "../types";
 import { useEffect } from "react";
 
 interface Props {
-  settings: Settings;
   tabs: number[];
   setTabs: React.Dispatch<React.SetStateAction<number[]>>;
   inputs: number[];
@@ -28,7 +27,6 @@ interface Props {
 }
 
 export function InputTabs({
-  settings,
   tabs,
   setTabs,
   inputs,
@@ -61,12 +59,15 @@ export function InputTabs({
         className="font-jetbrains flex flex-col m-0 lg:absolute lg:top-4
           lg:bottom-14 lg:w-1/4 hover:border-border-hover lg:left-1/24
           xl:left-5/200 xl:w-1/5 space-y-3 z-10 w-[95%] mx-auto mt-4 lg:m-0
-          lg:overflow-y-auto lg:overflow-x-hidden lg:pb-2 lg:pr-1
-          thin-scrollbar [&>*]:shrink-0"
+          lg:overflow-y-auto lg:overflow-x-hidden lg:pb-2 lg:pr-1 thin-scrollbar
+          [&>*]:shrink-0"
       >
         <div className="flex space-x-3 items-start">
           {/* NOTE: only the tabs scroll; + and Init always stay visible */}
-          <div className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2 pb-2 -mb-2 min-w-0 flex-1">
+          <div
+            className="flex space-x-3 overflow-x-auto no-scrollbar pt-2 pr-2
+              pb-2 -mb-2 min-w-0 flex-1"
+          >
             {tabs.map((tab, idx) => (
               <InputTab
                 key={tab}
@@ -79,7 +80,6 @@ export function InputTabs({
                 setTestCases={setTestCases}
                 hidden={hiddenTabs.has(tab)}
                 setHiddenTabs={setHiddenTabs}
-                language={settings.language}
               />
             ))}
           </div>
@@ -90,9 +90,7 @@ export function InputTabs({
                 w-7 h-7 inline-flex items-center justify-center border-2
                 border-format-ok-border active:bg-format-ok-active
                 font-semibold"
-              title={
-                settings.language == "en" ? "Add a testcase" : "添加样例"
-              }
+              title="Add a testcase"
               onClick={() => {
                 createTestCase(
                   testCaseNumber,
@@ -113,34 +111,30 @@ export function InputTabs({
             </button>
             <button
               className={`h-7 border-2 border-border bg-block
-                hover:border-border-hover hover:bg-bg-tab-hover rounded-md
-                px-2 py-1 inline-flex items-center justify-center
+                hover:border-border-hover hover:bg-bg-tab-hover rounded-md px-2
+                py-1 inline-flex items-center justify-center
                 active:bg-tab-active font-semibold`}
               onClick={() => setInit(true)}
             >
-              {settings.language == "en" ? "Init" : "导入"}
+              Init
             </button>
           </div>
         </div>
 
         <div
           className="flex items-center text-sm gap-1"
-          title={
-            settings.language == "en"
-              ? "Applies to every testcase"
-              : "对所有样例生效"
-          }
+          title="Applies to every testcase"
         >
           {(
             [
-              [false, settings.language == "en" ? "Undirected" : "无向"],
-              [true, settings.language == "en" ? "Directed" : "有向"],
+              [false, "Undirected"],
+              [true, "Directed"],
             ] as [boolean, string][]
           ).map(([d, label]) => (
             <button
               key={label}
               className={`px-2 rounded-md ${
-                directed === d
+              directed === d
                   ? "bg-clear-hover"
                   : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
                     hover:bg-opacity-50`
@@ -155,7 +149,6 @@ export function InputTabs({
         <ul>
           {inputs.map((input) => (
             <GraphInput
-              settings={settings}
               key={input}
               testCases={testCases}
               setTestCases={setTestCases}

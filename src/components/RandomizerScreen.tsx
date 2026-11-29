@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Settings, Randomizer, RandomDirection } from "../types";
+import { Randomizer, RandomDirection } from "../types";
 import {
   KINDS,
   generateRandom,
@@ -10,7 +10,6 @@ import {
 } from "./generator";
 
 interface Props {
-  settings: Settings;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
   setRandomizerConfig: React.Dispatch<React.SetStateAction<Randomizer>>;
@@ -79,7 +78,6 @@ interface CountFieldProps {
   value: string;
   max: string;
   random: boolean;
-  lang: "en" | "cn";
   onChange: (patch: { value?: string; max?: string; random?: boolean }) => void;
 }
 
@@ -96,7 +94,6 @@ function CountField({
   value,
   max,
   random,
-  lang,
   onChange,
 }: CountFieldProps) {
   const store = (key: string, v: string) => {
@@ -145,18 +142,14 @@ function CountField({
         <button
           className={`w-7 h-7 rounded-md border-2 inline-flex items-center
             justify-center ${
-              random
+            random
                 ? "bg-randomize border-randomize"
                 : "border-border hover:border-border-hover"
             }`}
           title={
-            lang === "en"
-              ? random
-                ? "Random in a range (click for a fixed value)"
-                : "Click to pick a random value in a range"
-              : random
-                ? "范围内随机（点击改为固定值）"
-                : "点击改为在范围内随机"
+            random
+              ? "Random in a range (click for a fixed value)"
+              : "Click to pick a random value in a range"
           }
           onClick={() => {
             onChange({ random: !random });
@@ -171,21 +164,18 @@ function CountField({
 }
 
 export function RandomizerScreen({
-  settings,
   setRandomizer,
   randomizerConfig,
   setRandomizerConfig,
   currentId,
   setDirected,
 }: Props) {
-  const lang = settings.language;
-  const en = lang === "en";
   const info = kindInfo(randomizerConfig.kind);
   const grid = info.params === "grid";
   const err = validateRandomizer(randomizerConfig);
   const [genError, setGenError] = useState<string | undefined>(undefined);
   useEffect(() => setGenError(undefined), [randomizerConfig]);
-  const shownError = err !== undefined ? randErrText(err, lang) : genError;
+  const shownError = err !== undefined ? randErrText(err) : genError;
 
   const direction: RandomDirection = info.directedOnly
     ? "directed"
@@ -202,8 +192,8 @@ export function RandomizerScreen({
   return (
     <>
       <div
-        className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100]
-          flex font-jetbrains overflow-auto p-2"
+        className="fixed inset-0 bg-ovr-darkened bg-opacity-80 z-[100] flex
+          font-jetbrains overflow-auto p-2"
         onClick={() => setRandomizer(false)}
       >
         <div
@@ -214,9 +204,7 @@ export function RandomizerScreen({
         >
           <div className="flex justify-between items-center">
             <h4 className="text-base font-semibold">
-              {settings.language == "en"
-                ? "Randomizer Configuration"
-                : "随机化配置"}
+              Randomizer Configuration
             </h4>
             <div>
               <button
@@ -231,7 +219,7 @@ export function RandomizerScreen({
                   localStorage.setItem("randomizerIndexing", "0");
                 }}
               >
-                {settings.language == "en" ? "0-indexed" : "0-索引"}
+                0-indexed
               </button>
               <button
                 className={
@@ -245,7 +233,7 @@ export function RandomizerScreen({
                   localStorage.setItem("randomizerIndexing", "1");
                 }}
               >
-                {settings.language == "en" ? "1-indexed" : "1-索引"}
+                1-indexed
               </button>
             </div>
           </div>
@@ -264,46 +252,39 @@ export function RandomizerScreen({
                       store("randomizerKind", k.id);
                     }}
                   >
-                    {k.name[lang]}
+                    {k.name}
                   </button>
                 ))}
               </div>
               <div className="text-xs font-light text-border-hover">
-                {info.hint[lang]}
+                {info.hint}
               </div>
             </div>
 
             <div className="flex justify-between items-center">
-              <div
-                title={
-                  en
-                    ? "Generating switches the whole editor to this direction"
-                    : "生成后整个编辑器会切换到该方向模式"
-                }
-              >
-                {en ? "Direction" : "方向"}
+              <div title="Generating switches the whole editor to this direction">
+                Direction
               </div>
               <div className="flex text-sm gap-1 items-center">
                 {info.directedOnly ? (
                   <span className="text-xs font-light text-border-hover">
-                    {en ? "(always directed)" : "（始终有向）"}
+                    (always directed)
                   </span>
                 ) : (
                   <></>
                 )}
                 {(
                   [
-                    ["undirected", en ? "Undirected" : "无向"],
-                    ["directed", en ? "Directed" : "有向"],
-                    ["random", en ? "Random" : "随机"],
+                    ["undirected", "Undirected"],
+                    ["directed", "Directed"],
+                    ["random", "Random"],
                   ] as [RandomDirection, string][]
                 ).map(([d, label]) => (
                   <button
                     key={d}
                     disabled={info.directedOnly}
                     className={`${chip(direction === d)} ${
-                      info.directedOnly ? "cursor-not-allowed opacity-60" : ""
-                    }`}
+                    info.directedOnly ? "cursor-not-allowed opacity-60" : "" }`}
                     onClick={() => {
                       setRandomizerConfig((c) => ({ ...c, direction: d }));
                       store("randomizerDirection", d);
@@ -316,21 +297,12 @@ export function RandomizerScreen({
             </div>
 
             <CountField
-              label={
-                grid
-                  ? en
-                    ? "Rows (r)"
-                    : "行数 (r)"
-                  : en
-                    ? "Node Count (n)"
-                    : "节点数 (n)"
-              }
+              label={grid ? "Rows (r)" : "Node Count (n)"}
               idBase="randomizerNodeCount"
               storeBase="randomizerNode"
               value={randomizerConfig.nodeCount}
               max={randomizerConfig.nodeCountMax}
               random={randomizerConfig.nodeRandom}
-              lang={settings.language}
               onChange={(p) =>
                 setRandomizerConfig((c) => ({
                   ...c,
@@ -345,21 +317,12 @@ export function RandomizerScreen({
               <></>
             ) : (
               <CountField
-                label={
-                  grid
-                    ? en
-                      ? "Cols (c)"
-                      : "列数 (c)"
-                    : en
-                      ? "Edge Count (m)"
-                      : "边数 (m)"
-                }
+                label={grid ? "Cols (c)" : "Edge Count (m)"}
                 idBase="randomizerEdgeCount"
                 storeBase="randomizerEdge"
                 value={randomizerConfig.edgeCount}
                 max={randomizerConfig.edgeCountMax}
                 random={randomizerConfig.edgeRandom}
-                lang={settings.language}
                 onChange={(p) =>
                   setRandomizerConfig((c) => ({
                     ...c,
@@ -375,9 +338,7 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>
-                  {settings.language == "en" ? "Connected" : "保证联通"}
-                </div>
+                <div>Connected</div>
                 <label className="relative inline w-12">
                   <input
                     type="checkbox"
@@ -413,12 +374,8 @@ export function RandomizerScreen({
 
             {info.id === "general" ? (
               <ToggleRow
-                label={en ? "Self-loops" : "允许自环"}
-                title={
-                  en
-                    ? "Allow edges from a node to itself (drawn, ignored by algorithms)"
-                    : "允许节点连向自身（会绘制，算法忽略）"
-                }
+                label="Self-loops"
+                title="Allow edges from a node to itself (drawn, ignored by algorithms)"
                 id="randomizerSelfLoops"
                 checked={randomizerConfig.selfLoops}
                 onChange={(v) => {
@@ -434,12 +391,8 @@ export function RandomizerScreen({
             info.id === "dag" ||
             info.id === "bipartite" ? (
               <ToggleRow
-                label={en ? "Multi-edges" : "允许重边"}
-                title={
-                  en
-                    ? "Allow repeated edges between the same pair of nodes"
-                    : "允许同一对节点之间有多条边"
-                }
+                label="Multi-edges"
+                title="Allow repeated edges between the same pair of nodes"
                 id="randomizerMultiEdges"
                 checked={randomizerConfig.multiEdges}
                 onChange={(v) => {
@@ -452,14 +405,8 @@ export function RandomizerScreen({
             )}
 
             <div className="flex justify-between items-center">
-              <div
-                title={
-                  en
-                    ? "Randomly relabel nodes and shuffle the edge order"
-                    : "随机重新编号节点并打乱边的顺序"
-                }
-              >
-                {en ? "Shuffle ids" : "打乱编号"}
+              <div title="Randomly relabel nodes and shuffle the edge order">
+                Shuffle ids
               </div>
               <label className="relative inline w-12">
                 <input
@@ -494,9 +441,7 @@ export function RandomizerScreen({
             </div>
 
             <div className="flex justify-between items-center">
-              <div>
-                {settings.language == "en" ? "Node Label" : "生成节点标签"}
-              </div>
+              <div>Node Label</div>
               <label className="relative inline w-12">
                 <input
                   type="checkbox"
@@ -533,11 +478,7 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>
-                  {settings.language == "en"
-                    ? "Inclusive Range [min, max]"
-                    : "闭区间 [min, max]"}
-                </div>
+                <div>Inclusive Range [min, max]</div>
                 <div className="flex space-x-3 items-center">
                   <input
                     type="text"
@@ -581,14 +522,8 @@ export function RandomizerScreen({
             )}
 
             <div className="flex justify-between items-center">
-              <div
-                title={
-                  en
-                    ? "Give every node a random integer weight (written to Node weights)"
-                    : "给每个点一个随机整数点权（写入点权）"
-                }
-              >
-                {en ? "Node Weights" : "生成点权"}
+              <div title="Give every node a random integer weight (written to Node weights)">
+                Node Weights
               </div>
               <label className="relative inline w-12">
                 <input
@@ -598,7 +533,10 @@ export function RandomizerScreen({
                   className="peer invisible"
                   onChange={() => {
                     const flipped = !randomizerConfig.hasNodeWeight;
-                    setRandomizerConfig((c) => ({ ...c, hasNodeWeight: flipped }));
+                    setRandomizerConfig((c) => ({
+                      ...c,
+                      hasNodeWeight: flipped,
+                    }));
                     store("randomizerHasNodeWeight", String(flipped));
                   }}
                 />
@@ -620,7 +558,7 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>{en ? "Weight range [min, max]" : "点权范围 [min, max]"}</div>
+                <div>Weight range [min, max]</div>
                 <div className="flex space-x-3 items-center">
                   <input
                     type="text"
@@ -656,14 +594,8 @@ export function RandomizerScreen({
             )}
 
             <div className="flex justify-between items-center">
-              <div
-                title={
-                  en
-                    ? "Give every edge a random integer weight (off = unweighted)"
-                    : "给每条边一个随机整数边权（关闭则无权）"
-                }
-              >
-                {en ? "Edge Weights" : "生成边权"}
+              <div title="Give every edge a random integer weight (off = unweighted)">
+                Edge Weights
               </div>
               <label className="relative inline w-12">
                 <input
@@ -701,11 +633,7 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>
-                  {en
-                    ? "Weight range [min, max]"
-                    : "边权范围 [min, max]"}
-                </div>
+                <div>Weight range [min, max]</div>
                 <div className="flex space-x-3 items-center">
                   <input
                     type="text"
@@ -753,28 +681,24 @@ export function RandomizerScreen({
 
           {shownError !== undefined ? (
             <div
-              className="border-2 border-format-bad-border rounded-md px-2
-                py-1 text-sm text-format-bad-border"
+              className="border-2 border-format-bad-border rounded-md px-2 py-1
+                text-sm text-format-bad-border"
             >
               {shownError}
             </div>
           ) : (
             <div className="text-sm font-light text-border-hover truncate">
-              {summarizeRandomizer(randomizerConfig, lang)}
+              {summarizeRandomizer(randomizerConfig)}
             </div>
           )}
 
           <div className="flex justify-around">
             <button
               className="h-7 bg-randomize hover:bg-randomize-hover rounded-md
-                px-2 py-1 inline-flex items-center justify-center
-                font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                px-2 py-1 inline-flex items-center justify-center font-semibold
+                disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={err !== undefined}
-              title={
-                settings.language == "en"
-                  ? "Generate into the current tab (overwrites it)"
-                  : "生成到当前标签页（覆盖当前输入）"
-              }
+              title="Generate into the current tab (overwrites it)"
               onClick={() => {
                 try {
                   const result = generateRandom(randomizerConfig);
@@ -790,7 +714,7 @@ export function RandomizerScreen({
                 }
               }}
             >
-              {settings.language == "en" ? "Generate" : "生成"}
+              Generate
             </button>
             <button
               className={`h-7 border-2 border-format-ok-border bg-block
@@ -801,7 +725,7 @@ export function RandomizerScreen({
                 setRandomizer(false);
               }}
             >
-              {settings.language == "en" ? "Exit" : "关闭"}
+              Exit
             </button>
           </div>
         </div>

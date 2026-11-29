@@ -75,11 +75,16 @@ function App() {
 
   useEffect(() => applySharedInputs(), []);
 
+  // NOTE: the language toggle was removed; drop the key it used to leave behind
+  useEffect(() => {
+    try {
+      localStorage.removeItem("language");
+    } catch {
+      // storage can be unavailable (private mode); nothing to clean up then
+    }
+  }, []);
+
   const [settings, setSettings] = useState<Settings>(() => ({
-    language:
-      localStorage.getItem("language") !== null
-        ? (localStorage.getItem("language")! as "en" | "cn")
-        : "en",
     drawMode: "move",
     expandedCanvas: false,
     markBorder: "double",
@@ -275,7 +280,6 @@ function App() {
         {init ? (
           <ModalPortal>
             <InitScreen
-              settings={settings}
               setInit={setInit}
               testCaseNumber={testCaseNumber}
               setTestCaseNumber={setTestCaseNumber}
@@ -291,7 +295,6 @@ function App() {
         {randomizer ? (
           <ModalPortal>
             <RandomizerScreen
-              settings={settings}
               setRandomizer={setRandomizer}
               randomizerConfig={randomizerConfig}
               setRandomizerConfig={setRandomizerConfig}
@@ -320,7 +323,7 @@ function App() {
 
         {importOpen ? (
           <ModalPortal>
-            <ImportScreen settings={settings} setImport={setImportOpen} />
+            <ImportScreen setImport={setImportOpen} />
           </ModalPortal>
         ) : (
           <></>
@@ -328,17 +331,13 @@ function App() {
 
         {shortcutsOpen ? (
           <ModalPortal>
-            <ShortcutsScreen
-              settings={settings}
-              close={() => setShortcutsOpen(false)}
-            />
+            <ShortcutsScreen close={() => setShortcutsOpen(false)} />
           </ModalPortal>
         ) : (
           <></>
         )}
 
         <InputTabs
-          settings={settings}
           tabs={tabs}
           setTabs={setTabs}
           inputs={inputs}
@@ -381,8 +380,6 @@ function App() {
         )}
 
         <CornerBar
-          settings={settings}
-          setSettings={setSettings}
           onShortcuts={() => setShortcutsOpen(true)}
           extra={
             <ShareButtons

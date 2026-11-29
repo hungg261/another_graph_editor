@@ -12,13 +12,7 @@ interface Props {
 /* NOTE: Share (graph only), a ▾ menu for the full-session link, and Import.
  * Lives in the corner bar.
  */
-export function ShareButtons({
-  settings,
-  directed,
-  tabs,
-  testCases,
-}: Props) {
-  const en = settings.language === "en";
+export function ShareButtons({ settings, directed, tabs, testCases }: Props) {
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [copied, setCopied] = useState<ShareMode | undefined>(undefined);
   const ref = useRef<HTMLDivElement>(null);
@@ -60,9 +54,7 @@ export function ShareButtons({
       className="w-full text-left px-2 py-1 rounded-md hover:bg-clear-hover"
       onClick={() => share(mode)}
     >
-      <div className="text-sm">
-        {copied === mode ? (en ? "Copied!" : "已复制!") : title}
-      </div>
+      <div className="text-sm">{copied === mode ? "Copied!" : title}</div>
       <div className="text-xs opacity-70">{desc}</div>
     </button>
   );
@@ -78,17 +70,13 @@ export function ShareButtons({
           >
             {item(
               "graph",
-              en ? "Copy link: graph only" : "复制链接：仅图",
-              en ? "Just the input text of every tab." : "仅各标签页的输入文本。",
+              "Copy link: graph only",
+              "Just the input text of every tab.",
             )}
             {item(
               "session",
-              en
-                ? "Copy link: graph + algorithms + drawing"
-                : "复制链接：图 + 算法 + 绘制",
-              en
-                ? "Also enabled algorithms, node positions, paint, marks and pen strokes, so you can keep working."
-                : "同时包含已启用的算法、节点位置、涂色、标记和笔迹，可继续编辑。",
+              "Copy link: graph + algorithms + drawing",
+              "Also enabled algorithms, node positions, paint, marks and pen strokes, so you can keep working.",
             )}
           </div>
         ) : (
@@ -96,26 +84,15 @@ export function ShareButtons({
         )}
         <button
           className={`${btn} rounded-l-md`}
-          title={
-            en
-              ? "Copy a link that reopens these inputs"
-              : "复制可恢复当前输入的链接"
-          }
+          title="Copy a link that reopens these inputs"
           onClick={() => share("graph")}
         >
-          {copied === "graph"
-            ? en
-              ? "Copied!"
-              : "已复制!"
-            : en
-              ? "Share"
-              : "分享"}
+          {copied === "graph" ? "Copied!" : "Share"}
         </button>
         <button
           className={`${btn} rounded-r-md border-l-0 px-1 ${
-            menuOpen ? "border-border-hover" : ""
-          }`}
-          title={en ? "More share options" : "更多分享选项"}
+            menuOpen ? "border-border-hover" : "" }`}
+          title="More share options"
           onClick={() => setMenuOpen((o) => !o)}
         >
           ▾

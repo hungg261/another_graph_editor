@@ -7,7 +7,7 @@ import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
 import { HistoryEntry, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
 
-import { EdgesMode, InputFormat, Settings } from "../types";
+import { EdgesMode, InputFormat } from "../types";
 import { Graph, ParsedGraph } from "../types";
 import { TestCases } from "../types";
 import { Randomizer } from "../types";
@@ -43,7 +43,6 @@ interface InputSnapshot {
 }
 
 interface Props {
-  settings: Settings;
   key: number;
   testCases: TestCases;
   setTestCases: React.Dispatch<React.SetStateAction<TestCases>>;
@@ -56,7 +55,6 @@ interface Props {
 }
 
 export function GraphInput({
-  settings,
   testCases,
   setTestCases,
   inputId,
@@ -82,9 +80,9 @@ export function GraphInput({
       "graphInputRootsParChild",
     ];
     const filled = ids.some((id) => {
-      const el = document.getElementById(id + inputId) as
-        | HTMLTextAreaElement
-        | null;
+      const el = document.getElementById(
+        id + inputId,
+      ) as HTMLTextAreaElement | null;
       return el !== null && el.value.trim() !== "";
     });
     if (filled) setExtraOpen(true);
@@ -218,7 +216,9 @@ export function GraphInput({
 
     if (inputFormat === "edges") {
       const edgesText = (
-        document.getElementById("graphInputEdges" + inputId) as HTMLTextAreaElement
+        document.getElementById(
+          "graphInputEdges" + inputId,
+        ) as HTMLTextAreaElement
       ).value;
       const labelsText = (
         document.getElementById(
@@ -371,7 +371,7 @@ export function GraphInput({
   }, [inputId]);
 
   const needsSetup = randomizerConfig.nodeCount.trim() === "";
-  const summary = summarizeRandomizer(randomizerConfig, settings.language);
+  const summary = summarizeRandomizer(randomizerConfig);
 
   useEffect(() => {
     setTimeout(() => {
@@ -471,7 +471,6 @@ export function GraphInput({
     }
   };
 
-  const en = settings.language == "en";
   const inputFormat = testCases.get(inputId)?.inputFormat;
   const isParChild = inputFormat === "parentChild";
   const view: "edges" | "matrix" | "parentChild" = isParChild
@@ -555,7 +554,7 @@ export function GraphInput({
       set("graphInputRoots" + to, roots);
 
       if (out.warnings.length > 0) {
-        setConvertNote(out.warnings.map((w) => warningText(w, en)).join(" · "));
+        setConvertNote(out.warnings.map((w) => warningText(w)).join(" · "));
       }
     }
 
@@ -611,28 +610,19 @@ export function GraphInput({
 
   const errorText =
     errorLine === undefined
-      ? en
-        ? "Invalid input"
-        : "输入无效"
+      ? "Invalid input"
       : view === "matrix"
-        ? en
-          ? `line ${errorLine}: expected a square matrix of integers`
-          : `第 ${errorLine} 行：应为整数方阵`
-        : en
-          ? `line ${errorLine}: expected "u v [w]"`
-          : `第 ${errorLine} 行：应为 "u v [w]"`;
+        ? `line ${errorLine}: expected a square matrix of integers`
+        : `line ${errorLine}: expected "u v [w]"`;
 
-  const weightVsLabelInfo = en
-    ? "Node weight: an integer attached to a node. The algorithms use it " +
-      "(sw=, Σw=, Tree DP), it is drawn small at the node's top-right, and " +
-      "it can be exported as a line of node values.\n" +
-      "Node label: free text shown in a box above the node. It is only for " +
-      "display (names, notes) and no algorithm reads it."
-    : "点权：附在点上的整数。算法会使用它（sw=、Σw=、树形 DP），以小字显示在点的右上角，" +
-      "导出时也可以输出为一行点权。\n" +
-      "节点标签：显示在点上方方框里的任意文字，只用于展示（名字、备注），算法不会读取。";
+  const weightVsLabelInfo =
+    "Node weight: an integer attached to a node. The algorithms use it " +
+    "(sw=, Σw=, Tree DP), it is drawn small at the node's top-right, and " +
+    "it can be exported as a line of node values.\n" +
+    "Node label: free text shown in a box above the node. It is only for " +
+    "display (names, notes) and no algorithm reads it.";
 
-  const labelsPlaceholder = en ? "TIP: '_' -> empty label" : "提示：'_' -> 空标签";
+  const labelsPlaceholder = "TIP: '_' -> empty label";
 
   const sectionTitle = (text: string, visible: boolean) => (
     <h4 className={visible ? "text-base font-semibold" : "hidden"}>{text}</h4>
@@ -652,9 +642,9 @@ export function GraphInput({
         <div className="flex flex-wrap gap-1 text-sm">
           {(
             [
-              ["edges", en ? "Edges" : "边集"],
-              ["matrix", en ? "Matrix" : "矩阵"],
-              ["parentChild", en ? "Parent-Child" : "父-子"],
+              ["edges", "Edges"],
+              ["matrix", "Matrix"],
+              ["parentChild", "Parent-Child"],
             ] as ["edges" | "matrix" | "parentChild", string][]
           ).map(([v, label]) => (
             <button
@@ -669,16 +659,14 @@ export function GraphInput({
 
         {view === "matrix" ? (
           <div className="flex flex-wrap items-center gap-1 text-xs">
-            <span className="font-light text-border-hover">
-              {en ? "Nodes" : "点编号"}
-            </span>
+            <span className="font-light text-border-hover">Nodes</span>
             {([0, 1] as (0 | 1)[]).map((b) => (
               <button
                 key={b}
                 className={chip(matrixBase === b)}
                 onClick={() => chooseBase(b)}
               >
-                {en ? `${b}-indexed` : `${b}-索引`}
+                {`${b}-indexed`}
               </button>
             ))}
           </div>
@@ -689,22 +677,21 @@ export function GraphInput({
         {renumberPrompt ? (
           <div className="flex flex-col gap-1 text-xs">
             <span className="text-format-bad-border">
-              {en
-                ? "A matrix needs nodes named 0…n-1 or 1…n, so your nodes would be renumbered. Continue?"
-                : "矩阵要求点编号为 0…n-1 或 1…n，继续将重新编号。是否继续？"}
+              A matrix needs nodes named 0…n-1 or 1…n, so your nodes would be
+              renumbered. Continue?
             </span>
             <div className="flex gap-1">
               <button
                 className={chip(true)}
                 onClick={() => chooseView("matrix", true)}
               >
-                {en ? "Renumber" : "重新编号"}
+                Renumber
               </button>
               <button
                 className={chip(false)}
                 onClick={() => setRenumberPrompt(false)}
               >
-                {en ? "Cancel" : "取消"}
+                Cancel
               </button>
             </div>
           </div>
@@ -725,9 +712,7 @@ export function GraphInput({
           data-edges-mode={edgesMode}
           data-matrix-base={matrixBase}
           placeholder={
-            view === "matrix"
-              ? "[n]\na11 a12 ...\na21 a22 ..."
-              : "u v [w]\n..."
+            view === "matrix" ? "[n]\na11 a12 ...\na21 a22 ..." : "u v [w]\n..."
           }
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
@@ -741,7 +726,7 @@ export function GraphInput({
         )}
 
         <div className={isParChild ? "flex flex-col space-y-3" : "hidden"}>
-          {sectionTitle(en ? "Parent Array" : "父节点数组", true)}
+          {sectionTitle("Parent Array", true)}
           <textarea
             wrap="off"
             name="graphInputParent"
@@ -751,7 +736,7 @@ export function GraphInput({
             onKeyDown={handleTextAreaKeyDown}
             className={taClass(true)}
           ></textarea>
-          {sectionTitle(en ? "Child Array" : "子节点数组", true)}
+          {sectionTitle("Child Array", true)}
           <textarea
             wrap="off"
             name="graphInputChild"
@@ -762,7 +747,7 @@ export function GraphInput({
             onKeyDown={handleTextAreaKeyDown}
             className={taClass(true)}
           ></textarea>
-          {sectionTitle(en ? "Edge Labels" : "边标签", true)}
+          {sectionTitle("Edge Labels", true)}
           <textarea
             wrap="off"
             name="graphInputEdgeLabels"
@@ -774,10 +759,7 @@ export function GraphInput({
           ></textarea>
         </div>
 
-        <InfoTitle
-          title={en ? "Node Weights" : "点权"}
-          info={weightVsLabelInfo}
-        />
+        <InfoTitle title="Node Weights" info={weightVsLabelInfo} />
         <textarea
           wrap="off"
           name="graphInputNodeWeights"
@@ -785,9 +767,7 @@ export function GraphInput({
           rows={1}
           onChange={processNodeWeights}
           onKeyDown={handleTextAreaKeyDown}
-          placeholder={
-            en ? "e.g. 5 3 _ 8  ('_' = none)" : "例如 5 3 _ 8（'_' 表示无）"
-          }
+          placeholder="e.g. 5 3 _ 8  ('_' = none)"
           className={taClass(true)}
         ></textarea>
 
@@ -796,14 +776,10 @@ export function GraphInput({
             hover:text-text"
           onClick={() => setExtraOpen((o) => !o)}
         >
-          {extraOpen ? "▾" : "▸"}{" "}
-          {en ? "Node labels · Roots" : "标签 · 根"}
+          {extraOpen ? "▾" : "▸"} Node labels · Roots
         </button>
         <div className={extraOpen ? "flex flex-col space-y-3" : "hidden"}>
-          <InfoTitle
-            title={en ? "Node Labels" : "节点标签"}
-            info={weightVsLabelInfo}
-          />
+          <InfoTitle title="Node Labels" info={weightVsLabelInfo} />
           <textarea
             wrap="off"
             name="graphInputNodeLabelsEdges"
@@ -825,7 +801,7 @@ export function GraphInput({
             className={taClass(isParChild)}
           ></textarea>
 
-          {sectionTitle(en ? "Roots" : "根", !directed)}
+          {sectionTitle("Roots", !directed)}
           <textarea
             wrap="off"
             name="graphInputRootsEdges"
@@ -859,7 +835,7 @@ export function GraphInput({
           className="text-xs font-light text-border-hover truncate"
           title={sortedNodes.join(" ")}
         >
-          {sortedNodes.length} {en ? "nodes" : "个点"}
+          {sortedNodes.length} nodes
           {sortedNodes.length ? ": " + sortedNodes.join(" ") : ""}
         </div>
 
@@ -898,29 +874,24 @@ export function GraphInput({
               processGraphInput();
             }}
           >
-            {en ? "Clear" : "清除"}
+            Clear
           </button>
           <div
             className={`flex rounded-md overflow-hidden ${
-              needsSetup ? "animate-pulse" : ""
-            }`}
+              needsSetup ? "animate-pulse" : "" }`}
           >
             <button
               className="bg-randomize hover:bg-randomize-hover px-2 py-1
                 whitespace-nowrap"
-              title={
-                en
-                  ? "Generate a random graph into this tab (overwrites it)"
-                  : "生成随机图（覆盖当前输入）"
-              }
+              title="Generate a random graph into this tab (overwrites it)"
               onClick={fillRandomGraph}
             >
-              {en ? "Random" : "随机"}
+              Random
             </button>
             <button
               className="bg-randomize hover:bg-randomize-hover px-1.5 py-1
                 border-l-2 border-block"
-              title={en ? "Randomizer settings" : "随机化设置"}
+              title="Randomizer settings"
               onClick={() => setRandomizer(true)}
             >
               ⚙
@@ -930,7 +901,7 @@ export function GraphInput({
         <button
           className="text-left text-sm font-light text-border-hover
             hover:text-text truncate"
-          title={en ? "Randomizer settings" : "随机化设置"}
+          title="Randomizer settings"
           onClick={() => setRandomizer(true)}
         >
           {summary}

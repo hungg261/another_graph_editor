@@ -1,21 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Settings } from "../types";
 
 interface Props {
-  settings: Settings;
-  setSettings: React.Dispatch<React.SetStateAction<Settings>>;
   extra?: React.ReactNode;
   onShortcuts?: () => void;
 }
 
-// NOTE: compact language toggle + GitHub link in the bottom-left corner
-export function CornerBar({
-  settings,
-  setSettings,
-  extra,
-  onShortcuts,
-}: Props) {
-  const en = settings.language === "en";
+// NOTE: GitHub link, shortcuts and credits in the bottom-left corner
+export function CornerBar({ extra, onShortcuts }: Props) {
   const [creditsOpen, setCreditsOpen] = useState<boolean>(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -47,84 +38,53 @@ export function CornerBar({
     </a>
   );
 
-  const toggleLanguage = () => {
-    const next = settings.language === "en" ? "cn" : "en";
-    setSettings((s) => ({ ...s, language: next }));
-    localStorage.setItem("language", next);
-  };
-
   return (
     <div
       ref={barRef}
       className={`relative lg:fixed lg:bottom-2 lg:left-2 flex justify-center
         lg:justify-start space-x-2 z-20 font-jetbrains text-sm
         transition-opacity my-3 lg:my-0 ${
-          creditsOpen ? "opacity-100" : "opacity-70 hover:opacity-100"
-        }`}
+        creditsOpen ? "opacity-100" : "opacity-70 hover:opacity-100" }`}
     >
       {creditsOpen ? (
         <div
           className="absolute bottom-full mb-2 left-0 w-80 max-w-[90vw] z-30
-            max-h-[70vh] overflow-y-auto border-2 border-border-hover
-            rounded-lg bg-block shadow shadow-shadow px-3 py-2 text-xs
-            space-y-2"
+            max-h-[70vh] overflow-y-auto border-2 border-border-hover rounded-lg
+            bg-block shadow shadow-shadow px-3 py-2 text-xs space-y-2"
         >
-          <div className="font-semibold text-sm">
-            {en ? "Credits" : "致谢"}
-          </div>
+          <div className="font-semibold text-sm">Credits</div>
           <p>
-            {en ? "Fork of " : "本项目 fork 自 "}
+            Fork of{" "}
             {link(
               "https://github.com/anAcc22/another_graph_editor",
               "anAcc22/another_graph_editor",
-            )}
-            {en
-              ? " by anAcc22 (nyavim), MIT License. All credit for the original editor goes to its author."
-              : "，原作者 anAcc22（nyavim），MIT 许可证。原编辑器的功劳全部归原作者。"}
+            )}{" "}
+            by anAcc22 (nyavim), MIT License. All credit for the original editor
+            goes to its author.
           </p>
           <p>
-            {en ? "This fork: " : "本 fork："}
+            This fork:{" "}
             {link(
               "https://github.com/hungg261/another_graph_editor",
               "hungg261/another_graph_editor",
             )}
-            {en
-              ? ", a personal version with extra algorithms and CP tools."
-              : "，个人版本，增加了算法和竞赛工具。"}
+            , a personal version with extra algorithms and CP tools.
           </p>
           <p>
-            {en ? "Inspired by " : "灵感来自 "}
+            Inspired by{" "}
             {link(
               "https://csacademy.com/app/graph_editor/",
-              en ? "CS Academy's graph editor" : "CS Academy 图形编辑器",
+              "CS Academy's graph editor",
             )}
-            {en ? "." : "。"}
+            .
           </p>
         </div>
       ) : (
         <></>
       )}
-      <button
-        className="flex items-center h-7 px-2 border-2 border-border rounded-md
-          bg-block hover:border-border-hover"
-        title={settings.language === "en" ? "切换到中文" : "Switch to English"}
-        onClick={toggleLanguage}
-      >
-        <span
-          className={settings.language === "en" ? "text-selected" : "text-text"}
-        >
-          EN
-        </span>
-        <span className="mx-1">·</span>
-        <span
-          className={settings.language === "cn" ? "text-selected" : "text-text"}
-        >
-          中
-        </span>
-      </button>
       <a
-        className="flex items-center justify-center h-7 w-7 border-2 border-border
-          rounded-md bg-block hover:border-border-hover"
+        className="flex items-center justify-center h-7 w-7 border-2
+          border-border rounded-md bg-block hover:border-border-hover"
         href="https://github.com/hungg261/another_graph_editor"
         target="_blank"
         rel="noopener noreferrer"
@@ -152,8 +112,8 @@ export function CornerBar({
         <button
           className="flex items-center justify-center h-7 w-7 border-2
             border-border rounded-md bg-block hover:border-border-hover"
-          title={en ? "Keyboard shortcuts (Ctrl+/)" : "键盘快捷键 (Ctrl+/)"}
-          aria-label={en ? "Keyboard shortcuts" : "键盘快捷键"}
+          title="Keyboard shortcuts (Ctrl+/)"
+          aria-label="Keyboard shortcuts"
           onClick={onShortcuts}
         >
           <svg
@@ -164,14 +124,7 @@ export function CornerBar({
             xmlns="http://www.w3.org/2000/svg"
             className="stroke-text"
           >
-            <rect
-              x="2"
-              y="4"
-              width="20"
-              height="16"
-              rx="2"
-              strokeWidth="2"
-            />
+            <rect x="2" y="4" width="20" height="16" rx="2" strokeWidth="2" />
             <path
               d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"
               strokeWidth="2"
@@ -187,12 +140,11 @@ export function CornerBar({
       <button
         className={`flex items-center h-7 px-2 border-2 rounded-md bg-block
           hover:border-border-hover ${
-            creditsOpen ? "border-border-hover" : "border-border"
-          }`}
-        title={en ? "Credits" : "致谢"}
+          creditsOpen ? "border-border-hover" : "border-border" }`}
+        title="Credits"
         onClick={() => setCreditsOpen((o) => !o)}
       >
-        {en ? "Credits" : "致谢"}
+        Credits
       </button>
     </div>
   );

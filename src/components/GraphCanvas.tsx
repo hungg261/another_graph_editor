@@ -417,11 +417,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={
-                settings.language == "en"
-                  ? "Move (Alt+1): drag nodes, drag empty space to pan"
-                  : "移动 (Alt+1)：拖动点，拖动空白处平移"
-              }
+              title="Move (Alt+1): drag nodes, drag empty space to pan"
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -456,7 +452,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Paint (Alt+2)" : "涂 (Alt+2)"}
+              title="Paint (Alt+2)"
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -505,7 +501,7 @@ export function GraphCanvas({
                     hover:border-border-hover hover:bg-bg-tab-hover rounded-md
                     w-7 h-7 items-center justify-center active:bg-tab-active`
               }
-              title={settings.language == "en" ? "Pen (Alt+3)" : "画笔 (Alt+3)"}
+              title="Pen (Alt+3)"
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -543,7 +539,7 @@ export function GraphCanvas({
                     w-7 h-7 items-center justify-center active:bg-tab-active
                     pb-[5px]`
               }
-              title={settings.language == "en" ? "Eraser (Alt+4)" : "橡皮擦 (Alt+4)"}
+              title="Eraser (Alt+4)"
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -570,11 +566,7 @@ export function GraphCanvas({
                 text-lg hover:border-border-hover rounded-md w-7 h-7
                 items-center justify-center active:bg-tab-active pl-[0.45px]
                 pt-[0.1px]"
-              title={
-                settings.language == "en"
-                  ? "Clear ALL Annotations"
-                  : "清除所有笔迹"
-              }
+              title="Clear ALL Annotations"
               onClick={() => clearAnnotations()}
             >
               <svg
@@ -615,9 +607,7 @@ export function GraphCanvas({
                 hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
                 h-7 items-center justify-center active:bg-tab-active
                 disabled:opacity-40 disabled:pointer-events-none"
-              title={
-                settings.language == "en" ? "Undo (Ctrl+Z)" : "撤销 (Ctrl+Z)"
-              }
+              title="Undo (Ctrl+Z)"
               disabled={!undoable}
               onClick={undo}
             >
@@ -641,9 +631,7 @@ export function GraphCanvas({
                 hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
                 h-7 items-center justify-center active:bg-tab-active
                 disabled:opacity-40 disabled:pointer-events-none"
-              title={
-                settings.language == "en" ? "Redo (Ctrl+Y)" : "重做 (Ctrl+Y)"
-              }
+              title="Redo (Ctrl+Y)"
               disabled={!redoable}
               onClick={redo}
             >
@@ -671,11 +659,7 @@ export function GraphCanvas({
                 text-lg hover:border-border-hover hover:bg-bg-tab-hover
                 rounded-md w-7 h-7 items-center justify-center
                 active:bg-tab-active pb-0.5"
-              title={
-                settings.language == "en"
-                  ? "Expand/Contract Canvas"
-                  : "展开/收缩画布"
-              }
+              title="Expand/Contract Canvas"
               onClick={() => {
                 setSettings({
                   ...settings,
@@ -751,26 +735,18 @@ export function GraphCanvas({
           <button
             className="font-jetbrains text-sm mt-3 border-2 border-border
               rounded-lg px-2 py-1.5 hover:border-border-hover"
-            title={
-              settings.language == "en"
-                ? "Open a share code, link or file"
-                : "打开分享代码、链接或文件"
-            }
+            title="Open a share code, link or file"
             onClick={() => setImport(true)}
           >
-            {settings.language == "en" ? "Import" : "导入"}
+            Import
           </button>
           <button
             className="font-jetbrains text-sm mt-3 border-2 border-border
               rounded-lg px-2 py-1.5 hover:border-border-hover"
-            title={
-              settings.language == "en"
-                ? "Copy the graph as problem input (edge list, matrix, DOT…)"
-                : "将图导出为题目输入格式（边列表、矩阵、DOT…）"
-            }
+            title="Copy the graph as problem input (edge list, matrix, DOT…)"
             onClick={() => setExport(true)}
           >
-            {settings.language == "en" ? "Export" : "导出"}
+            Export
           </button>
           <div
             className="font-jetbrains text-sm mt-3 text-center border-2
@@ -778,7 +754,7 @@ export function GraphCanvas({
               hover:border-border-hover"
           >
             <div className="inline">
-              {settings.language == "en" ? "Download" : "下载"}
+              Download
             </div>
             <a
               onClick={() => setImageExport("png")}
@@ -802,7 +778,6 @@ export function GraphCanvas({
       {imageExport !== undefined ? (
         <ModalPortal>
           <ImageExportScreen
-            settings={settings}
             initialFormat={imageExport}
             close={() => setImageExport(undefined)}
             render={(format, opt) =>
