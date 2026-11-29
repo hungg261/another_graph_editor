@@ -3,7 +3,7 @@ import { Settings } from "../types";
 import { clamp } from "./utils";
 
 export interface GraphRenderer {
-  // 基础绘制属性
+  // Basic drawing attributes
   lineWidth: number;
   strokeStyle: string;
   fillStyle: string;
@@ -12,12 +12,12 @@ export interface GraphRenderer {
   font: string;
   lineCap: CanvasLineCap;
 
-  // Canvas全局操作
+  // Canvas-wide operations
   clearRect(x: number, y: number, width: number, height: number): void;
   globalCompositeOperation: GlobalCompositeOperation;
   setLineDash(segments: number[]): void;
 
-  // 路径操作
+  // Path operations
   beginPath(): void;
   closePath(): void;
   moveTo(x: number, y: number): void;
@@ -39,13 +39,13 @@ export interface GraphRenderer {
     y: number,
   ): void;
 
-  // 绘制操作
+  // Drawing operations
   fill(): void;
   stroke(): void;
   fillText(text: string, x: number, y: number, maxWidth?: number): void;
 
-  // 导出方法
-  getImage(): string; // 返回数据URL或SVG字符串
+  // Export methods
+  getImage(): string; // returns a data URL or an SVG string
 }
 
 export class CanvasRenderer implements GraphRenderer {
@@ -178,21 +178,21 @@ export class CanvasRenderer implements GraphRenderer {
 }
 
 export class SVGRenderer implements GraphRenderer {
-  // SVG属性
+  // SVG attributes
   private width: number;
   private height: number;
   private currentContent: string = "";
 
   static fontBase64: string = "";
 
-  // 暂存路径
+  // pending path
   private currentPath: string[] = [];
   private currentPathClosed: boolean = false;
   private currentPoint: { x: number; y: number } | null = null;
 
   private counter: number = 10000;
 
-  // 样式
+  // styles
   lineWidth: number = 1;
   strokeStyle: string = "black";
   fillStyle: string = "transparent";
@@ -325,7 +325,7 @@ export class SVGRenderer implements GraphRenderer {
     let path = this.currentPath.join(" ");
     if (!this.currentPathClosed) path += " Z";
 
-    // SVG 不太支持 destination-out 这种绘制方式，因此进行特判
+    // SVG does not support destination-out well, so it is special-cased
     if (this.globalCompositeOperation == "destination-out") {
       this.counter++;
       this.currentContent =
@@ -357,12 +357,12 @@ export class SVGRenderer implements GraphRenderer {
   }
 
   fillText(text: string, x: number, y: number): void {
-    // 文本对齐
+    // text alignment
     let anchor = "middle";
     if (this.textAlign === "left") anchor = "start";
     if (this.textAlign === "right") anchor = "end";
 
-    // 基线对齐
+    // baseline alignment
     let dominantBaseline = "middle";
     if (this.textBaseline === "top") dominantBaseline = "text-before-edge";
     if (this.textBaseline === "bottom") dominantBaseline = "text-after-edge";
@@ -612,14 +612,14 @@ export function drawLine(
     const E = mid(B, C);
     const F = mid(D, E); // point on curve at t=0.5
 
-    // 第一段 (P0, A, D, F)
+    // first segment (P0, A, D, F)
     ctx.beginPath();
     ctx.moveTo(P0.x, P0.y);
     ctx.bezierCurveTo(A.x, A.y, D.x, D.y, F.x, F.y);
     ctx.strokeStyle = ebccEdgeColor[0];
     ctx.stroke();
 
-    // 第二段 (F, E, C, P3)
+    // second segment (F, E, C, P3)
     ctx.beginPath();
     ctx.moveTo(F.x, F.y);
     ctx.bezierCurveTo(E.x, E.y, C.x, C.y, P3.x, P3.y);

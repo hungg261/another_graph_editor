@@ -2,7 +2,6 @@ import { formatNumber } from "./graphAlgoUtils";
 import { GraphInfo, SecondMstKind, Settings, TreeDpKind } from "../types";
 import {
   InfoKey,
-  Lang,
   algoInfo,
   shortestPathTitle,
   topoSortTitle,
@@ -29,11 +28,11 @@ export type NodeField =
 
 export type GroupId = "connectivity" | "paths" | "flow" | "trees";
 
-export const GROUPS: { id: GroupId; name: Record<Lang, string> }[] = [
-  { id: "connectivity", name: { en: "Connectivity", cn: "连通性" } },
-  { id: "paths", name: { en: "Paths & Cycles", cn: "路径与环" } },
-  { id: "flow", name: { en: "Flow & Matching", cn: "网络流与匹配" } },
-  { id: "trees", name: { en: "Trees", cn: "树" } },
+export const GROUPS: { id: GroupId; name: string }[] = [
+  { id: "connectivity", name: "Connectivity" },
+  { id: "paths", name: "Paths & Cycles" },
+  { id: "flow", name: "Flow & Matching" },
+  { id: "trees", name: "Trees" },
 ];
 
 export interface AlgoEntry {
@@ -41,33 +40,31 @@ export interface AlgoEntry {
   settingsName: keyof Settings;
   toggleId: string;
   applies: "directed" | "undirected" | "both";
-  name: (directed: boolean, lang: Lang) => string;
+  name: (directed: boolean) => string;
   // NOTE: name plus the live result, e.g. "Max Flow · flow=3"
   title?: (
     info: GraphInfo | undefined,
-    lang: Lang,
     directed: boolean,
   ) => string | undefined;
   info: (directed: boolean) => InfoKey;
   keywords: string[];
   // NOTE: true when the algorithm would show nothing for the current graph
   dimmed?: (info: GraphInfo | undefined) => boolean;
-  dimmedReason?: Record<Lang, string>;
+  dimmedReason?: string;
   inputs?: {
     field: NodeField;
-    label: Record<Lang, string>;
+    label: string;
     list?: boolean; // several node names, space separated
     numeric?: boolean; // a number instead of a node name
   }[];
   // NOTE: a row of chips that sets a settings field
   choice?: {
     field: "treeDpKind" | "secondMstKind";
-    options: { value: TreeDpKind | SecondMstKind; label: Record<Lang, string> }[];
+    options: { value: TreeDpKind | SecondMstKind; label: string }[];
   };
 }
 
-const tr = (en: string, cn: string) => (_: boolean, lang: Lang) =>
-  lang === "en" ? en : cn;
+const tr = (en: string) => () => en;
 
 const suffix = (base: string, extra: string | undefined) =>
   extra === undefined ? base : `${base} · ${extra}`;
@@ -76,35 +73,30 @@ type Gate = Pick<AlgoEntry, "dimmed" | "dimmedReason">;
 
 const NEEDS_TREE: Gate = {
   dimmed: (i) => i !== undefined && !i.hasTree,
-  dimmedReason: {
-    en: "Needs a tree component (connected, |E| = |V|-1, at least 2 nodes)",
-    cn: "需要至少一个树连通块（连通、|E| = |V|-1、至少 2 个点）",
-  },
+  dimmedReason:
+    "Needs a tree component (connected, |E| = |V|-1, at least 2 nodes)",
 };
 const NEEDS_NODE: Gate = {
   dimmed: (i) => i !== undefined && i.nodeCount < 1,
-  dimmedReason: { en: "Needs at least one node", cn: "至少需要一个点" },
+  dimmedReason: "Needs at least one node",
 };
 const NEEDS_TWO_NODES: Gate = {
   dimmed: (i) => i !== undefined && i.nodeCount < 2,
-  dimmedReason: { en: "Needs at least 2 nodes", cn: "至少需要 2 个点" },
+  dimmedReason: "Needs at least 2 nodes",
 };
 const NEEDS_EDGE: Gate = {
   dimmed: (i) => i !== undefined && i.edgeCount < 1,
-  dimmedReason: { en: "Needs at least one edge", cn: "至少需要一条边" },
+  dimmedReason: "Needs at least one edge",
 };
 
 const NEEDS_NUMERIC_EDGES: Gate = {
   dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
-  dimmedReason: {
-    en: "Needs a numeric weight on every edge",
-    cn: "需要每条边都有数值边权",
-  },
+  dimmedReason: "Needs a numeric weight on every edge",
 };
 
-const ROOT_INPUT: { field: NodeField; label: Record<Lang, string> } = {
+const ROOT_INPUT: { field: NodeField; label: string } = {
   field: "treeRoot",
-  label: { en: "Root", cn: "根" },
+  label: "Root",
 };
 
 export const ALGOS: AlgoEntry[] = [
@@ -114,81 +106,63 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showComponents",
     toggleId: "settingsComponents",
     applies: "both",
-    name: (d, lang) =>
-      d
-        ? lang === "en"
-          ? "Strongly Connected Components"
-          : "强连通分量"
-        : lang === "en"
-          ? "Components"
-          : "连通分量",
-    title: (info, lang, d) =>
+    name: (d) => (d ? "Strongly Connected Components" : "Components"),
+    title: (info, d) =>
       info?.compCount === undefined
         ? undefined
         : suffix(
-            d
-              ? lang === "en"
-                ? "Strongly Connected Components"
-                : "强连通分量"
-              : lang === "en"
-                ? "Components"
-                : "连通分量",
+            d ? "Strongly Connected Components" : "Components",
             String(info.compCount),
           ),
     info: (d) => (d ? "scc" : "components"),
-    keywords: ["components", "scc", "connected", "kosaraju", "连通", "强连通"],
+    keywords: ["components", "scc", "connected", "kosaraju"],
   },
   {
     group: "connectivity",
     settingsName: "showCondensation",
     toggleId: "settingsShowCondensation",
     applies: "directed",
-    name: tr("SCC Condensation", "缩点"),
-    title: (info, lang) =>
+    name: tr("SCC Condensation"),
+    title: (info) =>
       info?.sccCount === undefined
         ? undefined
-        : suffix(
-            lang === "en" ? "SCC Condensation" : "缩点",
-            `${info.sccCount} SCC`,
-          ),
+        : suffix("SCC Condensation", `${info.sccCount} SCC`),
     info: () => "condensation",
-    keywords: ["condensation", "scc", "tarjan", "dag", "缩点", "强连通"],
+    keywords: ["condensation", "scc", "tarjan", "dag"],
   },
   {
     group: "connectivity",
     settingsName: "showEBCC",
     toggleId: "settingsEBCC",
     applies: "undirected",
-    name: tr("Edge-Biconnected Components", "边双联通分量"),
+    name: tr("Edge-Biconnected Components"),
     info: () => "ebcc",
-    keywords: ["ebcc", "2-edge", "biconnected", "边双"],
+    keywords: ["ebcc", "2-edge", "biconnected"],
   },
   {
     group: "connectivity",
     settingsName: "showVBCC",
     toggleId: "settingsVBCC",
     applies: "undirected",
-    name: tr("Vertex-Biconnected Components", "点双联通分量"),
+    name: tr("Vertex-Biconnected Components"),
     info: () => "vbcc",
-    keywords: ["vbcc", "bcc", "biconnected", "block", "点双"],
+    keywords: ["vbcc", "bcc", "biconnected", "block"],
   },
   {
     group: "connectivity",
     settingsName: "showBridges",
     toggleId: "settingsBridges",
     applies: "undirected",
-    name: tr("Bridges and Cut Vertices", "割点和桥"),
-    title: (info, lang) =>
+    name: tr("Bridges and Cut Vertices"),
+    title: (info) =>
       info?.bridgeCount === undefined || info.cutCount === undefined
         ? undefined
         : suffix(
-            lang === "en" ? "Bridges and Cut Vertices" : "割点和桥",
-            lang === "en"
-              ? `${info.bridgeCount} bridges, ${info.cutCount} cuts`
-              : `${info.bridgeCount} 座桥, ${info.cutCount} 个割点`,
+            "Bridges and Cut Vertices",
+            `${info.bridgeCount} bridges, ${info.cutCount} cuts`,
           ),
     info: () => "bridges",
-    keywords: ["bridge", "cut vertex", "articulation", "tarjan", "割点", "桥"],
+    keywords: ["bridge", "cut vertex", "articulation", "tarjan"],
   },
 
   // --- paths & cycles ---
@@ -197,8 +171,8 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showShortestPaths",
     toggleId: "settingsShowShortestPaths",
     applies: "both",
-    name: tr("Shortest Paths", "最短路"),
-    title: (info, lang) => shortestPathTitle(info, lang),
+    name: tr("Shortest Paths"),
+    title: (info) => shortestPathTitle(info),
     info: () => "shortestPaths",
     keywords: [
       "shortest",
@@ -209,11 +183,10 @@ export const ALGOS: AlgoEntry[] = [
       "bellman",
       "ford",
       "sssp",
-      "最短路",
     ],
     inputs: [
-      { field: "spSource", label: { en: "Source", cn: "起点" } },
-      { field: "spTarget", label: { en: "Target", cn: "终点" } },
+      { field: "spSource", label: "Source" },
+      { field: "spTarget", label: "Target" },
     ],
     ...NEEDS_NODE,
   },
@@ -222,31 +195,28 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showTopoSort",
     toggleId: "settingsShowTopoSort",
     applies: "directed",
-    name: tr("Topological Sort", "拓扑排序"),
-    title: (info, lang) => topoSortTitle(info, lang),
+    name: tr("Topological Sort"),
+    title: (info) => topoSortTitle(info),
     info: () => "topoSort",
-    keywords: ["topological", "topo", "kahn", "dag", "order", "拓扑"],
+    keywords: ["topological", "topo", "kahn", "dag", "order"],
   },
   {
     group: "paths",
     settingsName: "showEuler",
     toggleId: "settingsShowEuler",
     applies: "both",
-    name: tr("Euler Path / Circuit", "欧拉路径 / 回路"),
-    title: (info, lang) => {
+    name: tr("Euler Path / Circuit"),
+    title: (info) => {
       if (info?.euler === undefined) return undefined;
       const words = {
-        circuit: { en: "circuit", cn: "回路" },
-        path: { en: "path", cn: "路径" },
-        none: { en: "none", cn: "不存在" },
+        circuit: "circuit",
+        path: "path",
+        none: "none",
       };
-      return suffix(
-        lang === "en" ? "Euler Path / Circuit" : "欧拉路径 / 回路",
-        words[info.euler][lang],
-      );
+      return suffix("Euler Path / Circuit", words[info.euler]);
     },
     info: () => "euler",
-    keywords: ["euler", "eulerian", "hierholzer", "circuit", "tour", "欧拉"],
+    keywords: ["euler", "eulerian", "hierholzer", "circuit", "tour"],
     ...NEEDS_EDGE,
   },
   {
@@ -254,11 +224,11 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showDfsOrder",
     toggleId: "settingsShowDfsOrder",
     applies: "both",
-    name: tr("DFS Order & Edge Types", "DFS 序与边分类"),
-    title: (info, lang, d) => {
+    name: tr("DFS Order & Edge Types"),
+    title: (info, d) => {
       const k = info?.dfsEdges;
       if (k === undefined) return undefined;
-      const base = lang === "en" ? "DFS Order & Edge Types" : "DFS 序与边分类";
+      const base = "DFS Order & Edge Types";
       return suffix(
         base,
         d ? `B${k.back} F${k.forward} C${k.cross}` : `${k.back} back`,
@@ -273,10 +243,8 @@ export const ALGOS: AlgoEntry[] = [
       "back edge",
       "forward",
       "cross",
-      "dfs序",
-      "返祖",
     ],
-    inputs: [{ field: "dfsRoot", label: { en: "Root", cn: "根" } }],
+    inputs: [{ field: "dfsRoot", label: "Root" }],
     ...NEEDS_NODE,
   },
   {
@@ -284,16 +252,16 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showCycle",
     toggleId: "settingsShowCycle",
     applies: "both",
-    name: tr("Shortest Cycle (Girth)", "最小环（围长）"),
-    title: (info, lang) => {
+    name: tr("Shortest Cycle (Girth)"),
+    title: (info) => {
       if (info?.girth === undefined) return undefined;
-      const base = lang === "en" ? "Shortest Cycle" : "最小环";
+      const base = "Shortest Cycle";
       return info.girth === null
-        ? suffix(base, lang === "en" ? "acyclic" : "无环")
+        ? suffix(base, "acyclic")
         : suffix(base, `girth=${info.girth}`);
     },
     info: () => "girth",
-    keywords: ["cycle", "girth", "loop", "最小环", "围长", "环"],
+    keywords: ["cycle", "girth", "loop"],
   },
 
   // --- flow & matching ---
@@ -302,19 +270,16 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showFlow",
     toggleId: "settingsShowFlow",
     applies: "both",
-    name: tr("Max Flow / Min Cut", "最大流 / 最小割"),
-    title: (info, lang) =>
+    name: tr("Max Flow / Min Cut"),
+    title: (info) =>
       info?.maxFlow === undefined
         ? undefined
-        : suffix(
-            lang === "en" ? "Max Flow / Min Cut" : "最大流 / 最小割",
-            `flow=${info.maxFlow}`,
-          ),
+        : suffix("Max Flow / Min Cut", `flow=${info.maxFlow}`),
     info: () => "maxFlow",
-    keywords: ["flow", "max flow", "min cut", "dinic", "network", "网络流", "最大流", "最小割"],
+    keywords: ["flow", "max flow", "min cut", "dinic", "network"],
     inputs: [
-      { field: "flowSource", label: { en: "Source", cn: "源点" } },
-      { field: "flowSink", label: { en: "Sink", cn: "汇点" } },
+      { field: "flowSource", label: "Source" },
+      { field: "flowSink", label: "Sink" },
     ],
     ...NEEDS_TWO_NODES,
   },
@@ -323,16 +288,15 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showMatching",
     toggleId: "settingsShowMatching",
     applies: "undirected",
-    name: tr("Bipartite Matching", "二分图匹配"),
-    title: (info, lang) => {
-      const base = lang === "en" ? "Bipartite Matching" : "二分图匹配";
-      if (info?.bipartite === false)
-        return suffix(base, lang === "en" ? "not bipartite" : "非二分图");
+    name: tr("Bipartite Matching"),
+    title: (info) => {
+      const base = "Bipartite Matching";
+      if (info?.bipartite === false) return suffix(base, "not bipartite");
       if (info?.matching === undefined) return undefined;
       return suffix(base, `|M|=${info.matching}`);
     },
     info: () => "matching",
-    keywords: ["matching", "bipartite", "hopcroft", "karp", "kuhn", "匹配", "二分图"],
+    keywords: ["matching", "bipartite", "hopcroft", "karp", "kuhn"],
   },
 
   // --- trees ---
@@ -341,16 +305,16 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showMSTs",
     toggleId: "settingsShowMSTs",
     applies: "undirected",
-    name: tr("Minimum Spanning Tree(s)", "最小生成树（森林）"),
-    title: (info, lang) =>
+    name: tr("Minimum Spanning Tree(s)"),
+    title: (info) =>
       info?.mstWeight === undefined
         ? undefined
         : suffix(
-            lang === "en" ? "Minimum Spanning Tree(s)" : "最小生成树（森林）",
-            `${lang === "en" ? "total" : "总权值"}=${formatNumber(info.mstWeight)}`,
+            "Minimum Spanning Tree(s)",
+            `${"total"}=${formatNumber(info.mstWeight)}`,
           ),
     info: () => "mst",
-    keywords: ["mst", "spanning", "kruskal", "prim", "最小生成树"],
+    keywords: ["mst", "spanning", "kruskal", "prim"],
     ...NEEDS_NUMERIC_EDGES,
   },
   {
@@ -358,17 +322,17 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showSecondMST",
     toggleId: "settingsShowSecondMST",
     applies: "undirected",
-    name: tr("Second Best MST", "次小生成树"),
-    title: (info, lang) => {
-      const base = lang === "en" ? "Second Best MST" : "次小生成树";
+    name: tr("Second Best MST"),
+    title: (info) => {
+      const base = "Second Best MST";
       if (info?.secondMst === undefined) return undefined;
       if (info.secondMst === null) {
-        return suffix(base, lang === "en" ? "none" : "不存在");
+        return suffix(base, "none");
       }
       const { weight, mstWeight } = info.secondMst;
       return suffix(
         base,
-        `${lang === "en" ? "total" : "总权值"}=${formatNumber(weight)} (+${formatNumber(weight - mstWeight)})`,
+        `${"total"}=${formatNumber(weight)} (+${formatNumber(weight - mstWeight)})`,
       );
     },
     info: () => "secondMst",
@@ -381,14 +345,12 @@ export const ALGOS: AlgoEntry[] = [
       "lca",
       "max edge",
       "strict",
-      "次小生成树",
-      "严格次小",
     ],
     choice: {
       field: "secondMstKind",
       options: [
-        { value: "strict", label: { en: "Strict (>)", cn: "严格 (>)" } },
-        { value: "nonstrict", label: { en: "Non-strict (≥)", cn: "非严格 (≥)" } },
+        { value: "strict", label: "Strict (>)" },
+        { value: "nonstrict", label: "Non-strict (≥)" },
       ],
     },
     ...NEEDS_NUMERIC_EDGES,
@@ -398,19 +360,19 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showMSTQuery",
     toggleId: "settingsShowMSTQuery",
     applies: "undirected",
-    name: tr("Interactive MST", "交互式最小生成树"),
-    title: (info, lang) => {
-      const base = lang === "en" ? "Interactive MST" : "交互式最小生成树";
+    name: tr("Interactive MST"),
+    title: (info) => {
+      const base = "Interactive MST";
       const q = info?.mstQuery;
       if (q === undefined) return undefined;
       if (q.status === "join") {
-        return suffix(base, lang === "en" ? "joins trees" : "连接两棵树");
+        return suffix(base, "joins trees");
       }
       if (q.status === "loop") {
-        return suffix(base, lang === "en" ? "self-loop" : "自环");
+        return suffix(base, "self-loop");
       }
       if (q.status === "keep") {
-        return suffix(base, lang === "en" ? "unchanged" : "不变");
+        return suffix(base, "unchanged");
       }
       return suffix(
         base,
@@ -426,14 +388,11 @@ export const ALGOS: AlgoEntry[] = [
       "kruskal",
       "cycle",
       "replace",
-      "交互",
-      "加边",
-      "最小生成树",
     ],
     inputs: [
-      { field: "mqU", label: { en: "Edge: u", cn: "边: u" } },
-      { field: "mqV", label: { en: "Edge: v", cn: "边: v" } },
-      { field: "mqW", label: { en: "Weight: w", cn: "权值: w" }, numeric: true },
+      { field: "mqU", label: "Edge: u" },
+      { field: "mqV", label: "Edge: v" },
+      { field: "mqW", label: "Weight: w", numeric: true },
     ],
     ...NEEDS_NUMERIC_EDGES,
   },
@@ -442,9 +401,9 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showTreeDiameter",
     toggleId: "settingsShowTreeDiameter",
     applies: "undirected",
-    name: tr("Tree Diameter", "树的直径"),
+    name: tr("Tree Diameter"),
     info: () => "treeDiameter",
-    keywords: ["diameter", "center", "longest path", "直径", "中心"],
+    keywords: ["diameter", "center", "longest path"],
     ...NEEDS_TREE,
   },
   {
@@ -452,13 +411,13 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showTreeInfo",
     toggleId: "settingsShowTreeInfo",
     applies: "undirected",
-    name: tr("Rooted Tree", "有根树"),
+    name: tr("Rooted Tree"),
     info: () => "rootedTree",
-    keywords: ["rooted", "depth", "subtree", "size", "lca", "ancestor", "深度", "子树", "祖先"],
+    keywords: ["rooted", "depth", "subtree", "size", "lca", "ancestor"],
     inputs: [
-      { field: "treeRoot", label: { en: "Root", cn: "根" } },
-      { field: "lcaU", label: { en: "LCA: u", cn: "LCA: u" } },
-      { field: "lcaV", label: { en: "LCA: v", cn: "LCA: v" } },
+      { field: "treeRoot", label: "Root" },
+      { field: "lcaU", label: "LCA: u" },
+      { field: "lcaV", label: "LCA: v" },
     ],
     ...NEEDS_TREE,
   },
@@ -467,9 +426,9 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showCentroid",
     toggleId: "settingsShowCentroid",
     applies: "undirected",
-    name: tr("Tree Centroid", "树的重心"),
+    name: tr("Tree Centroid"),
     info: () => "centroid",
-    keywords: ["centroid", "重心"],
+    keywords: ["centroid"],
     ...NEEDS_TREE,
   },
   {
@@ -477,20 +436,17 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showHLD",
     toggleId: "settingsShowHLD",
     applies: "undirected",
-    name: tr("Heavy-Light Decomposition", "树链剖分"),
-    title: (info, lang) =>
+    name: tr("Heavy-Light Decomposition"),
+    title: (info) =>
       info?.hldChains === undefined
         ? undefined
-        : suffix(
-            lang === "en" ? "Heavy-Light Decomposition" : "树链剖分",
-            lang === "en" ? `${info.hldChains} chains` : `${info.hldChains} 条链`,
-          ),
+        : suffix("Heavy-Light Decomposition", `${info.hldChains} chains`),
     info: () => "hld",
-    keywords: ["hld", "heavy light", "heavy-light", "chain", "pos", "树链剖分", "重链", "轻重链"],
+    keywords: ["hld", "heavy light", "heavy-light", "chain", "pos"],
     inputs: [
       ROOT_INPUT,
-      { field: "lcaU", label: { en: "Path: u", cn: "路径: u" } },
-      { field: "lcaV", label: { en: "Path: v", cn: "路径: v" } },
+      { field: "lcaU", label: "Path: u" },
+      { field: "lcaV", label: "Path: v" },
     ],
     ...NEEDS_TREE,
   },
@@ -499,16 +455,23 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showSack",
     toggleId: "settingsShowSack",
     applies: "undirected",
-    name: tr("Sack (DSU on Tree)", "树上启发式合并"),
-    title: (info, lang) =>
+    name: tr("Sack (DSU on Tree)"),
+    title: (info) =>
       info?.sackMoves === undefined
         ? undefined
         : suffix(
-            lang === "en" ? "Sack (DSU on Tree)" : "树上启发式合并",
+            "Sack (DSU on Tree)",
             `Σmoves=${info.sackMoves[0]} (n·log₂n≈${info.sackMoves[1]})`,
           ),
     info: () => "sack",
-    keywords: ["sack", "dsu on tree", "small to large", "small-to-large", "heavy child", "启发式合并", "dsu"],
+    keywords: [
+      "sack",
+      "dsu on tree",
+      "small to large",
+      "small-to-large",
+      "heavy child",
+      "dsu",
+    ],
     inputs: [ROOT_INPUT],
     ...NEEDS_TREE,
   },
@@ -517,16 +480,13 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showCentroidDecomp",
     toggleId: "settingsShowCentroidDecomp",
     applies: "undirected",
-    name: tr("Centroid Decomposition", "点分治"),
-    title: (info, lang) =>
+    name: tr("Centroid Decomposition"),
+    title: (info) =>
       info?.cdDepth === undefined
         ? undefined
-        : suffix(
-            lang === "en" ? "Centroid Decomposition" : "点分治",
-            `depth=${info.cdDepth}`,
-          ),
+        : suffix("Centroid Decomposition", `depth=${info.cdDepth}`),
     info: () => "centroidDecomp",
-    keywords: ["centroid decomposition", "centroid tree", "divide and conquer", "点分治", "点分树"],
+    keywords: ["centroid decomposition", "centroid tree", "divide and conquer"],
     ...NEEDS_TREE,
   },
   {
@@ -534,20 +494,14 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showVirtualTree",
     toggleId: "settingsShowVirtualTree",
     applies: "undirected",
-    name: tr("Virtual Tree", "虚树"),
-    title: (info, lang) =>
+    name: tr("Virtual Tree"),
+    title: (info) =>
       info?.vtSize === undefined
         ? undefined
-        : suffix(
-            lang === "en" ? "Virtual Tree" : "虚树",
-            lang === "en" ? `${info.vtSize} nodes` : `${info.vtSize} 个点`,
-          ),
+        : suffix("Virtual Tree", `${info.vtSize} nodes`),
     info: () => "virtualTree",
-    keywords: ["virtual tree", "auxiliary tree", "compressed tree", "虚树"],
-    inputs: [
-      ROOT_INPUT,
-      { field: "vtNodes", label: { en: "Keys", cn: "关键点" }, list: true },
-    ],
+    keywords: ["virtual tree", "auxiliary tree", "compressed tree"],
+    inputs: [ROOT_INPUT, { field: "vtNodes", label: "Keys", list: true }],
     ...NEEDS_TREE,
   },
   {
@@ -555,27 +509,27 @@ export const ALGOS: AlgoEntry[] = [
     settingsName: "showTreeDp",
     toggleId: "settingsShowTreeDp",
     applies: "undirected",
-    name: tr("Tree DP", "树形 DP"),
-    title: (info, lang) => {
+    name: tr("Tree DP"),
+    title: (info) => {
       if (info?.treeDp === undefined) return undefined;
       const words = {
-        mis: { en: "MIS", cn: "最大独立集" },
-        cover: { en: "cover", cn: "最小点覆盖" },
-        matching: { en: "matching", cn: "最大匹配" },
+        mis: "MIS",
+        cover: "cover",
+        matching: "matching",
       };
       return suffix(
-        lang === "en" ? "Tree DP" : "树形 DP",
-        `${words[info.treeDp.kind][lang]}=${info.treeDp.value}`,
+        "Tree DP",
+        `${words[info.treeDp.kind]}=${info.treeDp.value}`,
       );
     },
     info: () => "treeDp",
-    keywords: ["tree dp", "independent set", "vertex cover", "matching", "mis", "树形dp", "独立集", "点覆盖", "匹配"],
+    keywords: ["tree dp", "independent set", "vertex cover", "matching", "mis"],
     choice: {
       field: "treeDpKind",
       options: [
-        { value: "mis", label: { en: "MIS", cn: "独立集" } },
-        { value: "cover", label: { en: "Vertex cover", cn: "点覆盖" } },
-        { value: "matching", label: { en: "Matching", cn: "匹配" } },
+        { value: "mis", label: "MIS" },
+        { value: "cover", label: "Vertex cover" },
+        { value: "matching", label: "Matching" },
       ],
     },
     ...NEEDS_TREE,
@@ -590,21 +544,14 @@ export function entryTitle(
   a: AlgoEntry,
   directed: boolean,
   info: GraphInfo | undefined,
-  lang: Lang,
 ): string {
-  return a.title?.(info, lang, directed) ?? a.name(directed, lang);
+  return a.title?.(info, directed) ?? a.name(directed);
 }
 
 export function matchesQuery(a: AlgoEntry, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === "") return true;
-  const hay = [
-    a.name(false, "en"),
-    a.name(true, "en"),
-    a.name(false, "cn"),
-    a.name(true, "cn"),
-    ...a.keywords,
-  ]
+  const hay = [a.name(false), a.name(true), ...a.keywords]
     .join(" ")
     .toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));

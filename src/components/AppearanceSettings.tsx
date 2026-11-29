@@ -20,9 +20,9 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
         }
       >
         <SettingsToggleSection
-          title={settings.language == "en" ? "Theme" : "主题"}
-          leftLabel={settings.language == "en" ? "Light" : "亮"}
-          rightLabel={settings.language == "en" ? "Dark" : "暗"}
+          title="Theme"
+          leftLabel="Light"
+          rightLabel="Dark"
           toggleId={"settingsTheme"}
           settingsName={"darkMode"}
           settings={settings}
@@ -30,13 +30,9 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
         />
 
         <SettingsToggleSection
-          title={
-            settings.language == "en"
-              ? "Testcase Bounding Boxes"
-              : "测试用例边框"
-          }
-          leftLabel={settings.language == "en" ? "Hide" : "隐藏"}
-          rightLabel={settings.language == "en" ? "Show" : "展示"}
+          title="Testcase Bounding Boxes"
+          leftLabel="Hide"
+          rightLabel="Show"
           toggleId={"settingsBoundingBoxes"}
           settingsName={"testCaseBoundingBoxes"}
           settings={settings}
@@ -45,9 +41,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
 
         <hr className="border-dashed border-border" />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Node Radius" : "节点半径"}
-        </h4>
+        <h4 className="font-semibold">Node Radius</h4>
         <input
           type="range"
           min={0}
@@ -74,9 +68,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Font Size" : "字体大小"}
-        </h4>
+        <h4 className="font-semibold">Font Size</h4>
         <input
           type="range"
           min={0}
@@ -103,11 +95,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en"
-            ? "Line Thickness (Node)"
-            : "线条粗细 (节点)"}
-        </h4>
+        <h4 className="font-semibold">Line Thickness (Node)</h4>
         <input
           type="range"
           min={0}
@@ -137,11 +125,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en"
-            ? "Line Thickness (Edge)"
-            : "线条粗细 (边)"}
-        </h4>
+        <h4 className="font-semibold">Line Thickness (Edge)</h4>
         <input
           type="range"
           min={0}
@@ -171,9 +155,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Edge Length" : "边的长度"}
-        </h4>
+        <h4 className="font-semibold">Edge Length</h4>
         <input
           type="range"
           min={0}
@@ -200,11 +182,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en"
-            ? "Edge Label Separation"
-            : "边和标签的距离"}
-        </h4>
+        <h4 className="font-semibold">Edge Label Separation</h4>
         <input
           type="range"
           min={0}
@@ -237,9 +215,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
         <br />
         <hr className="border-dashed border-border" />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Pen Thickness" : "画笔粗细"}
-        </h4>
+        <h4 className="font-semibold">Pen Thickness</h4>
         <input
           type="range"
           min={0}
@@ -255,7 +231,8 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
             [&::-webkit-slider-thumb]:rounded-full
             [&::-moz-range-thumb]:bg-slider-thumb-canvas
             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4
-            [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+            [&::-moz-range-thumb]:border-none
+            [&::-moz-range-thumb]:rounded-full"
           onChange={(e) => {
             const newPenThickness = 1 + Number.parseInt(e.target.value);
             setSettings({
@@ -266,9 +243,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Pen Transparency" : "画笔透明度"}
-        </h4>
+        <h4 className="font-semibold">Pen Transparency</h4>
         <input
           type="range"
           min={0}
@@ -284,7 +259,8 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
             [&::-webkit-slider-thumb]:rounded-full
             [&::-moz-range-thumb]:bg-slider-thumb-canvas
             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4
-            [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+            [&::-moz-range-thumb]:border-none
+            [&::-moz-range-thumb]:rounded-full"
           onChange={(e) => {
             const newPenTransparency = Number.parseInt(e.target.value);
             setSettings({
@@ -298,9 +274,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Eraser Radius" : "橡皮擦半径"}
-        </h4>
+        <h4 className="font-semibold">Eraser Radius</h4>
         <input
           type="range"
           min={0}
@@ -316,7 +290,8 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
             [&::-webkit-slider-thumb]:rounded-full
             [&::-moz-range-thumb]:bg-slider-thumb-canvas
             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4
-            [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+            [&::-moz-range-thumb]:border-none
+            [&::-moz-range-thumb]:rounded-full"
           onChange={(e) => {
             const newEraserRadius = 10 + Number.parseInt(e.target.value);
             setSettings({
@@ -330,9 +305,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
         <br />
         <hr className="border-dashed border-border" />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Edge Tension" : "边的张力"}
-        </h4>
+        <h4 className="font-semibold">Edge Tension</h4>
         <input
           type="range"
           min={0}
@@ -348,7 +321,8 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
             [&::-webkit-slider-thumb]:rounded-full
             [&::-moz-range-thumb]:bg-slider-thumb-physics
             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4
-            [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+            [&::-moz-range-thumb]:border-none
+            [&::-moz-range-thumb]:rounded-full"
           onChange={(e) => {
             const newTension = 1.0 + Number.parseFloat(e.target.value);
             setSettings({
@@ -359,9 +333,7 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
           }}
         />
 
-        <h4 className="font-semibold">
-          {settings.language == "en" ? "Node Repulsion" : "节点斥力"}
-        </h4>
+        <h4 className="font-semibold">Node Repulsion</h4>
         <input
           type="range"
           min={0}
@@ -377,7 +349,8 @@ export function AppearanceSettings({ settings, setSettings }: Props) {
             [&::-webkit-slider-thumb]:rounded-full
             [&::-moz-range-thumb]:bg-slider-thumb-physics
             [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4
-            [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:rounded-full"
+            [&::-moz-range-thumb]:border-none
+            [&::-moz-range-thumb]:rounded-full"
           onChange={(e) => {
             const newNodeRepulsion = Number.parseFloat(e.target.value);
             setSettings({

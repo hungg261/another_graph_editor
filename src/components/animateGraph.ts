@@ -271,7 +271,6 @@ let inErase = false;
 let rainbowHue = 0;
 
 let settings: Settings = {
-  language: "en",
   drawMode: "move",
   expandedCanvas: false,
   markBorder: "double",

@@ -33,7 +33,6 @@ export type EdgesMode = "list" | "matrix";
 export type TestCases = Map<number, TestCase>;
 
 export interface Settings {
-  language: "en" | "cn";
   drawMode: "move" | "node" | "pen" | "erase";
   expandedCanvas: boolean;
   markBorder: MarkBorder;

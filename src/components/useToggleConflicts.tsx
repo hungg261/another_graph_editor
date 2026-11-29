@@ -12,7 +12,9 @@ interface Args {
 }
 
 function emitHover(key: Key | null) {
-  window.dispatchEvent(new CustomEvent<Key | null>("conflicthover", { detail: key }));
+  window.dispatchEvent(
+    new CustomEvent<Key | null>("conflicthover", { detail: key }),
+  );
 }
 
 /* NOTE: <<- Summary ->>
@@ -29,8 +31,6 @@ export function useToggleConflicts({
   setSettings,
   directed,
 }: Args) {
-  const lang = settings.language;
-  const en = lang === "en";
   const [hoverKey, setHoverKey] = useState<Key | null>(null);
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export function useToggleConflicts({
   const tooltip =
     conflicts.length === 0 ? undefined : (
       <>
-        <div>{en ? "Turning this on turns off:" : "开启后会关闭："}</div>
+        <div>Turning this on turns off:</div>
         <ul className="list-disc list-inside">
           {conflicts.map((k) => (
             <li
@@ -61,8 +61,8 @@ export function useToggleConflicts({
                 settings[k] ? "font-semibold text-format-bad-border" : ""
               }
             >
-              {settingName(k, directed, lang)}
-              {settings[k] ? (en ? " (on now)" : "（当前已开启）") : ""}
+              {settingName(k, directed)}
+              {settings[k] ? " (on now)" : ""}
             </li>
           ))}
         </ul>
