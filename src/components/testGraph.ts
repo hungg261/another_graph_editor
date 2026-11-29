@@ -50,3 +50,63 @@ export function makeGraph(
   const g = buildArcGraph(nodes, edges, edgeLabels, directed, new Set());
   return { nodes, edges, edgeLabels, g };
 }
+
+/* NOTE: small deterministic PRNG (mulberry32) so failures are reproducible */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* NOTE: random edge lines over nodes "1".."n"; every node is declared so
+ * isolated nodes exist. No self-loops; parallel edges only if `multi`. */
+export function randomLines(
+  seed: number,
+  n: number,
+  m: number,
+  opts: { multi?: boolean; weight?: [number, number] } = {},
+): string[] {
+  const r = rng(seed);
+  const lines: string[] = [];
+  for (let i = 1; i <= n; i++) lines.push(String(i));
+  const seen = new Set<string>();
+  for (let k = 0, tries = 0; k < m && tries < 20 * m + 20; tries++) {
+    const a = 1 + Math.floor(r() * n);
+    const b = 1 + Math.floor(r() * n);
+    if (a === b) continue;
+    const key = a + " " + b;
+    if (!opts.multi && seen.has(key)) continue;
+    seen.add(key);
+    if (opts.weight) {
+      const [lo, hi] = opts.weight;
+      lines.push(`${a} ${b} ${lo + Math.floor(r() * (hi - lo + 1))}`);
+    } else lines.push(key);
+    k++;
+  }
+  return lines;
+}
+
+/* NOTE: adjacency/reverse maps the way the app passes them to the older
+ * node/adj based builders (each undirected edge stored once, u -> v). */
+export function adjMaps(tg: TestGraph): {
+  adj: Map<string, string[]>;
+  rev: Map<string, string[]>;
+} {
+  const adj = new Map<string, string[]>();
+  const rev = new Map<string, string[]>();
+  for (const u of tg.nodes) {
+    adj.set(u, []);
+    rev.set(u, []);
+  }
+  for (const e of tg.edges) {
+    const [u, v] = e.split(" ");
+    adj.get(u)!.push(v);
+    rev.get(v)!.push(u);
+  }
+  return { adj, rev };
+}

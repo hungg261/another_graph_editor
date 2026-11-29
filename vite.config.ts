@@ -17,6 +17,12 @@ export default defineConfig({
   base: "/",
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/**/testGraph.ts"],
+      reporter: ["text-summary", "html"],
+    },
   },
 });
