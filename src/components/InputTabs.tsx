@@ -4,6 +4,9 @@ import { InputTab } from "./InputTab";
 import { createTestCase } from "./createTestCase";
 import { Randomizer } from "../types";
 import { StructureBuilder } from "./StructureBuilder";
+import { BuilderMode, BuilderModeSwitch } from "./BuilderModeSwitch";
+import { TransformPanel } from "./TransformPanel";
+import { toEdgeLines, toLabelLines } from "./graphTransforms";
 
 import { useEffect } from "react";
 
@@ -25,6 +28,8 @@ interface Props {
   randomizerConfig: Randomizer;
   relaxed: boolean;
   setRelaxed: (on: boolean) => void;
+  builderMode: BuilderMode;
+  setBuilderMode: (m: BuilderMode) => void;
   builderOpen: boolean;
   setBuilderOpen: React.Dispatch<React.SetStateAction<boolean>>;
   hiddenTabs: Set<number>;
@@ -49,6 +54,8 @@ export function InputTabs({
   randomizerConfig,
   relaxed,
   setRelaxed,
+  builderMode,
+  setBuilderMode,
   builderOpen,
   setBuilderOpen,
   hiddenTabs,
@@ -155,13 +162,50 @@ export function InputTabs({
           ))}
         </div>
 
-        {builderOpen ? (
+        {builderOpen && builderMode === "text" ? (
           <StructureBuilder
             key={currentId}
             currentId={currentId}
             relaxed={relaxed}
             setRelaxed={setRelaxed}
             close={() => setBuilderOpen(false)}
+            switcher={
+              <BuilderModeSwitch mode={builderMode} setMode={setBuilderMode} />
+            }
+          />
+        ) : (
+          <></>
+        )}
+        {builderOpen && builderMode === "graph" ? (
+          <TransformPanel
+            key={currentId}
+            graph={(() => {
+              const tc = testCases.get(currentId);
+              if (tc === undefined) return undefined;
+              return tc.inputFormat === "parentChild"
+                ? tc.graphParChild
+                : tc.graphEdges;
+            })()}
+            directed={directed}
+            close={() => setBuilderOpen(false)}
+            switcher={
+              <BuilderModeSwitch mode={builderMode} setMode={setBuilderMode} />
+            }
+            create={(r, emptyLabel) => {
+              createTestCase(
+                testCaseNumber,
+                setTestCaseNumber,
+                setTestCases,
+                setTabs,
+                setCurrentId,
+                {
+                  nodeLabels: toLabelLines(r, emptyLabel),
+                  roots: "",
+                  edges: toEdgeLines(r),
+                },
+                undefined,
+              );
+            }}
           />
         ) : (
           <></>

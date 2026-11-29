@@ -7,6 +7,7 @@ import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
 import { LayoutHint } from "./components/LayoutHint";
+import { BuilderMode } from "./components/BuilderModeSwitch";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
@@ -221,10 +222,14 @@ function App() {
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
   const [builderOpen, setBuilderOpen] = useState<boolean>(false);
+  const [builderMode, setBuilderMode] = useState<BuilderMode>("text");
   // NOTE: the panel works on one tab; another tab starts without it
   useEffect(() => setBuilderOpen(false), [currentId]);
   useEffect(() => {
-    const open = () => setBuilderOpen(true);
+    const open = () => {
+      setBuilderMode("text");
+      setBuilderOpen(true);
+    };
     window.addEventListener("openbuilder", open);
     return () => window.removeEventListener("openbuilder", open);
   }, []);
@@ -383,6 +388,8 @@ function App() {
           randomizerConfig={randomizerConfig}
           relaxed={settings.relaxedMode}
           setRelaxed={(on) => setSettings((s) => ({ ...s, relaxedMode: on }))}
+          builderMode={builderMode}
+          setBuilderMode={setBuilderMode}
           builderOpen={builderOpen}
           setBuilderOpen={setBuilderOpen}
           hiddenTabs={hiddenTabs}

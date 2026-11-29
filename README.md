@@ -32,7 +32,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | --- | --- |
 | **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
-| **Build from…** | Type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
+| **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
@@ -73,9 +73,10 @@ shortcut.
 ### Build from…
 
 The **Build…** button at the bottom of a tab (next to *Random*) opens a
-**Build from…** panel at the top of the left column, in place of the input
+**Build from…** panel with two halves, **From text** (this section) and
+**From graph** (the next one). The panel at the top of the left column, in place of the input
 boxes. Pick a structure and type one string per line: the tab turns into that
-structure **as you type** (it starts with an example), with a live node / edge
+structure **as you type** (on an empty tab it starts with an example; a tab that already has a graph keeps it until you change something in the panel), with a live node / edge
 count under the box. The tab becomes **directed** so edges point from parent to
 child, and **Undo** brings back what it held before (one step for the whole
 session). When you like the result, **Cancel** throws the changes away and puts the tab back as it was (no Undo step is left); **Done** closes the panel and keeps the
@@ -125,6 +126,31 @@ The **Numbers** group takes numbers (separated by blanks, commas or lines; at mo
 A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
 refused with a message instead of being drawn. Choosing another structure
 replaces an untouched example, but never text you typed.
+
+### Transform a graph
+
+The **From graph** half of the panel makes a new graph out of the one in the
+current tab. Pick a transformation: the panel shows the size of the result,
+and **Open in new tab** puts it into a new tab. The tab you came from is not
+touched, and the result is an ordinary graph, so it can be edited or
+transformed again. Directed / undirected stays as it is (the setting is shared
+by every tab), so a transformation that needs the other setting is greyed out
+with its reason. Self-loops are ignored, like in the algorithms.
+
+| Transformation | Needs | Result |
+| --- | --- | --- |
+| **Complement** | | The same nodes; two are joined exactly when they were not. Weights are dropped. |
+| **Transpose** | directed | Every edge `u → v` becomes `v → u`; weights are kept. |
+| **Line graph** | | One node per edge (named `1…m`, labelled with its ends); two are joined when the edges share an end, or, in a directed graph, when the first ends where the second starts. |
+| **Square** | | `u` and `v` are joined when they are at most 2 steps apart. |
+| **Transitive closure** | | `u → v` when `v` can be reached from `u` (undirected: when they share a component). |
+| **Condensation** | directed | One node per strongly connected component (`1…k`, sources first, labelled with its members) and an edge when an arrow goes from one to another: a DAG. |
+| **Bridge tree** | undirected | One node per 2-edge-connected component and one edge per bridge (a bridge keeps its weight). Parallel edges are not bridges. |
+| **Block-cut tree** | undirected | One node per block (`B1…Bk`, labelled with its members) and one per cut vertex (keeps its name), each block joined to the cut vertices inside it. |
+
+A result with more than 1500 nodes or 4000 edges is refused (the complement of
+a sparse graph with a hundred nodes is already that big).
+
 
 > [!IMPORTANT]
 > If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),
