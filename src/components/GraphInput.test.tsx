@@ -211,6 +211,8 @@ describe("GraphInput: Strings view", () => {
   const typeStrings = (text: string) =>
     fireEvent.change(stringsBox(), { target: { value: text } });
   const openStrings = () => fireEvent.click(chip("Strings"));
+  const pickStructure = (id: string) =>
+    fireEvent.change(screen.getByLabelText("Structure"), { target: { value: id } });
 
   it("opens with an example, directed, and builds the graph", () => {
     render(<Harness />);
@@ -248,15 +250,19 @@ describe("GraphInput: Strings view", () => {
     openStrings();
     typeStrings("ab\nb");
     expect([...graph().nodeLabels.values()].sort()).toEqual(["#1", "#2"]);
-    expect(graph().layers?.get("0")).toEqual([1, 3]);
-    expect(graph().layers?.get("2")).toEqual([3, 3]);
+    // NOTE: a and b under the root; the root sits between its two children
+    const place = graph().placement!;
+    expect(place.pos.get("0")).toEqual([0.5, 0]);
+    expect(place.pos.get("2")).toEqual([0, 2]);
+    expect(place.pos.get("3")).toEqual([1, 1]);
+    expect([place.width, place.height]).toEqual([2, 3]);
     expect(graph().auxLinks).toEqual([]);
   });
 
   it("Aho-Corasick brings dashed failure links, which can be hidden", () => {
     render(<Harness />);
     openStrings();
-    fireEvent.click(chip("Aho-Corasick"));
+    pickStructure("ahoCorasick");
     expect(graph().auxLinks!.some((a) => a.kind === "fail")).toBe(true);
     expect(screen.getByText(/dashed links/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText("failure links"));
@@ -266,18 +272,18 @@ describe("GraphInput: Strings view", () => {
   it("changing the structure swaps an untouched example, not the user's text", () => {
     render(<Harness />);
     openStrings();
-    fireEvent.click(chip("Bit trie"));
+    pickStructure("bitTrie");
     expect(stringsBox().value).toBe("1\n5\n6\n7");
     expect(stringsBox().getAttribute("data-kind")).toBe("bitTrie");
     typeStrings("2\n3");
-    fireEvent.click(chip("Trie"));
+    pickStructure("trie");
     expect(stringsBox().value).toBe("2\n3");
   });
 
   it("the bit trie width option rebuilds the graph", () => {
     render(<Harness />);
     openStrings();
-    fireEvent.click(chip("Bit trie"));
+    pickStructure("bitTrie");
     typeStrings("1");
     expect(graph().nodes).toHaveLength(2);
     fireEvent.change(screen.getByLabelText(/Bits/), { target: { value: "4" } });
@@ -288,7 +294,7 @@ describe("GraphInput: Strings view", () => {
   it("shows why a structure is refused and keeps a lone root", () => {
     render(<Harness />);
     openStrings();
-    fireEvent.click(chip("Suffix trie"));
+    pickStructure("suffixTrie");
     typeStrings("a".repeat(80));
     expect(screen.getByText(/Too big/)).toBeTruthy();
     expect(graph().nodes).toEqual(["0"]);
@@ -306,7 +312,7 @@ describe("GraphInput: Strings view", () => {
     );
     typeEdges("0 1 a\n1 2 b\n2 3 c");
     expect(graph().nodes).toHaveLength(4);
-    expect(graph().layers).toBeUndefined();
+    expect(graph().placement).toBeUndefined();
     expect(graph().auxLinks).toBeUndefined();
   });
 

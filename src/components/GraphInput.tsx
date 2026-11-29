@@ -7,6 +7,7 @@ import {
   initialMatrixBase,
   initialStrings,
 } from "./shareState";
+import { layoutStrings } from "./stringLayout";
 import {
   DEFAULT_OPTIONS,
   STRING_KINDS,
@@ -272,8 +273,12 @@ export function GraphInput({
     const build = strBuildRef.current;
     if (build === undefined) return;
     const pad = (i: number) => padNode(String(i), inputId, "edges");
-    const deepest = Math.max(...build.depth);
-    g.layers = new Map(build.depth.map((d, i) => [pad(i), [d, deepest]]));
+    const place = layoutStrings(build);
+    g.placement = {
+      pos: new Map(place.pos.map((p, i) => [pad(i), p])),
+      width: place.width,
+      height: place.height,
+    };
     g.auxLinks = build.aux.map((a) => ({
       u: pad(a.from),
       v: pad(a.to),
@@ -778,6 +783,15 @@ export function GraphInput({
           hover:bg-opacity-50`
     }`;
 
+  // NOTE: the view switcher: equal-width cells that share one row
+  const segChip = (selected: boolean) =>
+    `px-1 py-0.5 rounded-md flex-auto text-center whitespace-nowrap ${
+      selected
+        ? "bg-clear-hover"
+        : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+          hover:bg-opacity-50`
+    }`;
+
   const errorText =
     errorLine === undefined
       ? "Invalid input"
@@ -809,7 +823,10 @@ export function GraphInput({
             : "hidden"
         }
       >
-        <div className="flex flex-wrap gap-1 text-sm">
+        {/* NOTE: one row of equal chips; "Parent-Child" is shortened in the
+            narrow sidebar of mid-size windows (the full name stays as the
+            accessible name) */}
+        <div className="flex gap-1 text-xs">
           {(
             [
               ["edges", "Edges"],
@@ -820,10 +837,19 @@ export function GraphInput({
           ).map(([v, label]) => (
             <button
               key={v}
-              className={chip(view === v)}
+              aria-label={label}
+              title={label}
+              className={segChip(view === v)}
               onClick={() => chooseView(v)}
             >
-              {label}
+              {v === "parentChild" ? (
+                <>
+                  <span className="hidden xl:inline 2xl:hidden">Parent</span>
+                  <span className="xl:hidden 2xl:inline">{label}</span>
+                </>
+              ) : (
+                label
+              )}
             </button>
           ))}
         </div>
@@ -883,17 +909,23 @@ export function GraphInput({
 
         {view === "strings" ? (
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap gap-1 text-xs">
-              {STRING_KINDS.map((k) => (
-                <button
-                  key={k.id}
-                  className={chip(strKind === k.id)}
-                  onClick={() => chooseKind(k.id)}
-                >
-                  {k.name}
-                </button>
-              ))}
-            </div>
+            <label className="flex items-center gap-2 text-xs">
+              <span className="font-light">Structure</span>
+              <select
+                aria-label="Structure"
+                value={strKind}
+                onChange={(e) => chooseKind(e.target.value as StringKind)}
+                className="flex-1 min-w-0 bg-ovr font-jetbrains border-2
+                  border-border rounded-md px-1 py-0.5 focus:outline-none
+                  focus:border-border-active"
+              >
+                {STRING_KINDS.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="text-xs font-light">{kindInfo(strKind).hint}</div>
           </div>
         ) : (
@@ -1002,12 +1034,44 @@ export function GraphInput({
             </div>
             {strStatus !== undefined ? (
               <>
-                <div className="font-light text-border-hover">
-                  {strStatus.nodes} nodes · {strStatus.edges.length} edges
-                  {strStatus.aux.length > 0
-                    ? ` · ${strStatus.aux.length} dashed links`
-                    : ""}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-light text-border-hover">
+                    {strStatus.nodes} nodes · {strStatus.edges.length} edges
+                    {strStatus.aux.length > 0
+                      ? ` · ${strStatus.aux.length} dashed links`
+                      : ""}
+                  </span>
+                  <button
+                    className={chip(false)}
+                    title="Put every node back on its tidy place (also works in Lock Mode)"
+                    onClick={() =>
+                      window.dispatchEvent(new Event("arrangestrings"))
+                    }
+                  >
+                    Arrange
+                  </button>
                 </div>
+                {strStatus.aux.length > 0 ? (
+                  <div className="font-light">
+                    Dashed arrows:{" "}
+                    {[
+                      strStatus.aux.some((a) => a.kind === "fail")
+                        ? "blue = failure link"
+                        : "",
+                      strStatus.aux.some((a) => a.kind === "dict")
+                        ? "red = dictionary link"
+                        : "",
+                      strStatus.aux.some((a) => a.kind === "suffix")
+                        ? "blue = suffix link"
+                        : "",
+                    ]
+                      .filter((t) => t !== "")
+                      .join(", ")}
+                    .
+                  </div>
+                ) : (
+                  <></>
+                )}
                 {strStatus.error !== undefined ? (
                   <div className="text-format-bad-border">
                     {strStatus.error}

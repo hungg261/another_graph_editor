@@ -77,9 +77,20 @@ per line, and the tab shows the structure as an ordinary graph: you can switch
 to *Edges* or *Matrix* to get its edge list, share it, export it, or run the
 algorithms on it. Opening the view starts the tab **directed** (so edges point
 from parent to child) and fills in an example if the box is empty; **Undo**
-brings your previous input back. Nodes are named `0 … n-1` and the root is `0`;
-the layout puts every node on the row of its depth. Dashed arrows are drawn
-over the graph but are not edges, so algorithms ignore them.
+brings your previous input back. Nodes are named `0 … n-1` and the root is `0`.
+Dashed arrows are drawn over the graph but are not edges, so algorithms ignore
+them; a line under the box tells which colour is which.
+
+**Layout.** Each structure is placed on a tidy grid instead of being left to the
+physics. Trees (trie, bit trie, Aho-Corasick, suffix trie / tree) get one row
+per depth, the leaves in consecutive columns and every parent centred over its
+children, with siblings ordered by label (a bit trie has `0` on the left and
+`1` on the right). The suffix automaton gets one row per depth with the order
+inside a row chosen to cut crossings. Nodes are pulled to their place like in
+Grid Mode, so after dragging nodes around, **Arrange** puts them all back at
+once (it also works in Lock Mode). Several Strings tabs sit side by side. If a
+tree has more leaves than fit in the canvas the nodes squeeze together; use **Expand Canvas** or
+use fewer strings.
 
 | Structure | Input | Result |
 | --- | --- | --- |
