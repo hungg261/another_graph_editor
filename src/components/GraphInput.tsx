@@ -2,7 +2,22 @@ import { parseGraphInputEdges } from "./parseGraphInput";
 import { parseGraphInputParentChild } from "./parseGraphInput";
 import { parseGraphInputMatrix, parseNodeWeights } from "./parseGraphInput";
 import { useState, useEffect, useRef } from "react";
-import { initialEdgesMode, initialMatrixBase } from "./shareState";
+import {
+  initialEdgesMode,
+  initialMatrixBase,
+  initialStrings,
+} from "./shareState";
+import {
+  DEFAULT_OPTIONS,
+  STRING_KINDS,
+  StringBuild,
+  StringKind,
+  StringOptions,
+  buildStrings,
+  kindInfo,
+  toEdgeText,
+  toLabelsText,
+} from "./stringStructures";
 import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
 import { HistoryEntry, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
@@ -34,6 +49,7 @@ const SNAPSHOT_BOXES = [
   "graphInputNodeLabelsParChild",
   "graphInputRootsEdges",
   "graphInputRootsParChild",
+  "graphInputStrings",
 ];
 
 interface InputSnapshot {
@@ -42,6 +58,7 @@ interface InputSnapshot {
   matrixBase: 0 | 1;
   format: InputFormat;
   directed: boolean;
+  strings: { kind: StringKind; options: StringOptions };
 }
 
 interface Props {
@@ -148,6 +165,24 @@ export function GraphInput({
   const matrixBaseRef = useRef<0 | 1>(matrixBase);
   matrixBaseRef.current = matrixBase;
 
+  // NOTE: the Strings view: which structure, its options, and what the last
+  // build said (for the status line and the layered layout)
+  const sharedStrings = initialStrings(inputId);
+  const [strKind, setStrKind] = useState<StringKind>(
+    sharedStrings?.kind ?? "trie",
+  );
+  const [strOpts, setStrOpts] = useState<StringOptions>(
+    sharedStrings?.options ?? DEFAULT_OPTIONS,
+  );
+  const strKindRef = useRef<StringKind>(strKind);
+  strKindRef.current = strKind;
+  const strOptsRef = useRef<StringOptions>(strOpts);
+  strOptsRef.current = strOpts;
+  const [strStatus, setStrStatus] = useState<StringBuild | undefined>(
+    undefined,
+  );
+  const strBuildRef = useRef<StringBuild | undefined>(undefined);
+
   // NOTE: shown when the matrix would have to rename the nodes
   const [renumberPrompt, setRenumberPrompt] = useState<boolean>(false);
 
@@ -167,6 +202,7 @@ export function GraphInput({
       matrixBase: matrixBaseRef.current,
       format: tc.inputFormat,
       directed,
+      strings: { kind: strKindRef.current, options: strOptsRef.current },
     };
   };
 
@@ -185,6 +221,10 @@ export function GraphInput({
     setEdgesMode(snap.edgesMode);
     matrixBaseRef.current = snap.matrixBase;
     setMatrixBase(snap.matrixBase);
+    strKindRef.current = snap.strings.kind;
+    setStrKind(snap.strings.kind);
+    strOptsRef.current = snap.strings.options;
+    setStrOpts(snap.strings.options);
     setConvertNote(undefined);
     setRenumberPrompt(false);
     setFormat(snap.format);
@@ -202,6 +242,43 @@ export function GraphInput({
   const recordInput = () => {
     const snap = captureInput();
     if (snap !== undefined) pushHistory(inputEntry(snap));
+  };
+
+  const boxOf = (id: string) =>
+    document.getElementById(id + inputId) as HTMLTextAreaElement | null;
+
+  // NOTE: Strings view: builds the structure and writes it, as edges and node
+  // labels, into the boxes the normal parser reads
+  const regenerateStrings = () => {
+    const build = buildStrings(
+      strKindRef.current,
+      boxOf("graphInputStrings")?.value ?? "",
+      strOptsRef.current,
+    );
+    strBuildRef.current = build;
+    setStrStatus(build);
+    const edges = boxOf("graphInputEdges");
+    if (edges !== null) edges.value = toEdgeText(build);
+    const labels = boxOf("graphInputNodeLabelsEdges");
+    if (labels !== null) {
+      labels.value = toLabelsText(build, emptyRef.current.label);
+    }
+    const roots = boxOf("graphInputRootsEdges");
+    if (roots !== null) roots.value = "";
+  };
+
+  // NOTE: the layered layout and the dashed links come with the graph
+  const attachStrings = (g: Graph) => {
+    const build = strBuildRef.current;
+    if (build === undefined) return;
+    const pad = (i: number) => padNode(String(i), inputId, "edges");
+    const deepest = Math.max(...build.depth);
+    g.layers = new Map(build.depth.map((d, i) => [pad(i), [d, deepest]]));
+    g.auxLinks = build.aux.map((a) => ({
+      u: pad(a.from),
+      v: pad(a.to),
+      kind: a.kind,
+    }));
   };
 
   const processGraphInput = () => {
@@ -229,6 +306,7 @@ export function GraphInput({
     }
 
     if (inputFormat === "edges") {
+      if (edgesModeRef.current === "strings") regenerateStrings();
       const edgesText = (
         document.getElementById(
           "graphInputEdges" + inputId,
@@ -272,6 +350,9 @@ export function GraphInput({
         setInputStatus(true);
         setErrorLine(undefined);
         attachWeights(parsedGraph.graph!);
+        if (edgesModeRef.current === "strings") {
+          attachStrings(parsedGraph.graph!);
+        }
         setTestCases((testCases) => {
           const newTestCases = new Map(testCases);
           newTestCases.set(inputId, {
@@ -519,11 +600,13 @@ export function GraphInput({
 
   const inputFormat = testCases.get(inputId)?.inputFormat;
   const isParChild = inputFormat === "parentChild";
-  const view: "edges" | "matrix" | "parentChild" = isParChild
+  const view: "edges" | "matrix" | "parentChild" | "strings" = isParChild
     ? "parentChild"
     : edgesMode === "matrix"
       ? "matrix"
-      : "edges";
+      : edgesMode === "strings"
+        ? "strings"
+        : "edges";
 
   const setFormat = (format: "edges" | "parentChild") => {
     setTestCases((testCases) => {
@@ -543,7 +626,7 @@ export function GraphInput({
   // of the old one, so both views always describe the same graph. If the
   // current text is invalid there is no graph to convert and nothing changes.
   const chooseView = (
-    v: "edges" | "matrix" | "parentChild",
+    v: "edges" | "matrix" | "parentChild" | "strings",
     confirmedRenumber = false,
   ) => {
     if (v === view) return;
@@ -551,6 +634,22 @@ export function GraphInput({
     if (tc === undefined) return;
     setConvertNote(undefined);
     setRenumberPrompt(false);
+
+    // NOTE: the structure replaces the graph (undo brings it back). Arrows
+    // show which way the edges go, so it starts directed.
+    if (v === "strings") {
+      recordInput();
+      const box = boxOf("graphInputStrings");
+      if (box !== null && box.value.trim() === "") {
+        box.value = kindInfo(strKindRef.current).example;
+      }
+      if (!directed) setDirected(true);
+      setFormat("edges");
+      edgesModeRef.current = "strings";
+      setEdgesMode("strings");
+      setParseTick((t) => t + 1);
+      return;
+    }
 
     let base = matrixBaseRef.current;
 
@@ -616,6 +715,31 @@ export function GraphInput({
       edgesModeRef.current = v === "matrix" ? "matrix" : "list";
       setEdgesMode(edgesModeRef.current);
     }
+    setParseTick((t) => t + 1);
+  };
+
+  // NOTE: a new structure brings its own example unless the box holds
+  // something of the user's (an example of any structure counts as nothing)
+  const chooseKind = (k: StringKind) => {
+    if (k === strKind) return;
+    recordInput();
+    const box = boxOf("graphInputStrings");
+    if (
+      box !== null &&
+      (box.value.trim() === "" ||
+        STRING_KINDS.some((x) => x.example === box.value))
+    ) {
+      box.value = kindInfo(k).example;
+    }
+    strKindRef.current = k;
+    setStrKind(k);
+    setParseTick((t) => t + 1);
+  };
+
+  const setOption = (patch: Partial<StringOptions>) => {
+    const next = { ...strOptsRef.current, ...patch };
+    strOptsRef.current = next;
+    setStrOpts(next);
     setParseTick((t) => t + 1);
   };
 
@@ -691,7 +815,8 @@ export function GraphInput({
               ["edges", "Edges"],
               ["matrix", "Matrix"],
               ["parentChild", "Parent-Child"],
-            ] as ["edges" | "matrix" | "parentChild", string][]
+              ["strings", "Strings"],
+            ] as ["edges" | "matrix" | "parentChild" | "strings", string][]
           ).map(([v, label]) => (
             <button
               key={v}
@@ -756,6 +881,154 @@ export function GraphInput({
           <></>
         )}
 
+        {view === "strings" ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-1 text-xs">
+              {STRING_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  className={chip(strKind === k.id)}
+                  onClick={() => chooseKind(k.id)}
+                >
+                  {k.name}
+                </button>
+              ))}
+            </div>
+            <div className="text-xs font-light">{kindInfo(strKind).hint}</div>
+          </div>
+        ) : (
+          <></>
+        )}
+
+        {/* NOTE: always mounted, so Share and Undo can read it */}
+        <textarea
+          wrap="off"
+          name="graphInputStrings"
+          id={"graphInputStrings" + inputId}
+          data-kind={strKind}
+          data-options={JSON.stringify(strOpts)}
+          placeholder={kindInfo(strKind).placeholder}
+          onChange={processGraphInput}
+          onKeyDown={handleTextAreaKeyDown}
+          rows={6}
+          className={taClass(view === "strings")}
+        ></textarea>
+
+        {view === "strings" ? (
+          <div className="flex flex-col gap-1 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {strKind === "bitTrie" ? (
+                <label className="flex items-center gap-1">
+                  Bits
+                  <input
+                    type="number"
+                    min={0}
+                    max={64}
+                    value={strOpts.bits}
+                    title="Width of every number; 0 = just enough"
+                    onChange={(e) =>
+                      setOption({
+                        bits: Math.min(
+                          64,
+                          Math.max(0, Math.floor(Number(e.target.value)) || 0),
+                        ),
+                      })
+                    }
+                    className="bg-ovr border-2 border-border rounded-md px-1 w-14
+                      focus:outline-none focus:border-border-active"
+                  />
+                  <span className="font-light">(0 = auto)</span>
+                </label>
+              ) : (
+                <></>
+              )}
+              {strKind === "ahoCorasick" ? (
+                <>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={strOpts.fail}
+                      onChange={(e) => setOption({ fail: e.target.checked })}
+                    />
+                    failure links
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={strOpts.dict}
+                      onChange={(e) => setOption({ dict: e.target.checked })}
+                    />
+                    dictionary links
+                  </label>
+                </>
+              ) : (
+                <></>
+              )}
+              {strKind === "suffixTree" || strKind === "suffixAutomaton" ? (
+                <label className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={strOpts.suffix}
+                    onChange={(e) => setOption({ suffix: e.target.checked })}
+                  />
+                  suffix links
+                </label>
+              ) : (
+                <></>
+              )}
+              {strKind === "suffixTree" ? (
+                <label className="flex items-center gap-1">
+                  Label length
+                  <input
+                    type="number"
+                    min={1}
+                    max={40}
+                    value={strOpts.maxLabel}
+                    onChange={(e) =>
+                      setOption({
+                        maxLabel: Math.min(
+                          40,
+                          Math.max(1, Math.floor(Number(e.target.value)) || 1),
+                        ),
+                      })
+                    }
+                    className="bg-ovr border-2 border-border rounded-md px-1 w-14
+                      focus:outline-none focus:border-border-active"
+                  />
+                </label>
+              ) : (
+                <></>
+              )}
+            </div>
+            {strStatus !== undefined ? (
+              <>
+                <div className="font-light text-border-hover">
+                  {strStatus.nodes} nodes · {strStatus.edges.length} edges
+                  {strStatus.aux.length > 0
+                    ? ` · ${strStatus.aux.length} dashed links`
+                    : ""}
+                </div>
+                {strStatus.error !== undefined ? (
+                  <div className="text-format-bad-border">
+                    {strStatus.error}
+                  </div>
+                ) : (
+                  <></>
+                )}
+                {strStatus.warnings.map((w) => (
+                  <div key={w} className="font-light">
+                    {w}
+                  </div>
+                ))}
+              </>
+            ) : (
+              <></>
+            )}
+          </div>
+        ) : (
+          <></>
+        )}
+
         <textarea
           wrap="off"
           name="graphInputEdges"
@@ -770,9 +1043,9 @@ export function GraphInput({
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
           rows={8}
-          className={taClass(!isParChild, !inputStatus)}
+          className={taClass(!isParChild && view !== "strings", !inputStatus)}
         ></textarea>
-        {!inputStatus && !isParChild ? (
+        {!inputStatus && !isParChild && view !== "strings" ? (
           <div className="text-xs text-format-bad-border">{errorText}</div>
         ) : (
           <></>
@@ -918,7 +1191,7 @@ export function GraphInput({
               // labels and roots are kept)
               const boxes =
                 inputFormat === "edges"
-                  ? ["graphInputEdges"]
+                  ? [view === "strings" ? "graphInputStrings" : "graphInputEdges"]
                   : [
                       "graphInputParent",
                       "graphInputChild",

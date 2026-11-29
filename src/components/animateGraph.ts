@@ -3,6 +3,7 @@ import { Settings } from "../types";
 import {
   ColorMap,
   CutMap,
+  GhostEdge,
   LayerMap,
   BackedgeMap,
   BridgeMap,
@@ -381,6 +382,9 @@ let edgeCurvatureMap = new Map<string, number>();
 
 let colorMap: ColorMap | undefined = undefined;
 let layerMap: LayerMap | undefined = undefined;
+// NOTE: graphs built from strings bring their own layers and dashed links
+let stringLayers: LayerMap = new Map();
+let auxGhosts: GhostEdge[] = [];
 
 let backedgeMap: BackedgeMap | undefined = undefined;
 
@@ -757,13 +761,15 @@ function updateVelocities() {
       y: clamp((nodeMap.get(u)!.vel.y + ayB) * (1 - NODE_FRICTION), -100, 100),
     };
 
-    if (layerMap !== undefined) {
+    // NOTE: a node without a layer (another testcase's) moves freely
+    const layer = layerMap?.get(u);
+    if (layer !== undefined) {
       nodeMap.get(u)!.vel = {
         x: nodeMap.get(u)!.vel.x,
         y: 0,
       };
-      const depth = layerMap.get(u)![0];
-      const maxDepth = layerMap.get(u)![1];
+      const depth = layer[0];
+      const maxDepth = layer[1];
 
       let layerHeight = (nodeDist * 4) / 5;
 
@@ -916,6 +922,9 @@ function buildSettings(): void {
       mstMap = buildMSTs(nodes, edges, edgeLabels);
     }
   }
+
+  // NOTE: strings graphs are layered by their own depth, whatever the mode
+  if (layerMap === undefined && stringLayers.size > 0) layerMap = stringLayers;
 
   buildAlgoOverlay();
 }
@@ -1114,8 +1123,22 @@ export function updateGraph(testCases: TestCases) {
   let rawEdgeLabels = new Map<string, string>();
   let rawNodeLabels = new Map<string, string>();
   const rawNodeWeights = new Map<string, number>();
+  const rawLayers: LayerMap = new Map();
+  const rawAux: GhostEdge[] = [];
 
   testCases.forEach((testCase, caseId) => {
+    if (testCase.inputFormat === "edges") {
+      testCase.graphEdges.layers?.forEach((v, k) => rawLayers.set(k, v));
+      for (const a of testCase.graphEdges.auxLinks ?? []) {
+        rawAux.push({
+          u: a.u,
+          v: a.v,
+          label: a.kind === "suffix" ? "link" : a.kind,
+          highlight: a.kind === "dict" ? "alert" : "accent",
+        });
+      }
+    }
+
     if (testCase.inputFormat === "edges") {
       testCase.graphParChild.nodes.map((u) => nodesToConceal.add(u));
     } else {
@@ -1188,6 +1211,9 @@ export function updateGraph(testCases: TestCases) {
   }
 
   localStorage.setItem("isEdgeNumeric", isEdgeNumeric.toString());
+
+  stringLayers = rawLayers;
+  auxGhosts = rawAux;
 
   updateNodes(rawNodes);
   updateEdges(rawEdges, rawSelfLoops);
@@ -1615,7 +1641,7 @@ function renderEdges(renderer: GraphRenderer) {
 // NOTE: hypothetical edges of an algorithm (e.g. the edge added to an MST),
 // drawn dashed and bent like one more parallel edge so they stay visible
 function renderGhostEdges(renderer: GraphRenderer, seenEdges: Set<string>) {
-  for (const ghost of algoOverlay?.ghostEdges ?? []) {
+  for (const ghost of [...(algoOverlay?.ghostEdges ?? []), ...auxGhosts]) {
     let { u, v } = ghost;
     if (!nodeMap.has(u) || !nodeMap.has(v)) continue;
     if (nodesToConceal.has(u) || nodesToConceal.has(v)) continue;

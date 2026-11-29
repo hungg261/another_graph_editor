@@ -10,6 +10,7 @@ import { getDefaultGraph } from "./utils";
 vi.mock("./shareState", () => ({
   initialEdgesMode: () => "list",
   initialMatrixBase: () => 1,
+  initialStrings: () => undefined,
 }));
 
 import { GraphInput } from "./GraphInput";
@@ -40,6 +41,7 @@ const randomizer: Randomizer = {
 };
 
 let testCases: TestCases;
+let directedNow = false;
 
 function Harness({ directed: d = false }: { directed?: boolean }) {
   const [tcs, setTcs] = useState<TestCases>(
@@ -57,6 +59,7 @@ function Harness({ directed: d = false }: { directed?: boolean }) {
   );
   const [directed, setDirected] = useState(d);
   testCases = tcs;
+  directedNow = directed;
   return (
     <GraphInput
       key={0}
@@ -198,5 +201,138 @@ describe("GraphInput", () => {
     fireEvent.change(edgesBox(), { target: { value: "2\n0 5\n5 0" } });
     // NOTE: with "0" as the empty symbol the zeros are no edge, 5 is one
     expect(testCases.get(0)!.graphEdges.edges).toHaveLength(1);
+  });
+});
+
+describe("GraphInput: Strings view", () => {
+  const stringsBox = () =>
+    document.getElementById("graphInputStrings0") as HTMLTextAreaElement;
+  const graph = () => testCases.get(0)!.graphEdges;
+  const typeStrings = (text: string) =>
+    fireEvent.change(stringsBox(), { target: { value: text } });
+  const openStrings = () => fireEvent.click(chip("Strings"));
+
+  it("opens with an example, directed, and builds the graph", () => {
+    render(<Harness />);
+    openStrings();
+    expect(stringsBox().value).toBe("he\nshe\nhis\nhers");
+    expect(directedNow).toBe(true);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    expect(edgesBox().className).toContain("hidden");
+    expect(stringsBox().className).not.toContain("hidden");
+    // NOTE: he, she, his, hers: the root and 9 distinct prefixes
+    expect(graph().nodes).toHaveLength(10);
+    expect(graph().edges).toHaveLength(9);
+    expect(screen.getByText(/10 nodes · 9 edges/)).toBeTruthy();
+  });
+
+  it("keeps what the user already typed instead of the example", () => {
+    render(<Harness />);
+    fireEvent.change(stringsBox(), { target: { value: "abc" } });
+    openStrings();
+    expect(stringsBox().value).toBe("abc");
+    expect(graph().nodes).toHaveLength(4);
+  });
+
+  it("rebuilds the graph as the user types", () => {
+    render(<Harness />);
+    openStrings();
+    typeStrings("ab\nac");
+    expect(graph().nodes).toHaveLength(4);
+    expect(edgesBox().value).toBe("0 1 a\n1 2 b\n1 3 c");
+    expect([...graph().edgeLabels.values()].sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("labels the end of each word and gives layers", () => {
+    render(<Harness />);
+    openStrings();
+    typeStrings("ab\nb");
+    expect([...graph().nodeLabels.values()].sort()).toEqual(["#1", "#2"]);
+    expect(graph().layers?.get("0")).toEqual([1, 3]);
+    expect(graph().layers?.get("2")).toEqual([3, 3]);
+    expect(graph().auxLinks).toEqual([]);
+  });
+
+  it("Aho-Corasick brings dashed failure links, which can be hidden", () => {
+    render(<Harness />);
+    openStrings();
+    fireEvent.click(chip("Aho-Corasick"));
+    expect(graph().auxLinks!.some((a) => a.kind === "fail")).toBe(true);
+    expect(screen.getByText(/dashed links/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("failure links"));
+    expect(graph().auxLinks!.some((a) => a.kind === "fail")).toBe(false);
+  });
+
+  it("changing the structure swaps an untouched example, not the user's text", () => {
+    render(<Harness />);
+    openStrings();
+    fireEvent.click(chip("Bit trie"));
+    expect(stringsBox().value).toBe("1\n5\n6\n7");
+    expect(stringsBox().getAttribute("data-kind")).toBe("bitTrie");
+    typeStrings("2\n3");
+    fireEvent.click(chip("Trie"));
+    expect(stringsBox().value).toBe("2\n3");
+  });
+
+  it("the bit trie width option rebuilds the graph", () => {
+    render(<Harness />);
+    openStrings();
+    fireEvent.click(chip("Bit trie"));
+    typeStrings("1");
+    expect(graph().nodes).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText(/Bits/), { target: { value: "4" } });
+    expect(graph().nodes).toHaveLength(5);
+    expect(JSON.parse(stringsBox().getAttribute("data-options")!).bits).toBe(4);
+  });
+
+  it("shows why a structure is refused and keeps a lone root", () => {
+    render(<Harness />);
+    openStrings();
+    fireEvent.click(chip("Suffix trie"));
+    typeStrings("a".repeat(80));
+    expect(screen.getByText(/Too big/)).toBeTruthy();
+    expect(graph().nodes).toEqual(["0"]);
+  });
+
+  it("Strings -> Edges keeps the generated edges as ordinary text", () => {
+    render(<Harness />);
+    openStrings();
+    typeStrings("ab");
+    fireEvent.click(chip("Edges"));
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(edgesBox().className).not.toContain("hidden");
+    expect(edgesBox().value.split("\n")).toEqual(
+      expect.arrayContaining(["0 1 a", "1 2 b"]),
+    );
+    typeEdges("0 1 a\n1 2 b\n2 3 c");
+    expect(graph().nodes).toHaveLength(4);
+    expect(graph().layers).toBeUndefined();
+    expect(graph().auxLinks).toBeUndefined();
+  });
+
+  it("Strings -> Matrix converts the built graph", () => {
+    render(<Harness />);
+    openStrings();
+    typeStrings("a");
+    fireEvent.click(chip("Matrix"));
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("matrix");
+    expect(edgesBox().value.split("\n")).toHaveLength(2);
+  });
+
+  it("Clear empties the strings, not the generated edges box", () => {
+    render(<Harness />);
+    openStrings();
+    fireEvent.click(screen.getByText("Clear"));
+    expect(stringsBox().value).toBe("");
+    expect(graph().nodes).toEqual(["0"]);
+  });
+
+  it("works from Parent-Child too", () => {
+    render(<Harness />);
+    typeEdges("1 2");
+    fireEvent.click(chip("Parent-Child"));
+    openStrings();
+    expect(testCases.get(0)!.inputFormat).toBe("edges");
+    expect(graph().nodes.length).toBeGreaterThan(1);
   });
 });

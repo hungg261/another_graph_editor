@@ -30,7 +30,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 | Area | What you get |
 | --- | --- |
-| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
+| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, **strings built into a trie / suffix tree / automaton**, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
@@ -39,8 +39,8 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 ## Input
 
-Pick **Edges**, **Matrix** or **Parent-Child** at the top of a tab and type
-away. If the text cannot be parsed, the box turns red and names the first bad
+Pick **Edges**, **Matrix**, **Parent-Child** or **Strings** at the top of a tab
+and type away. If the text cannot be parsed, the box turns red and names the first bad
 line. Directed / undirected is switched on the row just below the tabs and
 applies to every tab. Switching between the three views **converts** the current graph (nodes,
 directions, labels) instead of re-reading the old text; the matrix view can lose
@@ -60,6 +60,7 @@ algorithms** and cannot be put in the parent/child view.
 | **Node weights** | Integers in sorted node order (paste an array `a` straight in), drawn small at the top-right of each node and used by the algorithms. The empty symbol (default `_`) skips a node. One box per tab, always visible and shared by all three views. |
 | **Node labels** | (Under the collapsed *Node labels · Roots*, which opens by itself when filled.) Free text shown in a box above a node, in sorted node order. Use the empty symbol (default `_`) to skip a node. Labels are only for display — no algorithm reads them. The **(i)** next to both titles explains the difference. |
 | **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
+| **Strings** | Type strings instead of edges and the tab builds a data structure from them (see below). |
 
 **Empty symbols.** The **∅** chip at the right of the *Edges / Matrix /
 Parent-Child* row opens one box each for the matrix, the node weights and the
@@ -68,6 +69,30 @@ They are shared by every tab, remembered in the browser and carried by share
 links (links made before this setting existed open with `0` for the matrix).
 A matrix that has `0` cells but no empty symbol shows a **Use 0 as empty**
 shortcut.
+
+### Strings view
+
+The **Strings** view turns text into a graph. Pick a structure, type one string
+per line, and the tab shows the structure as an ordinary graph: you can switch
+to *Edges* or *Matrix* to get its edge list, share it, export it, or run the
+algorithms on it. Opening the view starts the tab **directed** (so edges point
+from parent to child) and fills in an example if the box is empty; **Undo**
+brings your previous input back. Nodes are named `0 … n-1` and the root is `0`;
+the layout puts every node on the row of its depth. Dashed arrows are drawn
+over the graph but are not edges, so algorithms ignore them.
+
+| Structure | Input | Result |
+| --- | --- | --- |
+| **Trie** | One word per line. | One node per distinct prefix, edges labelled with a character. A word's last node is labelled `#k` (its line number; `#1,3` if words repeat). |
+| **Bit trie** | One non-negative integer per line (up to 64 bits). | Every number written in the same number of bits, most significant first, edges `0` / `1`. **Bits** sets the width (0 = just enough). A leaf is labelled `=v`. |
+| **Aho-Corasick** | One pattern per line. | The trie plus dashed **failure links** (longest proper suffix that is a prefix of some word) and **dictionary links** (nearest word ending that way, when it differs from the failure link). Links to the root are not drawn. Each kind can be switched off. |
+| **Suffix trie** | One string (only the first line is used). | All suffixes, one character per edge, ended by a terminator (`$`, or another character if `$` is in the text). A leaf is labelled `sK`, the suffix starting at position `K` (1-based). Limited to about 1500 nodes, so about 53 characters. |
+| **Suffix tree** | One string (the first line, up to 700 characters). | The suffix trie with paths compressed: an edge is a substring, cut to **Label length** characters followed by `…`. Dashed **suffix links** between internal nodes can be switched off. |
+| **Suffix automaton** | One string (the first line, up to 700 characters). | The smallest automaton of all substrings. A node is labelled with its `len`, and `★` marks the terminal states (those accepting a suffix). Edges with the same ends are merged (`a,b`). Dashed **suffix links** point to the next shorter class. |
+
+A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
+refused with a message instead of being drawn. Choosing another structure
+replaces an untouched example, but never text you typed.
 
 > [!IMPORTANT]
 > If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),
