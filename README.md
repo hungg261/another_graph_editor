@@ -34,7 +34,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
-| **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **Algorithms** | 23 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
@@ -127,6 +127,14 @@ A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
 refused with a message instead of being drawn. Choosing another structure
 replaces an untouched example, but never text you typed.
 
+<p align="center">
+    <img src="screenshots/buildFromText.png?" />
+</p>
+
+<p align="center">
+<em>Building an Aho-Corasick Automaton with Build from…</em>
+</p>
+
 ### Transform a graph
 
 The **From graph** half of the panel makes a new graph out of the one in the
@@ -160,9 +168,9 @@ a sparse graph with a hundred nodes is already that big).
 > **omit** that line when pasting edges. A matrix may keep its leading `n`.
 > For parent arrays, make sure `p` lines up with `c`.
 
-The **Init** button imports a whole test case in a common contest format
-(with or without node values, one or many testcases); node values go to
-**Node weights**.
+The **Init** button opens 10 built-in sample presets (with 0- / 1-indexed
+switching and a live preview, including multi-testcase and node-weight
+examples).
 
 <p align="center">
     <img src="screenshots/parentChild.png?" />
@@ -499,9 +507,11 @@ layout + modes + algorithms + drawings.
 Everything lives in the URL hash, so nothing is uploaded anywhere.
 
 The same data is available as a plain code: choose **Share code** in the
-Export dialog to copy it or **Download file** (readable JSON, `.age`). The
-**Import** button next to Export takes a pasted code or link, or an uploaded
-file, and replaces the current tabs with it.
+Export dialog (with the same **Graph only** / **Everything** presets and
+selective checkboxes, plus a live character count) to **Copy** it or
+**Download file** (readable JSON, `.age`). The **Import** button next to Export
+takes a pasted code or link, or an uploaded file, and replaces the current tabs
+with it.
 
 ### Image Download
 
