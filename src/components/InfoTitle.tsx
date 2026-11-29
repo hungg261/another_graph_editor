@@ -7,8 +7,17 @@ interface Props {
 
 // NOTE: section title with an optional (i) icon; hover or tap shows `info`
 export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
+  // NOTE: "Name · total=23": the part after the first " · " is a value, kept
+  // on one line at the right of the row instead of breaking in the middle
+  const [name, ...rest] = title.split(" · ");
+  const extra = rest.join(" · ");
+  // NOTE: a popover that stays open after a tap is closed when the pointer
+  // leaves, so it does not keep covering the toggle below
+  const closeOnLeave = (e: React.MouseEvent<HTMLElement>) => {
+    if (document.activeElement === e.currentTarget) e.currentTarget.blur();
+  };
   return (
-    <div className="relative flex items-center space-x-2">
+    <div className="relative flex items-center space-x-1.5">
       <h4
         className={
           dimmed
@@ -16,10 +25,14 @@ export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
             : "font-semibold text-base"
         }
       >
-        {dimmed ? <s>{title}</s> : title}
+        {dimmed ? <s>{name}</s> : name}
       </h4>
       {info ? (
-        <span className="group shrink-0 outline-none" tabIndex={0}>
+        <span
+          className="group shrink-0 outline-none"
+          tabIndex={0}
+          onMouseLeave={closeOnLeave}
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -36,7 +49,7 @@ export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
             />
           </svg>
           <div
-            className="absolute left-0 right-0 top-7 z-30 invisible
+            className="absolute left-0 right-0 top-full mt-1 z-30 invisible
               group-hover:visible group-focus:visible border-2
               border-border-hover rounded-lg bg-block px-2 py-1 text-xs
               font-normal whitespace-pre-line shadow-shadow shadow"
@@ -48,7 +61,11 @@ export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
         <></>
       )}
       {conflicts ? (
-        <span className="group shrink-0 outline-none" tabIndex={0}>
+        <span
+          className="group shrink-0 outline-none"
+          tabIndex={0}
+          onMouseLeave={closeOnLeave}
+        >
           <span
             className="text-xs leading-none border border-border-hover
               rounded px-1 text-border-hover hover:text-text
@@ -57,13 +74,24 @@ export function InfoTitle({ title, info, dimmed, conflicts }: Props) {
             ⇄
           </span>
           <div
-            className="absolute left-0 right-0 top-7 z-30 invisible
+            className="absolute left-0 right-0 top-full mt-1 z-30 invisible
               group-hover:visible group-focus:visible border-2
               border-border-hover rounded-lg bg-block px-2 py-1 text-xs
               font-normal shadow-shadow shadow"
           >
             {conflicts}
           </div>
+        </span>
+      ) : (
+        <></>
+      )}
+      {extra !== "" ? (
+        <span
+          className={`ml-auto shrink-0 whitespace-nowrap text-[11px] tracking-tight font-light ${
+            dimmed ? "text-border-hover" : ""
+          }`}
+        >
+          {extra}
         </span>
       ) : (
         <></>

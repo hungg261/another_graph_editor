@@ -311,7 +311,7 @@ export const ALGOS: AlgoEntry[] = [
         ? undefined
         : suffix(
             "Minimum Spanning Tree(s)",
-            `${"total"}=${formatNumber(info.mstWeight)}`,
+            `total=${formatNumber(info.mstWeight)}`,
           ),
     info: () => "mst",
     keywords: ["mst", "spanning", "kruskal", "prim"],
@@ -332,7 +332,7 @@ export const ALGOS: AlgoEntry[] = [
       const { weight, mstWeight } = info.secondMst;
       return suffix(
         base,
-        `${"total"}=${formatNumber(weight)} (+${formatNumber(weight - mstWeight)})`,
+        `total=${formatNumber(weight)} (+${formatNumber(weight - mstWeight)})`,
       );
     },
     info: () => "secondMst",

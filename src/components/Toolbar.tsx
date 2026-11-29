@@ -488,10 +488,10 @@ export function ToolOptions({ settings, setSettings }: Props) {
             </button>
           )}
           <span
-            className="text-xs opacity-70"
+            className="text-xs px-1.5 py-0.5 border border-border rounded cursor-help opacity-70"
             title="Basic Markdown: **bold**  *italic*  ~~strike~~  `code`  # heading  - list  1. list. No math or links."
           >
-            Basic Markdown
+            MD
           </span>
         </div>
       )}

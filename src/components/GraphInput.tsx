@@ -900,8 +900,8 @@ export function GraphInput({
         </div>
         <button
           className="text-left text-sm font-light text-border-hover
-            hover:text-text truncate"
-          title="Randomizer settings"
+            hover:text-text line-clamp-2 break-words"
+          title={`Randomizer settings: ${summary}`}
           onClick={() => setRandomizer(true)}
         >
           {summary}
