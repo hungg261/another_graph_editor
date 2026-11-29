@@ -6,6 +6,8 @@ import { GraphSettings } from "./components/GraphSettings";
 import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
+import { StructureBuilder } from "./components/StructureBuilder";
+import { LayoutHint } from "./components/LayoutHint";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
@@ -219,6 +221,12 @@ function App() {
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
+  const [builderOpen, setBuilderOpen] = useState<boolean>(false);
+  useEffect(() => {
+    const open = () => setBuilderOpen(true);
+    window.addEventListener("openbuilder", open);
+    return () => window.removeEventListener("openbuilder", open);
+  }, []);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
 
   useShortcuts(setSettings, () => setShortcutsOpen((open) => !open));
@@ -309,6 +317,19 @@ function App() {
           <></>
         )}
 
+        {builderOpen ? (
+          <ModalPortal>
+            <StructureBuilder
+              close={() => setBuilderOpen(false)}
+              currentId={currentId}
+            />
+          </ModalPortal>
+        ) : (
+          <></>
+        )}
+
+        <LayoutHint settings={settings} setSettings={setSettings} />
+
         {randomizer ? (
           <ModalPortal>
             <RandomizerScreen
@@ -390,6 +411,9 @@ function App() {
           <></>
         ) : (
           <GraphSettings
+            hasPlacement={[...testCases.values()].some(
+              (t) => t.graphEdges.placement !== undefined,
+            )}
             directed={directed}
             settings={settings}
             setSettings={setSettings}

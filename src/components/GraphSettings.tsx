@@ -4,12 +4,18 @@ import { AppearanceSettings } from "./AppearanceSettings";
 import { ModeSettings } from "./ModeSettings";
 
 interface Props {
+  hasPlacement?: boolean; // a built structure is on the canvas
   directed: boolean;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
 }
 
-export function GraphSettings({ directed, settings, setSettings }: Props) {
+export function GraphSettings({
+  hasPlacement,
+  directed,
+  settings,
+  setSettings,
+}: Props) {
   return (
     <div
       className="font-jetbrains flex flex-col hover:border-border-hover
@@ -80,6 +86,7 @@ export function GraphSettings({ directed, settings, setSettings }: Props) {
         </div>
       </div>
       <ModeSettings
+        hasPlacement={hasPlacement}
         directed={directed}
         settings={settings}
         setSettings={setSettings}

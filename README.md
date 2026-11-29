@@ -30,16 +30,17 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 | Area | What you get |
 | --- | --- |
-| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, **strings built into a trie / suffix tree / automaton**, node labels, edge weights, multiple testcases (tabs) |
+| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
-| **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
+| **Build from…** | Type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree or suffix automaton as a graph, tidily laid out |
+| **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
 ## Input
 
-Pick **Edges**, **Matrix**, **Parent-Child** or **Strings** at the top of a tab
+Pick **Edges**, **Matrix** or **Parent-Child** at the top of a tab
 and type away. If the text cannot be parsed, the box turns red and names the first bad
 line. Directed / undirected is switched on the row just below the tabs and
 applies to every tab. Switching between the three views **converts** the current graph (nodes,
@@ -60,7 +61,6 @@ algorithms** and cannot be put in the parent/child view.
 | **Node weights** | Integers in sorted node order (paste an array `a` straight in), drawn small at the top-right of each node and used by the algorithms. The empty symbol (default `_`) skips a node. One box per tab, always visible and shared by all three views. |
 | **Node labels** | (Under the collapsed *Node labels · Roots*, which opens by itself when filled.) Free text shown in a box above a node, in sorted node order. Use the empty symbol (default `_`) to skip a node. Labels are only for display — no algorithm reads them. The **(i)** next to both titles explains the difference. |
 | **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
-| **Strings** | Type strings instead of edges and the tab builds a data structure from them (see below). |
 
 **Empty symbols.** The **∅** chip at the right of the *Edges / Matrix /
 Parent-Child* row opens one box each for the matrix, the node weights and the
@@ -70,13 +70,17 @@ links (links made before this setting existed open with `0` for the matrix).
 A matrix that has `0` cells but no empty symbol shows a **Use 0 as empty**
 shortcut.
 
-### Strings view
+### Build from…
 
-The **Strings** view turns text into a graph. Pick a structure, type one string
-per line, and the tab shows the structure as an ordinary graph: you can switch
-to *Edges* or *Matrix* to get its edge list, share it, export it, or run the
-algorithms on it. Opening the view starts the tab **directed** (so edges point
-from parent to child) and fills in an example if the box is empty; **Undo**
+The **Build…** button at the bottom of a tab (next to *Random*) opens a dialog
+that turns text into a graph. Pick a structure, type one string per line, check
+the live node / edge count and press **Build**: the current tab becomes that
+structure. The dialog starts with an example. The tab turns **directed** (so
+edges point from parent to child) and shows *Built from …* with two buttons:
+**Edit…** reopens the dialog with the same text, and **To Edges** keeps the graph
+as a plain edge list so you can edit it by hand (the tidy placement and dashed
+links are then dropped). The graph is an ordinary one, so you can switch to
+*Edges* or *Matrix*, share it, export it, or run the algorithms on it. **Undo**
 brings your previous input back. Nodes are named `0 … n-1` and the root is `0`.
 Dashed arrows are drawn over the graph but are not edges, so algorithms ignore
 them; a line under the box tells which colour is which.
@@ -88,9 +92,11 @@ children, with siblings ordered by label (a bit trie has `0` on the left and
 `1` on the right). The suffix automaton gets one row per depth with the order
 inside a row chosen to cut crossings. Nodes are pulled to their place like in
 Grid Mode, so after dragging nodes around, **Arrange** puts them all back at
-once (it also works in Lock Mode). Several Strings tabs sit side by side. If a
-tree has more leaves than fit in the canvas the nodes squeeze together; use **Expand Canvas** or
-use fewer strings.
+once (it also works in Lock Mode). Several built tabs sit side by side. If a
+tree has more leaves than fit in the canvas the nodes squeeze together; use
+**Expand Canvas** or use fewer strings. Prefer to move nodes freely? Turn on
+**Relaxed Layout** (below); after you drag nodes that keep snapping back, a
+small hint at the bottom of the screen offers it once.
 
 | Structure | Input | Result |
 | --- | --- | --- |
@@ -206,7 +212,7 @@ There are three tabs: **Modes**, **Algos**, and **Appearance**.
 | Tree Mode | Lays nodes out in layers from the roots; non-trees show a DFS tree with back edges dotted | Undirected only |
 | Bipartite Mode | Colours and positions the two sides | Only available if the graph is bipartite |
 | Grid Mode | Arranges nodes on a grid | |
-| Relaxed Layout | Tree / Bipartite / Grid Mode and Strings graphs only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay | Rigid: nodes are held on their layer or cell |
+| Relaxed Layout | Tree / Bipartite / Grid Mode and built structures only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay. Greyed out unless one of those layouts is active | Rigid: nodes are held on their layer or cell |
 | Lock Mode | Freezes every node in place | By default nodes repel and edges pull |
 | Mark / Unmark Nodes on Click | Click a node to mark it (double border); marked nodes can pick the source / target / root for algorithms | |
 | Fixed Mode | Keeps marked nodes in place | Needs marking |

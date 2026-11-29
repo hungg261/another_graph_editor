@@ -176,6 +176,25 @@ const TEXT_Y_OFFSET = 1;
 const NODE_FRICTION = 0.05;
 const RELAXED_PULL = 0.04; // strength of the layout pull in Relaxed Layout
 
+// NOTE: tells the app when the user keeps dragging nodes that the rigid
+// layout pulls back, so it can offer Relaxed Layout
+let snapBacks = 0;
+function watchSnapBack(u: string | undefined, heldMS: number): void {
+  if (u === undefined || heldMS <= 200) return;
+  if (settings.relaxedMode || settings.lockMode) return;
+  if (layerMap === undefined && positionMap === undefined && !placement) return;
+  const released = nodeMap.get(u)?.pos;
+  if (released === undefined) return;
+  const from = { x: released.x, y: released.y };
+  setTimeout(() => {
+    const now = nodeMap.get(u)?.pos;
+    if (now === undefined) return;
+    if (Math.hypot(now.x - from.x, now.y - from.y) < 25) return;
+    snapBacks++;
+    if (snapBacks === 2) window.dispatchEvent(new Event("layouthint"));
+  }, 900);
+}
+
 const CANVAS_FIELD_DIST = 50;
 
 const FILL_COLORS_LIGHT = [
@@ -2242,6 +2261,7 @@ export function animateGraph(
         latestColorChangeMS = performance.now();
       }
     }
+    watchSnapBack(draggedNodes[0], curMS - prevMS);
     draggedNodes = [];
     panning = false;
     canvas.style.cursor = "default";

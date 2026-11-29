@@ -3,12 +3,18 @@ import { SettingsToggleSection } from "./SettingsToggleSection";
 import { SettingsToggleSectionDimmed } from "./SettingsToggleSectionDimmed";
 
 interface Props {
+  hasPlacement?: boolean;
   directed: boolean;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
 }
 
-export function ModeSettings({ directed, settings, setSettings }: Props) {
+export function ModeSettings({
+  hasPlacement,
+  directed,
+  settings,
+  setSettings,
+}: Props) {
   return (
     <>
       <div
@@ -99,15 +105,32 @@ export function ModeSettings({ directed, settings, setSettings }: Props) {
           setSettings={setSettings}
         />
 
-        <SettingsToggleSection
-          title="Relaxed Layout"
-          leftLabel="Rigid"
-          rightLabel="Relaxed"
-          toggleId={"settingsRelaxedMode"}
-          settingsName={"relaxedMode"}
-          settings={settings}
-          setSettings={setSettings}
-        />
+        {settings.treeMode ||
+        settings.bipartiteMode ||
+        settings.gridMode ||
+        hasPlacement === true ||
+        settings.relaxedMode ? (
+          <SettingsToggleSection
+            title="Relaxed Layout"
+            leftLabel="Rigid"
+            rightLabel="Relaxed"
+            toggleId={"settingsRelaxedMode"}
+            settingsName={"relaxedMode"}
+            settings={settings}
+            setSettings={setSettings}
+          />
+        ) : (
+          <SettingsToggleSectionDimmed
+            reason="Needs Tree, Bipartite or Grid Mode, or a built structure"
+            title="Relaxed Layout"
+            leftLabel="Rigid"
+            rightLabel="Relaxed"
+            toggleId={"settingsRelaxedMode"}
+            settingsName={"relaxedMode"}
+            settings={settings}
+            setSettings={setSettings}
+          />
+        )}
 
         <SettingsToggleSection
           title="Lock Mode"

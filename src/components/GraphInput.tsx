@@ -8,9 +8,9 @@ import {
   initialStrings,
 } from "./shareState";
 import { layoutStrings } from "./stringLayout";
+import { BuildRequest } from "./StructureBuilder";
 import {
   DEFAULT_OPTIONS,
-  STRING_KINDS,
   StringBuild,
   StringKind,
   StringOptions,
@@ -631,7 +631,7 @@ export function GraphInput({
   // of the old one, so both views always describe the same graph. If the
   // current text is invalid there is no graph to convert and nothing changes.
   const chooseView = (
-    v: "edges" | "matrix" | "parentChild" | "strings",
+    v: "edges" | "matrix" | "parentChild",
     confirmedRenumber = false,
   ) => {
     if (v === view) return;
@@ -639,22 +639,6 @@ export function GraphInput({
     if (tc === undefined) return;
     setConvertNote(undefined);
     setRenumberPrompt(false);
-
-    // NOTE: the structure replaces the graph (undo brings it back). Arrows
-    // show which way the edges go, so it starts directed.
-    if (v === "strings") {
-      recordInput();
-      const box = boxOf("graphInputStrings");
-      if (box !== null && box.value.trim() === "") {
-        box.value = kindInfo(strKindRef.current).example;
-      }
-      if (!directed) setDirected(true);
-      setFormat("edges");
-      edgesModeRef.current = "strings";
-      setEdgesMode("strings");
-      setParseTick((t) => t + 1);
-      return;
-    }
 
     let base = matrixBaseRef.current;
 
@@ -723,30 +707,38 @@ export function GraphInput({
     setParseTick((t) => t + 1);
   };
 
-  // NOTE: a new structure brings its own example unless the box holds
-  // something of the user's (an example of any structure counts as nothing)
-  const chooseKind = (k: StringKind) => {
-    if (k === strKind) return;
+  // NOTE: the "Build from…" dialog sends its result here. The structure
+  // replaces the graph (undo brings it back); arrows show which way the edges
+  // go, so it starts directed.
+  const applyBuild = (d: BuildRequest) => {
     recordInput();
     const box = boxOf("graphInputStrings");
-    if (
-      box !== null &&
-      (box.value.trim() === "" ||
-        STRING_KINDS.some((x) => x.example === box.value))
-    ) {
-      box.value = kindInfo(k).example;
-    }
-    strKindRef.current = k;
-    setStrKind(k);
+    if (box !== null) box.value = d.text;
+    strKindRef.current = d.kind;
+    setStrKind(d.kind);
+    strOptsRef.current = d.options;
+    setStrOpts(d.options);
+    setConvertNote(undefined);
+    setRenumberPrompt(false);
+    if (!directed) setDirected(true);
+    setFormat("edges");
+    edgesModeRef.current = "strings";
+    setEdgesMode("strings");
     setParseTick((t) => t + 1);
   };
+  const applyBuildRef = useRef(applyBuild);
+  applyBuildRef.current = applyBuild;
 
-  const setOption = (patch: Partial<StringOptions>) => {
-    const next = { ...strOptsRef.current, ...patch };
-    strOptsRef.current = next;
-    setStrOpts(next);
-    setParseTick((t) => t + 1);
-  };
+  useEffect(() => {
+    const onBuild = (e: Event) => {
+      const d = (e as CustomEvent<BuildRequest>).detail;
+      if (d.id === inputId) applyBuildRef.current(d);
+    };
+    window.addEventListener("buildstructure", onBuild);
+    return () => window.removeEventListener("buildstructure", onBuild);
+  }, [inputId]);
+
+  const openBuilder = () => window.dispatchEvent(new Event("openbuilder"));
 
   // NOTE: 0-indexed <-> 1-indexed matrix; the text stays, the node names shift
   const chooseBase = (b: 0 | 1) => {
@@ -832,8 +824,7 @@ export function GraphInput({
               ["edges", "Edges"],
               ["matrix", "Matrix"],
               ["parentChild", "Parent-Child"],
-              ["strings", "Strings"],
-            ] as ["edges" | "matrix" | "parentChild" | "strings", string][]
+            ] as ["edges" | "matrix" | "parentChild", string][]
           ).map(([v, label]) => (
             <button
               key={v}
@@ -908,25 +899,26 @@ export function GraphInput({
         )}
 
         {view === "strings" ? (
-          <div className="flex flex-col gap-2">
-            <label className="flex items-center gap-2 text-xs">
-              <span className="font-light">Structure</span>
-              <select
-                aria-label="Structure"
-                value={strKind}
-                onChange={(e) => chooseKind(e.target.value as StringKind)}
-                className="flex-1 min-w-0 bg-ovr font-jetbrains border-2
-                  border-border rounded-md px-1 py-0.5 focus:outline-none
-                  focus:border-border-active"
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span>
+              Built from <b>{kindInfo(strKind).name}</b>
+            </span>
+            <div className="flex gap-1">
+              <button
+                className={chip(false)}
+                title="Change the structure or its text"
+                onClick={openBuilder}
               >
-                {STRING_KINDS.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="text-xs font-light">{kindInfo(strKind).hint}</div>
+                Edit…
+              </button>
+              <button
+                className={chip(false)}
+                title="Keep the graph as a plain edge list"
+                onClick={() => chooseView("edges")}
+              >
+                To Edges
+              </button>
+            </div>
           </div>
         ) : (
           <></>
@@ -943,95 +935,11 @@ export function GraphInput({
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
           rows={6}
-          className={taClass(view === "strings")}
+          className={taClass(false)}
         ></textarea>
 
         {view === "strings" ? (
           <div className="flex flex-col gap-1 text-xs">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {strKind === "bitTrie" ? (
-                <label className="flex items-center gap-1">
-                  Bits
-                  <input
-                    type="number"
-                    min={0}
-                    max={64}
-                    value={strOpts.bits}
-                    title="Width of every number; 0 = just enough"
-                    onChange={(e) =>
-                      setOption({
-                        bits: Math.min(
-                          64,
-                          Math.max(0, Math.floor(Number(e.target.value)) || 0),
-                        ),
-                      })
-                    }
-                    className="bg-ovr border-2 border-border rounded-md px-1 w-14
-                      focus:outline-none focus:border-border-active"
-                  />
-                  <span className="font-light">(0 = auto)</span>
-                </label>
-              ) : (
-                <></>
-              )}
-              {strKind === "ahoCorasick" ? (
-                <>
-                  <label className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={strOpts.fail}
-                      onChange={(e) => setOption({ fail: e.target.checked })}
-                    />
-                    failure links
-                  </label>
-                  <label className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={strOpts.dict}
-                      onChange={(e) => setOption({ dict: e.target.checked })}
-                    />
-                    dictionary links
-                  </label>
-                </>
-              ) : (
-                <></>
-              )}
-              {strKind === "suffixTree" || strKind === "suffixAutomaton" ? (
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={strOpts.suffix}
-                    onChange={(e) => setOption({ suffix: e.target.checked })}
-                  />
-                  suffix links
-                </label>
-              ) : (
-                <></>
-              )}
-              {strKind === "suffixTree" ? (
-                <label className="flex items-center gap-1">
-                  Label length
-                  <input
-                    type="number"
-                    min={1}
-                    max={40}
-                    value={strOpts.maxLabel}
-                    onChange={(e) =>
-                      setOption({
-                        maxLabel: Math.min(
-                          40,
-                          Math.max(1, Math.floor(Number(e.target.value)) || 1),
-                        ),
-                      })
-                    }
-                    className="bg-ovr border-2 border-border rounded-md px-1 w-14
-                      focus:outline-none focus:border-border-active"
-                  />
-                </label>
-              ) : (
-                <></>
-              )}
-            </div>
             {strStatus !== undefined ? (
               <>
                 <div className="flex items-center justify-between gap-2">
@@ -1280,6 +1188,15 @@ export function GraphInput({
             }}
           >
             Clear
+          </button>
+          <button
+            className="bg-clear-normal hover:bg-clear-hover
+              active:bg-clear-active inline rounded-md px-2 py-1
+              whitespace-nowrap"
+            title="Build a trie, suffix tree, automaton… from text"
+            onClick={openBuilder}
+          >
+            Build…
           </button>
           <div
             className={`flex rounded-md overflow-hidden ${
