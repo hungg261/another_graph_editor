@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Popover } from "./Popover";
 import {
   DEFAULT_EMPTY,
   EmptySymbols,
@@ -67,41 +66,47 @@ function SymbolField({
 
 export function EmptySymbolMenu() {
   const empty = useEmptySymbols();
+  const [open, setOpen] = useState<boolean>(false);
   const changed =
     empty.matrix !== DEFAULT_EMPTY.matrix ||
     empty.weight !== DEFAULT_EMPTY.weight ||
     empty.label !== DEFAULT_EMPTY.label;
 
+  // NOTE: opens in the flow of the row (basis-full) instead of floating, so
+  // the narrow input column never clips it
   return (
-    <Popover
-      align="right"
-      title="Empty symbols: what means 'nothing here' in the matrix, node weights and node labels"
-      buttonClass={`px-2 rounded-md bg-ovr-darkened bg-opacity-50
-        hover:bg-clear-hover hover:bg-opacity-50 ${
-          changed ? "text-format-bad-border" : ""
-        }`}
-      trigger={() => <>∅ {empty.matrix}</>}
-    >
-      <div className="flex flex-col gap-2 text-sm w-56">
-        <div className="font-semibold">Empty symbols</div>
-        <div className="text-xs font-light">
-          The token that means "nothing here". Shared by every tab.
+    <>
+      <button
+        title="Empty symbols: what means 'nothing here' in the matrix, node weights and node labels"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={`px-2 rounded-md hover:bg-clear-hover hover:bg-opacity-50 ${
+          open ? "bg-clear-hover" : "bg-ovr-darkened bg-opacity-50"
+        } ${changed ? "text-format-bad-border" : ""}`}
+      >
+        ∅ {empty.matrix} {open ? "▴" : "▾"}
+      </button>
+      {open && (
+        <div className="basis-full flex flex-col gap-2 text-sm">
+          <div className="text-xs font-light">
+            The token that means "nothing here". Shared by every tab.
+          </div>
+          {FIELDS.map(([field, label, info]) => (
+            <SymbolField key={field} field={field} label={label} info={info} />
+          ))}
+          <div className="text-xs font-light">
+            Use 0 for a classic 0/1 matrix, or -1 / INF for problems that mark
+            a missing edge that way.
+          </div>
+          <button
+            className="self-start px-2 rounded-md bg-clear-normal
+              hover:bg-clear-hover"
+            onClick={() => setEmptySymbols(DEFAULT_EMPTY)}
+          >
+            Reset
+          </button>
         </div>
-        {FIELDS.map(([field, label, info]) => (
-          <SymbolField key={field} field={field} label={label} info={info} />
-        ))}
-        <div className="text-xs font-light">
-          Use 0 for a classic 0/1 matrix, or -1 / INF for problems that mark
-          a missing edge that way.
-        </div>
-        <button
-          className="self-start px-2 rounded-md bg-clear-normal
-            hover:bg-clear-hover"
-          onClick={() => setEmptySymbols(DEFAULT_EMPTY)}
-        >
-          Reset
-        </button>
-      </div>
-    </Popover>
+      )}
+    </>
   );
 }
