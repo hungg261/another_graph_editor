@@ -34,7 +34,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock or fix nodes |
 | **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
-| **CP tools** | Graph stats, export as problem input / DOT, share / import links and files, random graph generator with presets |
+| **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
 ## Input
@@ -384,14 +384,21 @@ export all testcases with the count `t` first.
 ### Share, Import and Export Code
 
 **Share** (bottom left) copies a link that reopens the graph. The `▾` next to
-it picks what goes into the link:
+it picks what goes into the link. The graph itself is always there: every tab
+exactly as typed (inputs, input format, matrix mode, empty symbols, directed /
+undirected). Tick any of these to add more (the choice is remembered):
 
-- **Graph only** (default): every tab exactly as typed (inputs, input format,
-  matrix mode, directed / undirected).
-- **Graph + algorithms + drawing**: also the enabled algorithms and their
-  parameters, the mode toggles, node positions, painted nodes / edges, marked
-  nodes, pen strokes and text blocks, so you can keep working where you left off. Language,
-  theme and size settings are not included.
+| Option | What the link carries |
+| --- | --- |
+| **Exact layout** | Node positions, painted nodes / edges and marked nodes. The receiver gets them as drawn and **Lock Mode** is switched on, so the physics cannot move anything (switch it off to keep moving nodes). On a smaller window the whole drawing is shrunk evenly to fit. |
+| **Modes** | Tree, bipartite, grid, lock, fixed, multi-edge, mark-on-click, edge physics, testcase boxes and label offset. |
+| **Algorithms** | Which algorithms are on, and their inputs (source, root, query nodes, DP kind, ...). New algorithms are included automatically. |
+| **Appearance** | Dark mode, node / font / border sizes, edge length and label distance, tension and repulsion. It is applied for the visit only: a bar offers **Keep** (save it like your own settings) or **Use mine**. |
+| **Drawings** | Pen strokes and text blocks. This makes the link longer. |
+
+**Graph only** and **Everything** are one-click presets. Links made by older
+versions still open: their "graph + algorithms + drawing" option is read as
+layout + modes + algorithms + drawings.
 
 Everything lives in the URL hash, so nothing is uploaded anywhere.
 

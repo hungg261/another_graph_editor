@@ -9,6 +9,7 @@ import { RandomizerScreen } from "./components/RandomizerScreen";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
 import { ShareButtons } from "./components/ShareButtons";
+import { SharedAppearanceBar } from "./components/SharedAppearanceBar";
 import { ModalPortal } from "./components/ModalPortal";
 import { ShortcutsScreen } from "./components/ShortcutsScreen";
 import { useShortcuts } from "./components/useShortcuts";
@@ -22,11 +23,12 @@ import { SettingsFormatList } from "./types";
 
 import { getDefaultGraph } from "./components/utils";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   applySharedInputs,
   sharedDirected,
   sharedSettings,
+  sharedAppearance,
   sharedTestCases,
 } from "./components/shareState";
 
@@ -84,7 +86,12 @@ function App() {
     }
   }, []);
 
-  const [settings, setSettings] = useState<Settings>(() => ({
+  // NOTE: the viewer's own settings, before a link's were applied on top
+  const ownSettings = useRef<Settings | undefined>(undefined);
+  const [sharedLook] = useState(sharedAppearance);
+
+  const [settings, setSettings] = useState<Settings>(() => {
+    const base: Settings = {
     drawMode: "move",
     expandedCanvas: false,
     markBorder: "double",
@@ -204,8 +211,10 @@ function App() {
         ? (localStorage.getItem("settingsFormat") as SettingsFormat)
         : "modes",
     gridMode: false,
-    ...sharedSettings(),
-  }));
+    };
+    ownSettings.current = base;
+    return { ...base, ...sharedSettings() };
+  });
 
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
@@ -384,6 +393,18 @@ function App() {
             settings={settings}
             setSettings={setSettings}
           />
+        )}
+
+        {sharedLook !== undefined && ownSettings.current !== undefined ? (
+          <ModalPortal>
+            <SharedAppearanceBar
+              shared={sharedLook}
+              own={ownSettings.current}
+              setSettings={setSettings}
+            />
+          </ModalPortal>
+        ) : (
+          <></>
         )}
 
         <CornerBar

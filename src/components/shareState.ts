@@ -21,6 +21,17 @@ import {
 } from "./emptySymbols";
 import { Size, fitByCanvas, validSize } from "./layoutScale";
 import {
+  LEGACY_SESSION,
+  SharePart,
+  ShareParts,
+  hasSession,
+  partsFromList,
+  partsToList,
+  sanitizeShared,
+  settingKeys,
+  APPEARANCE_SETTINGS,
+} from "./shareParts";
+import {
   GraphLayout,
   NodeLayout,
   getGraphLayout,
@@ -30,8 +41,9 @@ import {
 
 /* NOTE: <<- Summary ->>
  * Share links / codes / files hold the raw text of every input tab (plus
- * directed / format). A "session" share also holds the algorithm settings and
- * the drawing (node positions, paint, marks, pen strokes).
+ * directed / format). On top of that the sender picks which parts to carry
+ * (see shareParts.ts): exact layout, modes, algorithms, appearance, drawings.
+ * Links of older versions had a single "session" mode, read as LEGACY_SESSION.
  *
  * - code: base64url of the deflate-compressed JSON (no compression support:
  *   base64url of the plain JSON, prefixed with "g=")
@@ -42,15 +54,13 @@ import {
  * in sessionStorage and reloads, so the normal startup path rebuilds the tabs.
  */
 
-export type ShareMode = "graph" | "session";
-
 // NOTE: per-tab drawing; node names are stripped (no testcase padding)
 interface TabLayout {
   nodes: Record<string, NodeLayout>;
   edges: Record<string, number>;
 }
 
-interface SharedTab {
+export interface SharedTab {
   format: InputFormat;
   edgesMode: EdgesMode;
   matrixBase?: 0 | 1; // NOTE: absent in older links, which meant 0
@@ -64,13 +74,16 @@ interface SharedTab {
   layout?: TabLayout;
 }
 
-interface Annotation {
+export interface Annotation {
   data: string; // PNG data URL
   w: number; // CSS size of the canvas it was drawn on
   h: number;
 }
 
-interface SessionState {
+export interface SessionState {
+  // NOTE: new links only; the layout was saved to be kept as it is, so the
+  // receiver gets Lock Mode. Older links just fit the layout to the canvas.
+  exact?: boolean;
   settings: Partial<Settings>;
   markOrder: [number, string][]; // [tab index, stripped node]
   annotation?: Annotation;
@@ -78,65 +91,24 @@ interface SessionState {
   canvas?: Size; // CSS size of the canvas the positions were saved on
 }
 
-interface SharedState {
+export interface SharedState {
   v: 1 | 2;
   directed: boolean;
   tabs: SharedTab[];
   // NOTE: absent in older links, whose matrices meant 0 = no edge
   empty?: EmptySymbols;
+  // NOTE: absent in older links: a session then means LEGACY_SESSION
+  parts?: SharePart[];
   session?: SessionState;
 }
 
-// NOTE: settings that describe the work, not the viewer's preferences
-const SESSION_SETTINGS: (keyof Settings)[] = [
-  "testCaseBoundingBoxes",
-  "showComponents",
-  "showEBCC",
-  "showVBCC",
-  "showBridges",
-  "showMSTs",
-  "showSecondMST",
-  "showMSTQuery",
-  "showShortestPaths",
-  "showTopoSort",
-  "showTreeDiameter",
-  "showTreeInfo",
-  "showEuler",
-  "showFlow",
-  "showMatching",
-  "showDfsOrder",
-  "showCycle",
-  "showCondensation",
-  "showCentroid",
-  "showHLD",
-  "showSack",
-  "showCentroidDecomp",
-  "showVirtualTree",
-  "showTreeDp",
-  "spSource",
-  "spTarget",
-  "treeRoot",
-  "lcaU",
-  "lcaV",
-  "flowSource",
-  "flowSink",
-  "dfsRoot",
-  "vtNodes",
-  "treeDpKind",
-  "secondMstKind",
-  "mqU",
-  "mqV",
-  "mqW",
-  "labelOffset",
-  "treeMode",
-  "bipartiteMode",
-  "gridMode",
-  "lockMode",
-  "markedNodes",
-  "fixedMode",
-  "multiedgeMode",
-  "edgePhysics",
-];
+// NOTE: which parts a state carries
+export function partsOf(state: SharedState): ShareParts {
+  if (state.parts !== undefined) return partsFromList(state.parts);
+  return state.session !== undefined
+    ? { ...LEGACY_SESSION }
+    : partsFromList([]);
+}
 
 /* <<- Encoding ->> */
 
@@ -166,7 +138,7 @@ const canCompress =
   typeof CompressionStream !== "undefined" &&
   typeof DecompressionStream !== "undefined";
 
-async function encodeState(state: SharedState): Promise<string> {
+export async function encodeState(state: SharedState): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(state));
   if (!canCompress) return "g=" + bytesToBase64Url(bytes);
   return bytesToBase64Url(
@@ -262,13 +234,21 @@ export function sharedDirected(): boolean | undefined {
 }
 
 export function sharedSettings(): Partial<Settings> | undefined {
-  const s = shared?.session?.settings;
-  if (s === undefined) return undefined;
-  const out: Partial<Settings> = {};
-  for (const k of SESSION_SETTINGS) {
-    if (k in s) (out as Record<string, unknown>)[k] = s[k];
-  }
+  if (shared?.session === undefined) return undefined;
+  const parts = partsOf(shared);
+  const out = sanitizeShared(shared.session.settings, settingKeys(parts));
+  // NOTE: an exact layout is only exact if the physics leaves it alone
+  if (parts.layout && shared.session.exact === true) out.lockMode = true;
   return out;
+}
+
+// NOTE: the appearance the link brings, if any; the app shows a Keep / Revert
+// bar for it
+export function sharedAppearance(): Partial<Settings> | undefined {
+  if (shared?.session === undefined) return undefined;
+  if (!partsOf(shared).appearance) return undefined;
+  const out = sanitizeShared(shared.session.settings, APPEARANCE_SETTINGS);
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 export function sharedTestCases(): TestCases | undefined {
@@ -358,7 +338,10 @@ function pendingLayout(state: SharedState): GraphLayout {
 export function applySharedInputs(): void {
   if (shared === undefined) return;
   const state = shared;
-  if (state.session !== undefined) setPendingLayout(pendingLayout(state));
+  const parts = partsOf(state);
+  if (state.session !== undefined && parts.layout) {
+    setPendingLayout(pendingLayout(state));
+  }
   setTimeout(() => {
     state.tabs.forEach((t, i) => {
       for (const [field] of FIELDS) {
@@ -371,13 +354,13 @@ export function applySharedInputs(): void {
     });
     history.replaceState(null, "", window.location.pathname);
   }, 50);
-  const annotation = state.session?.annotation;
+  const annotation = parts.annotations ? state.session?.annotation : undefined;
   if (annotation !== undefined) {
     // NOTE: after the canvases got their final size
     setTimeout(() => annotationIO?.restore(annotation), 300);
   }
   // NOTE: links are untrusted input, so the list is validated field by field
-  const texts = deserializeTexts(state.session?.texts);
+  const texts = parts.annotations ? deserializeTexts(state.session?.texts) : [];
   if (texts.length > 0) {
     // NOTE: blocks are anchored to the sender's canvas; keep them in view here
     const from = validSize(state.session?.canvas)
@@ -394,20 +377,71 @@ export function applySharedInputs(): void {
 
 /* <<- Building ->> */
 
+// NOTE: what `buildShareState` reads from the page; kept apart from the
+// assembling so that part can be tested without a DOM
+export interface ShareInput {
+  directed: boolean;
+  tabs: SharedTab[]; // with `layout` filled in when it is available
+  empty: EmptySymbols;
+  settings: Settings;
+  markOrder: [number, string][];
+  annotation?: Annotation;
+  texts?: TextAnnotation[];
+  canvas?: Size;
+}
+
+/* Keeps only what `parts` asks for. The graph text is always kept. */
+export function assembleShareState(
+  parts: ShareParts,
+  input: ShareInput,
+): SharedState {
+  const state: SharedState = {
+    v: 2,
+    directed: input.directed,
+    tabs: input.tabs.map((t) => {
+      const { layout, ...rest } = t;
+      return parts.layout && layout !== undefined ? { ...rest, layout } : rest;
+    }),
+    empty: input.empty,
+  };
+  const list = partsToList(parts);
+  if (list.length > 0) state.parts = list;
+  if (!hasSession(parts)) return state;
+
+  const settings: Record<string, unknown> = {};
+  for (const k of settingKeys(parts)) settings[k] = input.settings[k];
+  const session: SessionState = {
+    settings: settings as Partial<Settings>,
+    markOrder: parts.layout ? input.markOrder : [],
+  };
+  if (parts.layout) session.exact = true;
+  if (parts.annotations) {
+    if (input.annotation !== undefined) session.annotation = input.annotation;
+    if (input.texts !== undefined && input.texts.length > 0) {
+      session.texts = input.texts;
+    }
+  }
+  if ((parts.layout || parts.annotations) && input.canvas !== undefined) {
+    session.canvas = input.canvas;
+  }
+  state.session = session;
+  return state;
+}
+
 function value(id: string): string {
   const el = document.getElementById(id) as HTMLTextAreaElement | null;
   return el?.value ?? "";
 }
 
 export function buildShareState(
-  mode: ShareMode,
+  parts: ShareParts,
   directed: boolean,
   tabs: number[],
   testCases: TestCases,
   settings: Settings,
 ): SharedState {
   const ids = tabs.filter((id) => testCases.has(id));
-  const layout = mode === "session" ? getGraphLayout() : undefined;
+  const layout = parts.layout ? getGraphLayout() : undefined;
   const owner = new Map<string, number>(); // padded node -> tab index
 
   const sharedTabs = ids.map((id, i) => {
@@ -443,44 +477,33 @@ export function buildShareState(
     return tab;
   });
 
-  const state: SharedState = {
-    v: 2,
+  const canvas = getCanvasSize();
+  return assembleShareState(parts, {
     directed,
     tabs: sharedTabs,
     empty: getEmptySymbols(),
-  };
-
-  if (layout !== undefined) {
-    const s: Partial<Settings> = {};
-    for (const k of SESSION_SETTINGS) {
-      (s as Record<string, unknown>)[k] = settings[k];
-    }
-    state.session = {
-      settings: s,
-      markOrder: layout.markOrder
-        .filter((u) => owner.has(u))
-        .map((u) => [owner.get(u)!, stripNode(u)]),
-    };
-    const annotation = annotationIO?.get();
-    if (annotation !== undefined) state.session.annotation = annotation;
-    if (getTexts().length > 0) state.session.texts = serializeTexts(getTexts());
-    const canvas = getCanvasSize();
-    if (canvas !== undefined) {
-      state.session.canvas = { w: Math.round(canvas.w), h: Math.round(canvas.h) };
-    }
-  }
-  return state;
+    settings,
+    markOrder: (layout?.markOrder ?? [])
+      .filter((u) => owner.has(u))
+      .map((u): [number, string] => [owner.get(u)!, stripNode(u)]),
+    annotation: parts.annotations ? annotationIO?.get() : undefined,
+    texts: parts.annotations ? serializeTexts(getTexts()) : undefined,
+    canvas:
+      canvas === undefined
+        ? undefined
+        : { w: Math.round(canvas.w), h: Math.round(canvas.h) },
+  });
 }
 
 export async function buildShareCode(
-  mode: ShareMode,
+  parts: ShareParts,
   directed: boolean,
   tabs: number[],
   testCases: TestCases,
   settings: Settings,
 ): Promise<string> {
   return encodeState(
-    buildShareState(mode, directed, tabs, testCases, settings),
+    buildShareState(parts, directed, tabs, testCases, settings),
   );
 }
 
@@ -492,14 +515,14 @@ export function shareUrl(code: string): string {
 
 // NOTE: readable JSON, what "Download file" saves
 export function shareFileText(
-  mode: ShareMode,
+  parts: ShareParts,
   directed: boolean,
   tabs: number[],
   testCases: TestCases,
   settings: Settings,
 ): string {
   return JSON.stringify(
-    buildShareState(mode, directed, tabs, testCases, settings),
+    buildShareState(parts, directed, tabs, testCases, settings),
     null,
     2,
   );
