@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Settings } from "../types";
 import { redo, undo } from "./history";
+import { resolveShortcut } from "./shortcutMap";
 
 /* NOTE: <<- Summary ->>
  * One global keydown listener for every keyboard shortcut (see
@@ -10,7 +11,7 @@ import { redo, undo } from "./history";
  *   box has focus, so the browser's own text undo keeps working there.
  * - Ctrl/Cmd+/: shortcuts list.
  * - Ctrl/Cmd+K: jump to the algorithm search.
- * - Alt/Option+1..4: Move / Paint / Pen / Eraser.
+ * - Alt/Option+1..5, or V / B / P / E / T: Move / Paint / Pen / Eraser / Text.
  *
  * Everything except undo / redo uses a modifier no text box needs, so it also
  * works while typing. Alt+digit is matched on `e.code`,
@@ -18,14 +19,12 @@ import { redo, undo } from "./history";
  * they type, so QWERTZ / AZERTY keep their own Z, Y and K.
  */
 
-const TOOLS: Settings["drawMode"][] = ["move", "node", "pen", "erase"];
-const TOOL_CODES = ["Digit1", "Digit2", "Digit3", "Digit4"];
-
 export const isTyping = (): boolean => {
   const el = document.activeElement;
   return (
     el instanceof HTMLTextAreaElement ||
     el instanceof HTMLInputElement ||
+    el instanceof HTMLSelectElement ||
     (el instanceof HTMLElement && el.isContentEditable)
   );
 };
@@ -61,39 +60,35 @@ export function useShortcuts(
     };
 
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
-      // NOTE: a letter is matched by what it types; the physical key is only
-      // a fallback when the layout gives no Latin letter (e.g. an IME)
-      const letter = (l: string, code: string) =>
-        key === l || (!/^[a-z]$/.test(key) && e.code === code);
-
-      if (e.altKey && !mod && !e.shiftKey) {
-        const idx = TOOL_CODES.indexOf(e.code);
-        if (idx >= 0) {
-          e.preventDefault();
-          setSettings((s) => ({ ...s, drawMode: TOOLS[idx] }));
-        }
-        return;
-      }
-
-      if (!mod || e.altKey) return;
-
-      if (key === "/" || e.code === "Slash") {
-        e.preventDefault();
-        toggleRef.current();
-      } else if (letter("k", "KeyK")) {
-        e.preventDefault();
-        focusSearch();
-      } else if (letter("z", "KeyZ")) {
-        if (isTyping()) return;
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-      } else if (letter("y", "KeyY")) {
-        if (isTyping()) return;
-        e.preventDefault();
-        redo();
+      const modal = document.getElementById("modal-root");
+      const action = resolveShortcut({
+        key: e.key,
+        code: e.code,
+        ctrl: e.ctrlKey,
+        meta: e.metaKey,
+        alt: e.altKey,
+        shift: e.shiftKey,
+        typing: isTyping(),
+        modalOpen: modal !== null && modal.childElementCount > 0,
+      });
+      if (action === null) return;
+      e.preventDefault();
+      switch (action.type) {
+        case "tool":
+          setSettings((s) => ({ ...s, drawMode: action.tool }));
+          break;
+        case "shortcuts":
+          toggleRef.current();
+          break;
+        case "search":
+          focusSearch();
+          break;
+        case "undo":
+          undo();
+          break;
+        case "redo":
+          redo();
+          break;
       }
     };
 

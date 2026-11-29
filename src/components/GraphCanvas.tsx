@@ -1,20 +1,14 @@
 import { TestCases } from "../types";
 import { Settings } from "../types";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { useEffect } from "react";
 
-import { GraphPalette } from "./GraphPalette";
 import { ModalPortal } from "./ModalPortal";
-import {
-  canRedo,
-  canUndo,
-  getHistoryVersion,
-  redo,
-  subscribeHistory,
-  undo,
-} from "./history";
+import { TextLayer } from "./TextLayer";
+import { ToolOptions, Toolbar } from "./Toolbar";
+import { drawAllTexts } from "./textRender";
+import { getTexts } from "./textStore";
 
-import { clearAnnotations } from "./animateGraph";
 import { updateDirected } from "./animateGraph";
 import { updateSettings } from "./animateGraph";
 import { animateGraph } from "./animateGraph";
@@ -92,16 +86,12 @@ export function GraphCanvas({
 }: Props) {
   let refMain = useRef<HTMLCanvasElement>(null);
   let refAnnotation = useRef<HTMLCanvasElement>(null);
+  let refText = useRef<HTMLCanvasElement>(null);
   let refIndicator = useRef<HTMLCanvasElement>(null);
 
   const [imageExport, setImageExport] = useState<ImageFormat | undefined>(
     undefined,
   );
-
-  // NOTE: re-render when the undo / redo stacks change
-  useSyncExternalStore(subscribeHistory, getHistoryVersion);
-  const undoable = canUndo();
-  const redoable = canRedo();
 
   // NOTE: true when the pen layer has at least one visible pixel
   const hasAnnotation = (): boolean => {
@@ -134,6 +124,9 @@ export function GraphCanvas({
     ctx.drawImage(canvasMain, 0, 0);
     if (opt.pen) {
       ctx.drawImage(canvasAnnotation, 0, 0, canvas.width, canvas.height);
+      if (refText.current !== null && getTexts().length > 0) {
+        ctx.drawImage(refText.current, 0, 0, canvas.width, canvas.height);
+      }
     }
 
     return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -163,7 +156,18 @@ export function GraphCanvas({
         ? refAnnotation.current!.toDataURL("image/png")
         : undefined;
 
-    const svgContent = svgRenderer.getImage(opt.background, overlay);
+    // NOTE: text stays vector text, and is drawn over the pen layer like on screen
+    let top: string | undefined = undefined;
+    if (opt.pen && getTexts().length > 0) {
+      const textRenderer = new SVGRenderer(
+        canvasMain.width / pixelRatio,
+        canvasMain.height / pixelRatio,
+      );
+      drawAllTexts(textRenderer, getTexts(), settings.darkMode);
+      top = textRenderer.getContent();
+    }
+
+    const svgContent = svgRenderer.getImage(opt.background, overlay, top);
     return new Blob([svgContent], { type: "image/svg+xml" });
   };
 
@@ -400,306 +404,11 @@ export function GraphCanvas({
               lg:-translate-x-1/2 lg:absolute`
         }
       >
-        <div className="flex justify-between items-end font-jetbrains">
-          <GraphPalette settings={settings} setSettings={setSettings} />
-          <div className="flex flex-wrap justify-end items-center gap-x-3 gap-y-1.5 mb-3">
-            <div className="flex gap-1.5 shrink-0">
-            <button
-              className={
-                settings.drawMode === "move"
-                  ? `inline-flex transition-[border] duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-clear-normal
-                    bg-clear-hover text-center text-lg hover:border-border-hover
-                    hover:bg-clear-active rounded-md w-7 h-7 items-center
-                    justify-center active:bg-tab-active`
-                  : `inline-flex transition duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-border text-center text-lg
-                    hover:border-border-hover hover:bg-bg-tab-hover rounded-md
-                    w-7 h-7 items-center justify-center active:bg-tab-active`
-              }
-              title="Move (Alt+1): drag nodes, drag empty space to pan"
-              onClick={() => {
-                setSettings({
-                  ...settings,
-                  drawMode: "move",
-                });
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="stroke-text w-4/5 h-4/5"
-              >
-                <path
-                  d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              className={
-                settings.drawMode === "node"
-                  ? `inline-flex transition-[border] duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-clear-normal
-                    bg-clear-hover text-center text-lg hover:border-border-hover
-                    hover:bg-clear-active rounded-md w-7 h-7 items-center
-                    justify-center active:bg-tab-active`
-                  : `inline-flex transition duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-border text-center text-lg
-                    hover:border-border-hover hover:bg-bg-tab-hover rounded-md
-                    w-7 h-7 items-center justify-center active:bg-tab-active`
-              }
-              title="Paint (Alt+2)"
-              onClick={() => {
-                setSettings({
-                  ...settings,
-                  drawMode: "node",
-                });
-              }}
-            >
-              <svg
-                fill="#000000"
-                version="1.1"
-                id="Layer_1"
-                xmlns="http://www.w3.org/2000/svg"
-                width="800px"
-                height="800px"
-                viewBox="0 0 100 100"
-                enableBackground="new 0 0 100 100"
-                className="fill-text"
-              >
-                <g>
-                  <path
-                    d="M83.095,47.878c-0.001-0.001-0.003-0.002-0.004-0.003l-32.088-32.09l-0.001,0l0,0c-0.984-0.984-2.578-0.984-3.562,0
-		l-5.26,5.26L30.934,9.799c-0.903-0.943-2.166-1.535-3.571-1.534c-2.743-0.001-4.966,2.231-4.964,4.986
-		c0,1.426,0.603,2.703,1.558,3.612l11.203,11.205L7.883,55.344c0,0,0,0,0,0c-0.984,0.983-0.984,2.578,0,3.562l32.091,32.092
-		c0.984,0.984,2.579,0.984,3.562,0l0.001-0.001L83.095,51.44C84.078,50.456,84.078,48.861,83.095,47.878z M63.391,57.106H20.233
-		l29.003-29.004l21.579,21.58L63.391,57.106z"
-                  />
-                  <path
-                    d="M91.073,73.735l-5.97-10.339c-0.031-0.058-0.061-0.117-0.098-0.171L84.99,63.2l-0.004,0.002
-		c-0.302-0.418-0.788-0.69-1.351-0.69c-0.508,0-0.952,0.231-1.256,0.588l-0.016-0.009l-0.059,0.103
-		c-0.086,0.116-0.162,0.239-0.217,0.375l-5.835,10.105c-1.144,1.535-1.829,3.432-1.829,5.493c0,5.09,4.124,9.217,9.216,9.217
-		c5.093,0,9.217-4.127,9.217-9.217C92.856,77.133,92.189,75.26,91.073,73.735z"
-                  />
-                </g>
-              </svg>
-            </button>
-            <button
-              className={
-                settings.drawMode === "pen"
-                  ? `inline-flex transition-[border] duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-clear-normal
-                    bg-clear-hover text-center text-lg hover:border-border-hover
-                    hover:bg-clear-active rounded-md w-7 h-7 items-center
-                    justify-center active:bg-tab-active`
-                  : `inline-flex transition duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-border text-center text-lg
-                    hover:border-border-hover hover:bg-bg-tab-hover rounded-md
-                    w-7 h-7 items-center justify-center active:bg-tab-active`
-              }
-              title="Pen (Alt+3)"
-              onClick={() => {
-                setSettings({
-                  ...settings,
-                  drawMode: "pen",
-                });
-              }}
-            >
-              <svg
-                width="800px"
-                height="800px"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="stroke-text w-4/5 h-4/5"
-              >
-                <path
-                  d="M15.4998 5.49994L18.3282 8.32837M3 20.9997L3.04745 20.6675C3.21536 19.4922 3.29932 18.9045 3.49029 18.3558C3.65975 17.8689 3.89124 17.4059 4.17906 16.9783C4.50341 16.4963 4.92319 16.0765 5.76274 15.237L17.4107 3.58896C18.1918 2.80791 19.4581 2.80791 20.2392 3.58896C21.0202 4.37001 21.0202 5.63634 20.2392 6.41739L8.37744 18.2791C7.61579 19.0408 7.23497 19.4216 6.8012 19.7244C6.41618 19.9932 6.00093 20.2159 5.56398 20.3879C5.07171 20.5817 4.54375 20.6882 3.48793 20.9012L3 20.9997Z"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              className={
-                settings.drawMode === "erase"
-                  ? `inline-flex transition-[border] duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-clear-normal
-                    bg-clear-hover text-center text-lg hover:border-border-hover
-                    hover:bg-clear-active rounded-md w-7 h-7 items-center
-                    justify-center active:bg-tab-active pb-[5px]`
-                  : `inline-flex transition duration-500 ease-in-out
-                    hover:rounded-3xl border-2 border-border text-center text-lg
-                    hover:border-border-hover hover:bg-bg-tab-hover rounded-md
-                    w-7 h-7 items-center justify-center active:bg-tab-active
-                    pb-[5px]`
-              }
-              title="Eraser (Alt+4)"
-              onClick={() => {
-                setSettings({
-                  ...settings,
-                  drawMode: "erase",
-                });
-              }}
-            >
-              <svg
-                width="800px"
-                height="800px"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-                className="fill-text w-8/9 h-8/9 mt-1.5"
-              >
-                <g>
-                  <path fill="none" d="M0 0h24v24H0z" />
-                  <path d="M14 19h7v2h-9l-3.998.002-6.487-6.487a1 1 0 0 1 0-1.414L12.12 2.494a1 1 0 0 1 1.415 0l7.778 7.778a1 1 0 0 1 0 1.414L14 19zm1.657-4.485l3.535-3.536-6.364-6.364-3.535 3.536 6.364 6.364z" />
-                </g>
-              </svg>
-            </button>
-            <button
-              className="inline-flex transition-[border] duration-500
-                ease-in-out hover:rounded-3xl border-2 border-border text-center
-                text-lg hover:border-border-hover rounded-md w-7 h-7
-                items-center justify-center active:bg-tab-active pl-[0.45px]
-                pt-[0.1px]"
-              title="Clear ALL Annotations"
-              onClick={() => clearAnnotations()}
-            >
-              <svg
-                width="800px"
-                height="800px"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="stroke-text"
-              >
-                <path
-                  d="M9 9L15 15"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M15 9L9 15"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="9"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            </div>
-            <div className="flex gap-1.5 shrink-0">
-            <button
-              className="inline-flex transition duration-500 ease-in-out
-                hover:rounded-3xl border-2 border-border text-center
-                hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
-                h-7 items-center justify-center active:bg-tab-active
-                disabled:opacity-40 disabled:pointer-events-none"
-              title="Undo (Ctrl+Z)"
-              disabled={!undoable}
-              onClick={undo}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="stroke-text w-4/5 h-4/5"
-              >
-                <path
-                  d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              className="inline-flex transition duration-500 ease-in-out
-                hover:rounded-3xl border-2 border-border text-center
-                hover:border-border-hover hover:bg-bg-tab-hover rounded-md w-7
-                h-7 items-center justify-center active:bg-tab-active
-                disabled:opacity-40 disabled:pointer-events-none"
-              title="Redo (Ctrl+Y)"
-              disabled={!redoable}
-              onClick={redo}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="stroke-text w-4/5 h-4/5"
-              >
-                <path
-                  d="m15 14 5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-            </div>
-
-
-            <div className="flex shrink-0">
-            <button
-              className="hidden lg:inline-flex transition duration-500
-                ease-in-out hover:rounded-3xl border-2 border-border text-center
-                text-lg hover:border-border-hover hover:bg-bg-tab-hover
-                rounded-md w-7 h-7 items-center justify-center
-                active:bg-tab-active pb-0.5"
-              title="Expand/Contract Canvas"
-              onClick={() => {
-                setSettings({
-                  ...settings,
-                  expandedCanvas: settings.expandedCanvas ? false : true,
-                });
-              }}
-            >
-              {settings.expandedCanvas ? (
-                <svg
-                  width="800px"
-                  height="800px"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="fill-text"
-                >
-                  <path d="M11.7071 9.70711C11.3166 10.0976 10.6834 10.0976 10.2929 9.70711C9.90237 9.31658 9.90237 8.68342 10.2929 8.29289L14.2929 4.29289C14.6834 3.90237 15.3166 3.90237 15.7071 4.29289C16.0976 4.68342 16.0976 5.31658 15.7071 5.70711L11.7071 9.70711Z" />
-                  <path d="M11 10C10.4477 10 10 9.55228 10 9C10 8.44772 10.4477 8 11 8H15C15.5523 8 16 8.44772 16 9C16 9.55228 15.5523 10 15 10H11Z" />
-                  <path d="M12 9C12 9.55228 11.5523 10 11 10C10.4477 10 10 9.55228 10 9V5C10 4.44772 10.4477 4 11 4C11.5523 4 12 4.44772 12 5V9Z" />
-                  <path d="M5.70711 15.7071C5.31658 16.0976 4.68342 16.0976 4.29289 15.7071C3.90237 15.3166 3.90237 14.6834 4.29289 14.2929L8.29289 10.2929C8.68342 9.90237 9.31658 9.90237 9.70711 10.2929C10.0976 10.6834 10.0976 11.3166 9.70711 11.7071L5.70711 15.7071Z" />
-                  <path d="M10 15C10 15.5523 9.55228 16 9 16C8.44772 16 8 15.5523 8 15V11C8 10.4477 8.44772 10 9 10C9.55228 10 10 10.4477 10 11V15Z" />
-                  <path d="M5 12C4.44772 12 4 11.5523 4 11C4 10.4477 4.44772 10 5 10H9C9.55228 10 10 10.4477 10 11C10 11.5523 9.55228 12 9 12H5Z" />
-                </svg>
-              ) : (
-                <svg
-                  width="800px"
-                  height="800px"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="fill-text"
-                >
-                  <path d="M4.75 9.233C4.75 9.64721 5.08579 9.983 5.5 9.983C5.91421 9.983 6.25 9.64721 6.25 9.233H4.75ZM6.25 5.5C6.25 5.08579 5.91421 4.75 5.5 4.75C5.08579 4.75 4.75 5.08579 4.75 5.5H6.25ZM5.5 4.75C5.08579 4.75 4.75 5.08579 4.75 5.5C4.75 5.91421 5.08579 6.25 5.5 6.25V4.75ZM9.233 6.25C9.64721 6.25 9.983 5.91421 9.983 5.5C9.983 5.08579 9.64721 4.75 9.233 4.75V6.25ZM6.03033 4.96967C5.73744 4.67678 5.26256 4.67678 4.96967 4.96967C4.67678 5.26256 4.67678 5.73744 4.96967 6.03033L6.03033 4.96967ZM9.96967 11.0303C10.2626 11.3232 10.7374 11.3232 11.0303 11.0303C11.3232 10.7374 11.3232 10.2626 11.0303 9.96967L9.96967 11.0303ZM15.767 18.75C15.3528 18.75 15.017 19.0858 15.017 19.5C15.017 19.9142 15.3528 20.25 15.767 20.25V18.75ZM19.5 20.25C19.9142 20.25 20.25 19.9142 20.25 19.5C20.25 19.0858 19.9142 18.75 19.5 18.75V20.25ZM18.75 19.5C18.75 19.9142 19.0858 20.25 19.5 20.25C19.9142 20.25 20.25 19.9142 20.25 19.5H18.75ZM20.25 15.767C20.25 15.3528 19.9142 15.017 19.5 15.017C19.0858 15.017 18.75 15.3528 18.75 15.767H20.25ZM18.9697 20.0303C19.2626 20.3232 19.7374 20.3232 20.0303 20.0303C20.3232 19.7374 20.3232 19.2626 20.0303 18.9697L18.9697 20.0303ZM15.0303 13.9697C14.7374 13.6768 14.2626 13.6768 13.9697 13.9697C13.6768 14.2626 13.6768 14.7374 13.9697 15.0303L15.0303 13.9697ZM6.25 15.767C6.25 15.3528 5.91421 15.017 5.5 15.017C5.08579 15.017 4.75 15.3528 4.75 15.767H6.25ZM4.75 19.5C4.75 19.9142 5.08579 20.25 5.5 20.25C5.91421 20.25 6.25 19.9142 6.25 19.5H4.75ZM5.5 18.75C5.08579 18.75 4.75 19.0858 4.75 19.5C4.75 19.9142 5.08579 20.25 5.5 20.25V18.75ZM9.233 20.25C9.64721 20.25 9.983 19.9142 9.983 19.5C9.983 19.0858 9.64721 18.75 9.233 18.75V20.25ZM4.96967 18.9697C4.67678 19.2626 4.67678 19.7374 4.96967 20.0303C5.26256 20.3232 5.73744 20.3232 6.03033 20.0303L4.96967 18.9697ZM11.0303 15.0303C11.3232 14.7374 11.3232 14.2626 11.0303 13.9697C10.7374 13.6768 10.2626 13.6768 9.96967 13.9697L11.0303 15.0303ZM15.767 4.75C15.3528 4.75 15.017 5.08579 15.017 5.5C15.017 5.91421 15.3528 6.25 15.767 6.25V4.75ZM19.5 6.25C19.9142 6.25 20.25 5.91421 20.25 5.5C20.25 5.08579 19.9142 4.75 19.5 4.75V6.25ZM20.25 5.5C20.25 5.08579 19.9142 4.75 19.5 4.75C19.0858 4.75 18.75 5.08579 18.75 5.5H20.25ZM18.75 9.233C18.75 9.64721 19.0858 9.983 19.5 9.983C19.9142 9.983 20.25 9.64721 20.25 9.233H18.75ZM20.0303 6.03033C20.3232 5.73744 20.3232 5.26256 20.0303 4.96967C19.7374 4.67678 19.2626 4.67678 18.9697 4.96967L20.0303 6.03033ZM13.9697 9.96967C13.6768 10.2626 13.6768 10.7374 13.9697 11.0303C14.2626 11.3232 14.7374 11.3232 15.0303 11.0303L13.9697 9.96967ZM6.25 9.233V5.5H4.75V9.233H6.25ZM5.5 6.25H9.233V4.75H5.5V6.25ZM4.96967 6.03033L9.96967 11.0303L11.0303 9.96967L6.03033 4.96967L4.96967 6.03033ZM15.767 20.25H19.5V18.75H15.767V20.25ZM20.25 19.5V15.767H18.75V19.5H20.25ZM20.0303 18.9697L15.0303 13.9697L13.9697 15.0303L18.9697 20.0303L20.0303 18.9697ZM4.75 15.767V19.5H6.25V15.767H4.75ZM5.5 20.25H9.233V18.75H5.5V20.25ZM6.03033 20.0303L11.0303 15.0303L9.96967 13.9697L4.96967 18.9697L6.03033 20.0303ZM15.767 6.25H19.5V4.75H15.767V6.25ZM18.75 5.5V9.233H20.25V5.5H18.75ZM18.9697 4.96967L13.9697 9.96967L15.0303 11.0303L20.0303 6.03033L18.9697 4.96967Z" />
-                </svg>
-              )}
-            </button>
-            </div>
-          </div>
-        </div>
-        <div onMouseEnter={loseInputFocus} className="h-full w-full relative">
+        <Toolbar settings={settings} setSettings={setSettings} />
+        <div
+          onMouseEnter={loseInputFocus}
+          className="h-full w-full relative select-none"
+        >
           <canvas
             ref={refMain}
             className="active:cursor-pointer border-2 border-border
@@ -709,7 +418,9 @@ export function GraphCanvas({
           <canvas
             ref={refAnnotation}
             className={
-              settings.drawMode === "node" || settings.drawMode === "move"
+              settings.drawMode === "node" ||
+              settings.drawMode === "move" ||
+              settings.drawMode === "text"
                 ? `active:cursor-pointer border-2 border-transparent
                   pointer-events-none hover:border-border-hover rounded-lg
                   shadow shadow-shadow touch-none top-0 bottom-0 left-0 right-0
@@ -724,6 +435,8 @@ export function GraphCanvas({
                     absolute`
             }
           ></canvas>
+          <TextLayer canvasRef={refText} settings={settings} />
+          <ToolOptions settings={settings} setSettings={setSettings} />
           <canvas
             ref={refIndicator}
             className="border-2 border-transparent hover:border-border-hover

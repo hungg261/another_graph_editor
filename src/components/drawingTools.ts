@@ -399,10 +399,16 @@ export class SVGRenderer implements GraphRenderer {
       .replace(/'/g, "&#39;");
   }
 
+  /* the drawing so far, as SVG elements (for layering another renderer on top) */
+  getContent(): string {
+    return this.currentContent;
+  }
+
   /* `background` is drawn under everything (outside the masks, so transparent
-   * nodes show it); `overlay` is a data URL laid over the whole image.
+   * nodes show it); `overlay` is a data URL laid over the whole image, and
+   * `top` is extra SVG content drawn over that.
    */
-  getImage(background?: string, overlay?: string): string {
+  getImage(background?: string, overlay?: string, top?: string): string {
     let svgContent = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${this.width}" height="${this.height}" viewBox="0 0 ${this.width} ${this.height}">
   <defs>
@@ -424,6 +430,8 @@ export class SVGRenderer implements GraphRenderer {
     if (overlay !== undefined) {
       svgContent += `<image x="0" y="0" width="${this.width}" height="${this.height}" preserveAspectRatio="none" href="${overlay}" />\n`;
     }
+
+    if (top !== undefined) svgContent += top;
 
     svgContent += "</svg>\n";
     return svgContent;

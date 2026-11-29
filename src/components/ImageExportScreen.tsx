@@ -4,7 +4,7 @@ export type ImageFormat = "png" | "svg";
 
 export interface ImageOptions {
   background: string | undefined; // undefined = transparent
-  pen: boolean; // include the pen layer
+  pen: boolean; // include the pen and text layers
 }
 
 type BgKind = "canvas" | "transparent" | "custom";
@@ -177,7 +177,7 @@ export function ImageExportScreen({
                 save("imagePen", String(e.target.checked));
               }}
             />
-            <span>pen drawings</span>
+            <span>pen &amp; text annotations</span>
           </label>
         </div>
 

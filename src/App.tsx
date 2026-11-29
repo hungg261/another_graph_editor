@@ -130,6 +130,13 @@ function App() {
       localStorage.getItem("eraserRadius") !== null
         ? Number.parseFloat(localStorage.getItem("eraserRadius")!)
         : 10,
+    textSize:
+      localStorage.getItem("textSize") !== null
+        ? Number.parseFloat(localStorage.getItem("textSize")!)
+        : 20,
+    textBold: localStorage.getItem("textBold") === "true",
+    textItalic: localStorage.getItem("textItalic") === "true",
+    textStrike: localStorage.getItem("textStrike") === "true",
     tension:
       localStorage.getItem("tension") !== null
         ? Number.parseFloat(localStorage.getItem("tension")!)

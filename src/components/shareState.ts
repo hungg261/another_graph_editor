@@ -7,9 +7,17 @@ import {
 } from "../types";
 import { getDefaultGraph, padNode, stripNode } from "./utils";
 import {
+  TextAnnotation,
+  deserializeTexts,
+  serializeTexts,
+} from "./textAnnotations";
+import { getTexts, setTexts } from "./textStore";
+import { Size, fitByCanvas, validSize } from "./layoutScale";
+import {
   GraphLayout,
   NodeLayout,
   getGraphLayout,
+  getCanvasSize,
   setPendingLayout,
 } from "./animateGraph";
 
@@ -59,6 +67,8 @@ interface SessionState {
   settings: Partial<Settings>;
   markOrder: [number, string][]; // [tab index, stripped node]
   annotation?: Annotation;
+  texts?: TextAnnotation[]; // text annotations (structured, not a bitmap)
+  canvas?: Size; // CSS size of the canvas the positions were saved on
 }
 
 interface SharedState {
@@ -352,6 +362,20 @@ export function applySharedInputs(): void {
     // NOTE: after the canvases got their final size
     setTimeout(() => annotationIO?.restore(annotation), 300);
   }
+  // NOTE: links are untrusted input, so the list is validated field by field
+  const texts = deserializeTexts(state.session?.texts);
+  if (texts.length > 0) {
+    // NOTE: blocks are anchored to the sender's canvas; keep them in view here
+    const from = validSize(state.session?.canvas)
+      ? state.session!.canvas
+      : undefined;
+    const here = getCanvasSize();
+    setTexts(
+      here === undefined
+        ? texts
+        : texts.map((t) => ({ ...t, ...fitByCanvas(t, from, here, 20) })),
+    );
+  }
 }
 
 /* <<- Building ->> */
@@ -420,6 +444,11 @@ export function buildShareState(
     };
     const annotation = annotationIO?.get();
     if (annotation !== undefined) state.session.annotation = annotation;
+    if (getTexts().length > 0) state.session.texts = serializeTexts(getTexts());
+    const canvas = getCanvasSize();
+    if (canvas !== undefined) {
+      state.session.canvas = { w: Math.round(canvas.w), h: Math.round(canvas.h) };
+    }
   }
   return state;
 }
