@@ -66,6 +66,14 @@
 <em>Leetcode 风格的边列表也可用</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/matrix.png?" />
+</p>
+
+<p align="center">
+<em>邻接矩阵输入与点权示例</em>
+</p>
+
 ### 多组样例
 
 点击绿色的 **+** 添加新标签页，每个标签页保存各自的图，并一起显示。鼠标悬停在标签上会出现小红叉，点击即可删除。
@@ -196,6 +204,14 @@
 <em>最小生成树</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/algos.png?" />
+</p>
+
+<p align="center">
+<em>图信息与最短路（暗色主题）</em>
+</p>
+
 ### 外观设置
 
 亮 / 暗色主题，以及点半径、字号、边长、边框粗细等滑块。设置会保存在 `localStorage` 中。
@@ -223,6 +239,14 @@
 - 可选的**点权**、**边权**和**节点标签**（各有范围）、0 / 1 索引，以及*打乱编号*（随机重新编号并打乱边的顺序）。
 - 生成的图是简单图（无自环、无重边），最多 10 000 个点和 10 000 条边。
 
+<p align="center">
+    <img src="screenshots/randomizer.png?" />
+</p>
+
+<p align="center">
+<em>随机图生成器配置</em>
+</p>
+
 ### 导出
 
 画布下方的**导出**按钮可把当前图转回文本，方便粘贴到程序或对拍中。
@@ -236,6 +260,14 @@
 | DOT | Graphviz 的 `graph` / `digraph` |
 
 可选项：保持原编号 / 0 索引 / 1 索引、是否包含边权、是否包含点权（在首行之后输出一行 `a₁ … aₙ`，DOT 中为 `[w=…]`）、导出所有样例（首行为样例数 `t`）。
+
+<p align="center">
+    <img src="screenshots/export.png?" />
+</p>
+
+<p align="center">
+<em>导出输入与分享码</em>
+</p>
 
 ### 分享链接
 

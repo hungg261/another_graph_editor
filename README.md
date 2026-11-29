@@ -85,6 +85,14 @@ The **Init** button imports a whole test case in a common contest format
 <em>LeetCode-Style Edge Lists Work Under Edges</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/matrix.png?" />
+</p>
+
+<p align="center">
+<em>Adjacency Matrix Input and Node Weights</em>
+</p>
+
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
@@ -245,6 +253,14 @@ what turns off:
 <em>A Minimum Spanning Tree</em>
 </p>
 
+<p align="center">
+    <img src="screenshots/algos.png?" />
+</p>
+
+<p align="center">
+<em>Graph Stats &amp; Shortest Paths (Dark Mode)</em>
+</p>
+
 ### Appearance
 
 Light / dark theme and sliders for node radius, font size, edge length, border
@@ -283,6 +299,14 @@ configuration is valid.
   to generate such graphs (m is then limited only by the 10 000-edge cap).
   Output is capped at 10 000 nodes and 10 000 edges.
 
+<p align="center">
+    <img src="screenshots/randomizer.png?" />
+</p>
+
+<p align="center">
+<em>Random Graph Generator Configuration</em>
+</p>
+
 ### Export
 
 The **Export** button under the canvas turns the graph back into text you can
@@ -299,6 +323,14 @@ paste into a solution or a stress test.
 Options: keep names / 0-indexed / 1-indexed, include edge weights, include
 node weights (a line `a₁ … aₙ` right after the header, `[w=…]` in DOT), and
 export all testcases with the count `t` first.
+
+<p align="center">
+    <img src="screenshots/export.png?" />
+</p>
+
+<p align="center">
+<em>Export Input &amp; Share Code</em>
+</p>
 
 ### Share, Import and Export Code
 
