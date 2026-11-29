@@ -6,12 +6,9 @@ import {
   ExportOptions,
   exportGraphs,
 } from "./exportGraph";
-import {
-  ShareMode,
-  buildShareCode,
-  downloadText,
-  shareFileText,
-} from "./shareState";
+import { buildShareCode, downloadText, shareFileText } from "./shareState";
+import { ShareParts, loadShareParts } from "./shareParts";
+import { ShareOptions } from "./ShareOptions";
 
 interface Props {
   settings: Settings;
@@ -32,11 +29,6 @@ const FORMATS: { id: View; label: string }[] = [
   { id: "parent", label: "Parent array" },
   { id: "dot", label: "DOT" },
   { id: "code", label: "Share code" },
-];
-
-const SHARE_MODES: { id: ShareMode; label: string }[] = [
-  { id: "graph", label: "graph only" },
-  { id: "session", label: "graph + algorithms + drawing" },
 ];
 
 function loadFlag(key: string): string | null {
@@ -120,9 +112,7 @@ export function ExportScreen({
   const [codeView, setCodeView] = useState<boolean>(
     () => loadFlag("exportCodeView") === "true",
   );
-  const [shareMode, setShareMode] = useState<ShareMode>(() =>
-    loadFlag("exportShareMode") === "session" ? "session" : "graph",
-  );
+  const [shareParts, setShareParts] = useState<ShareParts>(loadShareParts);
   const [code, setCode] = useState<string>("");
 
   const update = (patch: Partial<ExportOptions>) => {
@@ -145,13 +135,13 @@ export function ExportScreen({
   useEffect(() => {
     if (!codeView) return;
     let alive = true;
-    buildShareCode(shareMode, directed, tabs, testCases, settings).then(
+    buildShareCode(shareParts, directed, tabs, testCases, settings).then(
       (c) => alive && setCode(c),
     );
     return () => {
       alive = false;
     };
-  }, [codeView, shareMode, directed, tabs, testCases, settings]);
+  }, [codeView, shareParts, directed, tabs, testCases, settings]);
 
   const check = (
     label: string,
@@ -206,17 +196,10 @@ export function ExportScreen({
         />
         {codeView ? (
           <>
-            <Segmented
-              items={SHARE_MODES}
-              value={shareMode}
-              onChange={(m) => {
-                setShareMode(m);
-                saveFlag("exportShareMode", m);
-              }}
-            />
+            <ShareOptions parts={shareParts} onChange={setShareParts} />
             <div className="text-xs opacity-70">
               Paste it into Import, or download it as a file and upload it
-              there.
+              there. This code is {code.length.toLocaleString()} characters.
             </div>
           </>
         ) : (
@@ -260,7 +243,7 @@ export function ExportScreen({
               onClick={() =>
                 downloadText(
                   "graph" + Date.now() + ".age",
-                  shareFileText(shareMode, directed, tabs, testCases, settings),
+                  shareFileText(shareParts, directed, tabs, testCases, settings),
                   "application/json",
                 )
               }
