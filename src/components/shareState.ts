@@ -12,6 +12,13 @@ import {
   serializeTexts,
 } from "./textAnnotations";
 import { getTexts, setTexts } from "./textStore";
+import {
+  EmptySymbols,
+  LEGACY_EMPTY,
+  getEmptySymbols,
+  sanitizeEmpty,
+  setEmptySymbols,
+} from "./emptySymbols";
 import { Size, fitByCanvas, validSize } from "./layoutScale";
 import {
   GraphLayout,
@@ -75,6 +82,8 @@ interface SharedState {
   v: 1 | 2;
   directed: boolean;
   tabs: SharedTab[];
+  // NOTE: absent in older links, whose matrices meant 0 = no edge
+  empty?: EmptySymbols;
   session?: SessionState;
 }
 
@@ -227,6 +236,11 @@ export async function loadShared(): Promise<void> {
   if (pending !== null) shared = await decodeShare(pending);
   if (shared === undefined && window.location.hash.length > 1) {
     shared = await decodeShare(window.location.hash);
+  }
+  // NOTE: the link's symbols apply to this page only; the viewer's saved
+  // ones stay as they were. Older links used 0 = no edge.
+  if (shared !== undefined) {
+    setEmptySymbols(sanitizeEmpty(shared.empty, LEGACY_EMPTY), false);
   }
 }
 
@@ -429,7 +443,12 @@ export function buildShareState(
     return tab;
   });
 
-  const state: SharedState = { v: 2, directed, tabs: sharedTabs };
+  const state: SharedState = {
+    v: 2,
+    directed,
+    tabs: sharedTabs,
+    empty: getEmptySymbols(),
+  };
 
   if (layout !== undefined) {
     const s: Partial<Settings> = {};
