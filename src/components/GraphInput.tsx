@@ -701,9 +701,11 @@ export function GraphInput({
               {label}
             </button>
           ))}
-          <div className="ml-auto">
-            <EmptySymbolMenu />
-          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <span className="font-light text-border-hover">Empty symbol</span>
+          <EmptySymbolMenu />
         </div>
 
         {view === "matrix" ? (
