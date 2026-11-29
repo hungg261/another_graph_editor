@@ -55,6 +55,7 @@ export function convertGraph(
   to: View,
   directed: boolean,
   base: 0 | 1 = 0,
+  empty = "0", // NOTE: how the matrix writes "no edge"
 ): Converted {
   const { nodes, edges } = snapshot(g);
   const rename = new Map<string, string>();
@@ -115,32 +116,33 @@ export function convertGraph(
   });
   if (rename.size > 0) warnings.push("renumbered");
 
+  // NOTE: a weight equal to the empty symbol would read back as "no edge"
   const weighted =
     edges.length > 0 &&
-    edges.every(
-      ([, , w]) => w !== undefined && isInteger(w) && parseInt(w) !== 0,
-    );
+    edges.every(([, , w]) => w !== undefined && isInteger(w) && w !== empty);
   if (!weighted && edges.some(([, , w]) => w !== undefined)) {
     warnings.push("weights");
   }
 
   const n = sorted.length;
-  const a: number[][] = Array.from({ length: n }, () =>
-    new Array<number>(n).fill(0),
+  const a: (number | null)[][] = Array.from({ length: n }, () =>
+    new Array<number | null>(n).fill(null),
   );
   let merged = false;
   for (const [u, v, w] of edges) {
     const i = index.get(u)!;
     const j = index.get(v)!;
     const value = weighted ? parseInt(w!) : 1;
-    if (a[i][j] !== 0 || (!directed && a[j][i] !== 0)) merged = true;
+    if (a[i][j] !== null || (!directed && a[j][i] !== null)) merged = true;
     a[i][j] = value;
     if (!directed) a[j][i] = value;
   }
   if (merged) warnings.push("merged");
 
   return {
-    edges: a.map((row) => row.join(" ")).join("\n"),
+    edges: a
+      .map((row) => row.map((x) => (x === null ? empty : x)).join(" "))
+      .join("\n"),
     rename,
     warnings,
   };
@@ -153,7 +155,7 @@ export function warningText(w: ConvertWarning): string {
     case "merged":
       return "Parallel edges merged into one entry";
     case "weights":
-      return "Zero or non-integer weights were dropped";
+      return "Missing, non-integer or empty-symbol weights were dropped";
     case "labels":
       return "Edge labels dropped (not every edge has one)";
   }

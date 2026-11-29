@@ -44,8 +44,8 @@ away. If the text cannot be parsed, the box turns red and names the first bad
 line. Directed / undirected is switched on the row just below the tabs and
 applies to every tab. Switching between the three views **converts** the current graph (nodes,
 directions, labels) instead of re-reading the old text; the matrix view can lose
-information (non-0…n-1 names are renumbered, parallel edges merge, zero or
-non-integer weights are dropped) and says so under the buttons.
+information (non-0…n-1 names are renumbered, parallel edges merge, missing,
+non-integer or empty-symbol weights are dropped) and says so under the buttons.
 
 Self-loops (`u u`, or the matrix diagonal) are drawn as a small circle on the
 node, with their weight; they are kept in exports but **ignored by the
@@ -55,11 +55,19 @@ algorithms** and cannot be put in the parent/child view.
 | --- | --- |
 | **Edges** | One edge per line: `u v` or `u v w` (`w` is the edge label / weight). `u` or `u u` alone adds a single node. |
 | **LeetCode style** | A single line such as `[[2,4],[1,3],[2,1],[4,3]]` (no spaces inside). Works inside *Edges*. |
-| **Matrix** | The same box read as an adjacency matrix: `n` rows of `n` integers, optionally preceded by a line with just `n`. Nodes are `0 … n-1`, a non-zero entry is an edge, and values other than 0/1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or `a[j][i]`). |
+| **Matrix** | The same box read as an adjacency matrix: `n` rows of `n` cells, optionally preceded by a line with just `n`. Nodes are `0 … n-1` (or `1 … n`). A cell is either the **empty symbol** (default `_`, no edge) or an integer, and every integer — `0` included — is an edge; values other than 1 become the weight. Undirected graphs use the upper triangle (`a[i][j]` or else `a[j][i]`). Set the empty symbol to `0` for a classic 0/1 matrix. |
 | **Parent-Child** | Two arrays `p` and `c`, where `p[i] → c[i]` is an edge, plus an optional array of edge labels. |
-| **Node weights** | Integers in sorted node order (paste an array `a` straight in), drawn small at the top-right of each node and used by the algorithms. `_` skips a node. One box per tab, always visible and shared by all three views. |
-| **Node labels** | (Under the collapsed *Node labels · Roots*, which opens by itself when filled.) Free text shown in a box above a node, in sorted node order. Use `_` to skip a node. Labels are only for display — no algorithm reads them. The **(i)** next to both titles explains the difference. |
+| **Node weights** | Integers in sorted node order (paste an array `a` straight in), drawn small at the top-right of each node and used by the algorithms. The empty symbol (default `_`) skips a node. One box per tab, always visible and shared by all three views. |
+| **Node labels** | (Under the collapsed *Node labels · Roots*, which opens by itself when filled.) Free text shown in a box above a node, in sorted node order. Use the empty symbol (default `_`) to skip a node. Labels are only for display — no algorithm reads them. The **(i)** next to both titles explains the difference. |
 | **Roots** | Roots for *Tree Mode*; if two nodes of one tree are listed, the first wins. |
+
+**Empty symbols.** The **∅** chip at the right of the *Edges / Matrix /
+Parent-Child* row opens one box each for the matrix, the node weights and the
+node labels (default `_`; 1–8 characters, no spaces — e.g. `0`, `-1`, `INF`).
+They are shared by every tab, remembered in the browser and carried by share
+links (links made before this setting existed open with `0` for the matrix).
+A matrix that has `0` cells but no empty symbol shows a **Use 0 as empty**
+shortcut.
 
 > [!IMPORTANT]
 > If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),

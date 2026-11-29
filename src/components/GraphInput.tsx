@@ -6,6 +6,8 @@ import { initialEdgesMode, initialMatrixBase } from "./shareState";
 import { convertGraph, matrixBaseFor, warningText } from "./convertGraph";
 import { HistoryEntry, pushHistory } from "./history";
 import { InfoTitle } from "./InfoTitle";
+import { EmptySymbolMenu } from "./EmptySymbolMenu";
+import { setEmptySymbols, useEmptySymbols } from "./emptySymbols";
 
 import { EdgesMode, InputFormat } from "../types";
 import { Graph, ParsedGraph } from "../types";
@@ -69,6 +71,13 @@ export function GraphInput({
   const [extraOpen, setExtraOpen] = useState<boolean>(false);
   const [convertNote, setConvertNote] = useState<string | undefined>(undefined);
   const [parseTick, setParseTick] = useState<number>(0);
+  // NOTE: shown when a matrix has 0s but no cell with the empty symbol
+  const [zeroHint, setZeroHint] = useState<boolean>(false);
+
+  // NOTE: what means "nothing here"; the ref is for the callbacks below
+  const empty = useEmptySymbols();
+  const emptyRef = useRef(empty);
+  emptyRef.current = empty;
 
   // NOTE: open the Node labels / Roots section whenever it has content, so
   // text that arrives from Random, Init or a share link is never hidden
@@ -97,20 +106,25 @@ export function GraphInput({
     )?.value ?? "";
 
   const attachWeights = (g: Graph) => {
-    g.nodeWeights = parseNodeWeights(sortNodes(g.nodes, false), weightsText());
+    g.nodeWeights = parseNodeWeights(
+      sortNodes(g.nodes, false),
+      weightsText(),
+      emptyRef.current.weight,
+    );
   };
 
   const processNodeWeights = () => {
     if (testCases.get(inputId) === undefined) return;
     syncExtra();
     const text = weightsText();
+    const symbol = emptyRef.current.weight;
     setTestCases((testCases) => {
       const newTestCases = new Map(testCases);
       const cur = newTestCases.get(inputId);
       if (cur === undefined) return testCases;
       const withWeights = (g: Graph): Graph => ({
         ...g,
-        nodeWeights: parseNodeWeights(sortNodes(g.nodes, false), text),
+        nodeWeights: parseNodeWeights(sortNodes(g.nodes, false), text, symbol),
       });
       newTestCases.set(inputId, {
         ...cur,
@@ -225,17 +239,32 @@ export function GraphInput({
           "graphInputNodeLabelsEdges" + inputId,
         ) as HTMLTextAreaElement
       ).value;
-      parsedGraph =
-        edgesModeRef.current === "matrix"
-          ? parseGraphInputMatrix(
-              roots,
-              edgesText,
-              labelsText,
-              inputId,
-              directed,
-              matrixBaseRef.current,
-            )
-          : parseGraphInputEdges(roots, edgesText, labelsText, inputId);
+      const symbols = emptyRef.current;
+      const isMatrix = edgesModeRef.current === "matrix";
+      if (isMatrix && symbols.matrix !== "0") {
+        const cells = edgesText.split(/\s+/);
+        setZeroHint(cells.includes("0") && !cells.includes(symbols.matrix));
+      } else {
+        setZeroHint(false);
+      }
+      parsedGraph = isMatrix
+        ? parseGraphInputMatrix(
+            roots,
+            edgesText,
+            labelsText,
+            inputId,
+            directed,
+            matrixBaseRef.current,
+            symbols.matrix,
+            symbols.label,
+          )
+        : parseGraphInputEdges(
+            roots,
+            edgesText,
+            labelsText,
+            inputId,
+            symbols.label,
+          );
       if (parsedGraph.status === "BAD") {
         setInputStatus(false);
         setErrorLine(parsedGraph.line);
@@ -277,7 +306,9 @@ export function GraphInput({
           ) as HTMLTextAreaElement
         ).value,
         inputId,
+        emptyRef.current.label,
       );
+      setZeroHint(false);
       if (parsedGraph.status === "BAD") {
         setInputStatus(false);
         setErrorLine(parsedGraph.line);
@@ -394,6 +425,21 @@ export function GraphInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parseTick]);
 
+  // NOTE: another empty symbol changes how every box is read
+  const lastEmptyRef = useRef(empty);
+  useEffect(() => {
+    const last = lastEmptyRef.current;
+    lastEmptyRef.current = empty;
+    if (
+      last.matrix !== empty.matrix ||
+      last.weight !== empty.weight ||
+      last.label !== empty.label
+    ) {
+      processGraphInput();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empty]);
+
   const processNodeLabels = () => {
     if (testCases.get(inputId) === undefined) return;
     syncExtra();
@@ -429,7 +475,7 @@ export function GraphInput({
     let mp = new Map<string, string>();
 
     for (let i = 0; i < len; i++) {
-      if (nodeLabels[i] !== "_") {
+      if (nodeLabels[i] !== emptyRef.current.label) {
         mp.set(currentNodes[i], nodeLabels[i]);
       }
     }
@@ -523,7 +569,7 @@ export function GraphInput({
       }
 
       recordInput();
-      const out = convertGraph(source, v, directed, base);
+      const out = convertGraph(source, v, directed, base, empty.matrix);
 
       const box = (id: string) =>
         document.getElementById(id + inputId) as HTMLTextAreaElement | null;
@@ -612,7 +658,7 @@ export function GraphInput({
     errorLine === undefined
       ? "Invalid input"
       : view === "matrix"
-        ? `line ${errorLine}: expected a square matrix of integers`
+        ? `line ${errorLine}: expected a square matrix of integers or '${empty.matrix}'`
         : `line ${errorLine}: expected "u v [w]"`;
 
   const weightVsLabelInfo =
@@ -622,7 +668,7 @@ export function GraphInput({
     "Node label: free text shown in a box above the node. It is only for " +
     "display (names, notes) and no algorithm reads it.";
 
-  const labelsPlaceholder = "TIP: '_' -> empty label";
+  const labelsPlaceholder = `TIP: '${empty.label}' -> empty label`;
 
   const sectionTitle = (text: string, visible: boolean) => (
     <h4 className={visible ? "text-base font-semibold" : "hidden"}>{text}</h4>
@@ -655,6 +701,9 @@ export function GraphInput({
               {label}
             </button>
           ))}
+          <div className="ml-auto">
+            <EmptySymbolMenu />
+          </div>
         </div>
 
         {view === "matrix" ? (
@@ -712,7 +761,9 @@ export function GraphInput({
           data-edges-mode={edgesMode}
           data-matrix-base={matrixBase}
           placeholder={
-            view === "matrix" ? "[n]\na11 a12 ...\na21 a22 ..." : "u v [w]\n..."
+            view === "matrix"
+              ? `[n]\na11 a12 ...\na21 a22 ...\n('${empty.matrix}' = no edge)`
+              : "u v [w]\n..."
           }
           onChange={processGraphInput}
           onKeyDown={handleTextAreaKeyDown}
@@ -721,6 +772,21 @@ export function GraphInput({
         ></textarea>
         {!inputStatus && !isParChild ? (
           <div className="text-xs text-format-bad-border">{errorText}</div>
+        ) : (
+          <></>
+        )}
+        {zeroHint && view === "matrix" ? (
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="font-light">
+              Here 0 is an edge of weight 0 and '{empty.matrix}' is "no edge".
+            </span>
+            <button
+              className={`${chip(false)} self-start`}
+              onClick={() => setEmptySymbols({ matrix: "0" })}
+            >
+              Use 0 as empty
+            </button>
+          </div>
         ) : (
           <></>
         )}
@@ -767,7 +833,7 @@ export function GraphInput({
           rows={1}
           onChange={processNodeWeights}
           onKeyDown={handleTextAreaKeyDown}
-          placeholder="e.g. 5 3 _ 8  ('_' = none)"
+          placeholder={`e.g. 5 3 ${empty.weight} 8  ('${empty.weight}' = none)`}
           className={taClass(true)}
         ></textarea>
 

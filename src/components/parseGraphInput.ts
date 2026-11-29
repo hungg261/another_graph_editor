@@ -40,6 +40,7 @@ export function parseGraphInputParentChild(
   labels: string,
   nodeLabels: string,
   testCaseNumber: number,
+  labelEmpty = "_", // NOTE: a node label equal to this means "no label"
 ): ParsedGraph {
   const p = parent
     .trim()
@@ -142,7 +143,7 @@ export function parseGraphInputParentChild(
   let mp = new Map<string, string>();
 
   for (let i = 0; i < len; i++) {
-    if (nl[i] !== "_") {
+    if (nl[i] !== labelEmpty) {
       mp.set(sortedNodes[i], nl[i]);
     }
   }
@@ -167,6 +168,7 @@ export function parseGraphInputEdges(
   input: string,
   nodeLabels: string,
   testCaseNumber: number,
+  labelEmpty = "_", // NOTE: a node label equal to this means "no label"
 ): ParsedGraph {
   const leetcodes: { parts: string[]; line: number }[] = [];
   const raw: string[][] = [];
@@ -300,7 +302,7 @@ export function parseGraphInputEdges(
   let mp = new Map<string, string>();
 
   for (let i = 0; i < len; i++) {
-    if (nl[i] !== "_") {
+    if (nl[i] !== labelEmpty) {
       mp.set(sortedNodes[i], nl[i]);
     }
   }
@@ -321,11 +323,12 @@ export function parseGraphInputEdges(
 }
 
 /* NOTE: <<- Summary ->>
- * Adjacency matrix: n rows of n integers, optionally preceded by a line
- * holding just n. Nodes are 0..n-1 (or 1..n when `base` is 1) and a[i][j] != 0
- * is an edge. If any entry
- * is not 0/1 it becomes the edge label (weight). Undirected graphs take the
- * pair i <= j when a[i][j] or a[j][i] is non-zero.
+ * Adjacency matrix: n rows of n cells, optionally preceded by a line holding
+ * just n. Nodes are 0..n-1 (or 1..n when `base` is 1). A cell is either the
+ * `empty` symbol (no edge) or an integer, 0 included, which is an edge. If any
+ * edge value is not 1 the values become the edge labels (weights). Undirected
+ * graphs take the pair i <= j when a[i][j] or else a[j][i] is not empty.
+ * Passing "0" as `empty` gives the classic 0/1 matrix.
  *
  * The matrix is rewritten as an edge list and parsed by
  * `parseGraphInputEdges`, so both formats build identical graphs.
@@ -337,6 +340,8 @@ export function parseGraphInputMatrix(
   testCaseNumber: number,
   directed: boolean,
   base: 0 | 1 = 0, // NOTE: name of the first node (row 1 is node `base`)
+  empty = "0", // NOTE: a cell equal to this means "no edge"
+  labelEmpty = "_", // NOTE: a node label equal to this means "no label"
 ): ParsedGraph {
   const lineOf: number[] = [];
   let rows = input
@@ -363,38 +368,46 @@ export function parseGraphInputMatrix(
     const r = rows[i];
     if (r.length !== n) return { status: "BAD", line: lineOf[i] };
     for (const x of r) {
-      if (parseInt(x).toString() !== x) {
+      if (x !== empty && parseInt(x).toString() !== x) {
         return { status: "BAD", line: lineOf[i] };
       }
     }
   }
 
-  const a = rows.map((r) => r.map((x) => parseInt(x)));
-  const weighted = a.some((r) => r.some((x) => x !== 0 && x !== 1));
+  // NOTE: null = no edge
+  const a = rows.map((r) => r.map((x) => (x === empty ? null : parseInt(x))));
+  const weighted = a.some((r) => r.some((x) => x !== null && x !== 1));
 
   const lines: string[] = [];
   for (let i = 0; i < n; i++) lines.push((i + base).toString());
 
   for (let i = 0; i < n; i++) {
     for (let j = directed ? 0 : i; j < n; j++) {
-      const w = directed ? a[i][j] : a[i][j] !== 0 ? a[i][j] : a[j][i];
-      if (w === 0) continue;
+      const w = directed ? a[i][j] : (a[i][j] ?? a[j][i]);
+      if (w === null) continue;
       const u = i + base;
       const v = j + base;
       lines.push(weighted ? `${u} ${v} ${w}` : `${u} ${v}`);
     }
   }
 
-  return parseGraphInputEdges(roots, lines.join("\n"), nodeLabels, testCaseNumber);
+  return parseGraphInputEdges(
+    roots,
+    lines.join("\n"),
+    nodeLabels,
+    testCaseNumber,
+    labelEmpty,
+  );
 }
 
 /* NOTE: node weights are given in sorted node order, like node labels: the
- * i-th number belongs to the i-th node. `_` (or anything that is not an
- * integer) leaves that node without a weight.
+ * i-th number belongs to the i-th node. The `empty` symbol (or anything that
+ * is not an integer) leaves that node without a weight.
  */
 export function parseNodeWeights(
   sortedNodes: string[],
   text: string,
+  empty = "_",
 ): Map<string, number> {
   const tokens = text
     .trim()
@@ -404,7 +417,9 @@ export function parseNodeWeights(
   const len = Math.min(sortedNodes.length, tokens.length);
   for (let i = 0; i < len; i++) {
     const t = tokens[i];
-    if (parseInt(t).toString() === t) out.set(sortedNodes[i], parseInt(t));
+    if (t !== empty && parseInt(t).toString() === t) {
+      out.set(sortedNodes[i], parseInt(t));
+    }
   }
   return out;
 }
