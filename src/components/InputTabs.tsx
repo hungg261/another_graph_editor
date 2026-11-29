@@ -3,6 +3,7 @@ import { GraphInput } from "./GraphInput";
 import { InputTab } from "./InputTab";
 import { createTestCase } from "./createTestCase";
 import { Randomizer } from "../types";
+import { StructureBuilder } from "./StructureBuilder";
 
 import { useEffect } from "react";
 
@@ -22,6 +23,8 @@ interface Props {
   setInit: React.Dispatch<React.SetStateAction<boolean>>;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
+  builderOpen: boolean;
+  setBuilderOpen: React.Dispatch<React.SetStateAction<boolean>>;
   hiddenTabs: Set<number>;
   setHiddenTabs: React.Dispatch<React.SetStateAction<Set<number>>>;
 }
@@ -42,6 +45,8 @@ export function InputTabs({
   setInit,
   setRandomizer,
   randomizerConfig,
+  builderOpen,
+  setBuilderOpen,
   hiddenTabs,
   setHiddenTabs,
 }: Props) {
@@ -146,6 +151,16 @@ export function InputTabs({
           ))}
         </div>
 
+        {builderOpen ? (
+          <StructureBuilder
+            key={currentId}
+            currentId={currentId}
+            close={() => setBuilderOpen(false)}
+          />
+        ) : (
+          <></>
+        )}
+
         <ul>
           {inputs.map((input) => (
             <GraphInput
@@ -158,6 +173,7 @@ export function InputTabs({
               setDirected={setDirected}
               setRandomizer={setRandomizer}
               randomizerConfig={randomizerConfig}
+              hidden={builderOpen}
             />
           ))}
         </ul>

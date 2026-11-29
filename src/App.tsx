@@ -6,7 +6,6 @@ import { GraphSettings } from "./components/GraphSettings";
 import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
-import { StructureBuilder } from "./components/StructureBuilder";
 import { LayoutHint } from "./components/LayoutHint";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
@@ -222,6 +221,8 @@ function App() {
   const [init, setInit] = useState<boolean>(false);
   const [randomizer, setRandomizer] = useState<boolean>(false);
   const [builderOpen, setBuilderOpen] = useState<boolean>(false);
+  // NOTE: the panel works on one tab; another tab starts without it
+  useEffect(() => setBuilderOpen(false), [currentId]);
   useEffect(() => {
     const open = () => setBuilderOpen(true);
     window.addEventListener("openbuilder", open);
@@ -317,17 +318,6 @@ function App() {
           <></>
         )}
 
-        {builderOpen ? (
-          <ModalPortal>
-            <StructureBuilder
-              close={() => setBuilderOpen(false)}
-              currentId={currentId}
-            />
-          </ModalPortal>
-        ) : (
-          <></>
-        )}
-
         <LayoutHint settings={settings} setSettings={setSettings} />
 
         {randomizer ? (
@@ -391,6 +381,8 @@ function App() {
           setInit={setInit}
           setRandomizer={setRandomizer}
           randomizerConfig={randomizerConfig}
+          builderOpen={builderOpen}
+          setBuilderOpen={setBuilderOpen}
           hiddenTabs={hiddenTabs}
           setHiddenTabs={setHiddenTabs}
         />

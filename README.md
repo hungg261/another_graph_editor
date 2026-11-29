@@ -72,16 +72,18 @@ shortcut.
 
 ### Build from…
 
-The **Build…** button at the bottom of a tab (next to *Random*) opens a dialog
-that turns text into a graph. Pick a structure, type one string per line, check
-the live node / edge count and press **Build**: the current tab becomes that
-structure. The dialog starts with an example. The tab turns **directed** (so
-edges point from parent to child) and shows *Built from …* with two buttons:
-**Edit…** reopens the dialog with the same text, and **To Edges** keeps the graph
-as a plain edge list so you can edit it by hand (the tidy placement and dashed
-links are then dropped). The graph is an ordinary one, so you can switch to
-*Edges* or *Matrix*, share it, export it, or run the algorithms on it. **Undo**
-brings your previous input back. Nodes are named `0 … n-1` and the root is `0`.
+The **Build…** button at the bottom of a tab (next to *Random*) opens a
+**Build from…** panel at the top of the left column, in place of the input
+boxes. Pick a structure and type one string per line: the tab turns into that
+structure **as you type** (it starts with an example), with a live node / edge
+count under the box. The tab becomes **directed** so edges point from parent to
+child, and **Undo** brings back what it held before (one step for the whole
+session). When you like the result, **Done** closes the panel and keeps the
+graph (the tab then shows *Built from …* with **Edit…** to reopen the panel),
+while **Keep as edges** turns it into a plain edge list you can edit by hand
+(the tidy placement and dashed links are then dropped). The graph is an ordinary
+one, so you can switch to *Edges* or *Matrix*, share it, export it, or run the
+algorithms on it. Nodes are named `0 … n-1` and the root is `0`.
 Dashed arrows are drawn over the graph but are not edges, so algorithms ignore
 them; a line under the box tells which colour is which.
 

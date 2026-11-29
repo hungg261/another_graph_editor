@@ -72,6 +72,7 @@ interface Props {
   setDirected: React.Dispatch<React.SetStateAction<boolean>>;
   setRandomizer: React.Dispatch<React.SetStateAction<boolean>>;
   randomizerConfig: Randomizer;
+  hidden?: boolean; // the Build panel stands in for this card
 }
 
 export function GraphInput({
@@ -83,6 +84,7 @@ export function GraphInput({
   setDirected,
   setRandomizer,
   randomizerConfig,
+  hidden,
 }: Props) {
   const [inputStatus, setInputStatus] = useState<boolean>(true);
   const [errorLine, setErrorLine] = useState<number | undefined>(undefined);
@@ -711,7 +713,7 @@ export function GraphInput({
   // replaces the graph (undo brings it back); arrows show which way the edges
   // go, so it starts directed.
   const applyBuild = (d: BuildRequest) => {
-    recordInput();
+    if (d.record !== false) recordInput();
     const box = boxOf("graphInputStrings");
     if (box !== null) box.value = d.text;
     strKindRef.current = d.kind;
@@ -734,9 +736,21 @@ export function GraphInput({
       const d = (e as CustomEvent<BuildRequest>).detail;
       if (d.id === inputId) applyBuildRef.current(d);
     };
+    // NOTE: "Keep as edges" of the Build panel
+    const onKeep = (e: Event) => {
+      const d = (e as CustomEvent<{ id: number }>).detail;
+      if (d.id === inputId) keepAsEdgesRef.current();
+    };
     window.addEventListener("buildstructure", onBuild);
-    return () => window.removeEventListener("buildstructure", onBuild);
+    window.addEventListener("keepasedges", onKeep);
+    return () => {
+      window.removeEventListener("buildstructure", onBuild);
+      window.removeEventListener("keepasedges", onKeep);
+    };
   }, [inputId]);
+
+  const keepAsEdgesRef = useRef(() => {});
+  keepAsEdgesRef.current = () => chooseView("edges");
 
   const openBuilder = () => window.dispatchEvent(new Event("openbuilder"));
 
@@ -808,7 +822,7 @@ export function GraphInput({
     <>
       <li
         className={
-          inputId === currentId
+          inputId === currentId && hidden !== true
             ? `font-jetbrains flex flex-col border-2 rounded-lg bg-block
               shadow-shadow shadow border-border p-3 space-y-3 list-none
               hover:border-border-hover mb-2`
@@ -906,7 +920,7 @@ export function GraphInput({
             <div className="flex gap-1">
               <button
                 className={chip(false)}
-                title="Change the structure or its text"
+                title="Open the Build panel"
                 onClick={openBuilder}
               >
                 Edit…
@@ -1193,7 +1207,7 @@ export function GraphInput({
             className="bg-clear-normal hover:bg-clear-hover
               active:bg-clear-active inline rounded-md px-2 py-1
               whitespace-nowrap"
-            title="Build a trie, suffix tree, automaton… from text"
+            title="Open the Build panel: a trie, suffix tree, automaton… from text"
             onClick={openBuilder}
           >
             Build…

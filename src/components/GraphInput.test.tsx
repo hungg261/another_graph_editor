@@ -222,7 +222,7 @@ describe("GraphInput: built structures", () => {
       );
     });
 
-  it("has no Strings chip; Build… opens the dialog", () => {
+  it("has no Strings chip; Build… opens the panel", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "Strings" })).toBeNull();
     const opened = vi.fn();
@@ -302,7 +302,20 @@ describe("GraphInput: built structures", () => {
     expect(graph().nodes).toEqual(["0"]);
   });
 
-  it("Edit… opens the dialog; To Edges keeps plain edges", () => {
+  it("keepasedges from the panel converts the tab, other tabs ignore it", () => {
+    render(<Harness />);
+    build("trie", "ab");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("keepasedges", { detail: { id: 5 } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    act(() => {
+      window.dispatchEvent(new CustomEvent("keepasedges", { detail: { id: 0 } }));
+    });
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+  });
+
+  it("Edit… opens the panel; To Edges keeps plain edges", () => {
     render(<Harness />);
     build("trie", "ab");
     const opened = vi.fn();

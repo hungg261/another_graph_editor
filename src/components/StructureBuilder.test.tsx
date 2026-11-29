@@ -9,57 +9,52 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function listen() {
+function listen(name: string) {
   const got: unknown[] = [];
   const h = (e: Event) => got.push((e as CustomEvent).detail);
-  window.addEventListener("buildstructure", h);
-  return {
-    got,
-    stop: () => window.removeEventListener("buildstructure", h),
-  };
+  window.addEventListener(name, h);
+  return { got, stop: () => window.removeEventListener(name, h) };
 }
 
-describe("StructureBuilder", () => {
-  it("starts with the trie example and a live count", () => {
-    render(<StructureBuilder close={() => {}} currentId={0} />);
-    expect((screen.getByLabelText("Input") as HTMLTextAreaElement).value).toBe(
-      kindInfo("trie").example,
-    );
+const box = () => screen.getByLabelText("Input") as HTMLTextAreaElement;
+const pick = (id: string) =>
+  fireEvent.change(screen.getByLabelText("Structure"), { target: { value: id } });
+
+describe("StructureBuilder panel", () => {
+  it("builds the trie example at once on an unbuilt tab", () => {
+    const l = listen("buildstructure");
+    render(<StructureBuilder close={() => {}} currentId={2} />);
+    l.stop();
+    expect(box().value).toBe(kindInfo("trie").example);
+    expect(l.got).toEqual([
+      {
+        id: 2,
+        kind: "trie",
+        text: kindInfo("trie").example,
+        options: DEFAULT_OPTIONS,
+        record: true,
+      },
+    ]);
     expect(screen.getByText(/nodes · .* edges/)).toBeTruthy();
   });
 
-  it("Build sends the request for the open tab and closes", () => {
-    const close = vi.fn();
-    const l = listen();
-    render(<StructureBuilder close={close} currentId={3} />);
-    fireEvent.change(screen.getByLabelText("Input"), {
-      target: { value: "ab" },
-    });
-    fireEvent.click(screen.getByText("Build"));
+  it("every change is sent at once; only the first one goes to Undo", () => {
+    const l = listen("buildstructure");
+    render(<StructureBuilder close={() => {}} currentId={0} />);
+    fireEvent.change(box(), { target: { value: "ab" } });
+    fireEvent.change(box(), { target: { value: "abc" } });
     l.stop();
-    expect(l.got).toEqual([
-      { id: 3, kind: "trie", text: "ab", options: DEFAULT_OPTIONS },
+    const sent = l.got as { text: string; record: boolean }[];
+    expect(sent.map((d) => d.text)).toEqual([
+      kindInfo("trie").example,
+      "ab",
+      "abc",
     ]);
-    expect(close).toHaveBeenCalledTimes(1);
-  });
-
-  it("Cancel sends nothing", () => {
-    const close = vi.fn();
-    const l = listen();
-    render(<StructureBuilder close={close} currentId={0} />);
-    fireEvent.click(screen.getByText("Cancel"));
-    l.stop();
-    expect(l.got).toEqual([]);
-    expect(close).toHaveBeenCalledTimes(1);
+    expect(sent.map((d) => d.record)).toEqual([true, false, false]);
   });
 
   it("a new structure swaps an untouched example, not the user's text", () => {
     render(<StructureBuilder close={() => {}} currentId={0} />);
-    const box = () => screen.getByLabelText("Input") as HTMLTextAreaElement;
-    const pick = (id: string) =>
-      fireEvent.change(screen.getByLabelText("Structure"), {
-        target: { value: id },
-      });
     pick("bitTrie");
     expect(box().value).toBe(kindInfo("bitTrie").example);
     fireEvent.change(box(), { target: { value: "2\n3" } });
@@ -67,42 +62,73 @@ describe("StructureBuilder", () => {
     expect(box().value).toBe("2\n3");
   });
 
-  it("shows the options of the chosen structure only", () => {
+  it("shows the options of the chosen structure only, and sends them", () => {
+    const l = listen("buildstructure");
     render(<StructureBuilder close={() => {}} currentId={0} />);
     expect(screen.queryByLabelText("failure links")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Structure"), {
-      target: { value: "ahoCorasick" },
-    });
-    expect(screen.getByLabelText("failure links")).toBeTruthy();
+    pick("ahoCorasick");
+    fireEvent.click(screen.getByLabelText("failure links"));
+    l.stop();
+    const last = l.got[l.got.length - 1] as {
+      kind: string;
+      options: { fail: boolean };
+    };
+    expect(last.kind).toBe("ahoCorasick");
+    expect(last.options.fail).toBe(false);
     expect(screen.getByLabelText("dictionary links")).toBeTruthy();
   });
 
-  it("explains a refusal and disables Build", () => {
+  it("explains a refusal", () => {
     render(<StructureBuilder close={() => {}} currentId={0} />);
-    fireEvent.change(screen.getByLabelText("Structure"), {
-      target: { value: "suffixTrie" },
-    });
-    fireEvent.change(screen.getByLabelText("Input"), {
-      target: { value: "a".repeat(80) },
-    });
+    pick("suffixTrie");
+    fireEvent.change(box(), { target: { value: "a".repeat(80) } });
     expect(screen.getByText(/Too big/)).toBeTruthy();
-    expect((screen.getByText("Build") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("Edit starts from the structure already built in the tab", () => {
+  it("Done closes without touching the graph", () => {
+    const close = vi.fn();
+    render(<StructureBuilder close={close} currentId={0} />);
+    const l = listen("buildstructure");
+    fireEvent.click(screen.getByText("Done"));
+    l.stop();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(l.got).toEqual([]);
+  });
+
+  it("Keep as edges asks the tab to convert, then closes", () => {
+    const close = vi.fn();
+    render(<StructureBuilder close={close} currentId={4} />);
+    const l = listen("keepasedges");
+    fireEvent.click(screen.getByText("Keep as edges"));
+    l.stop();
+    expect(l.got).toEqual([{ id: 4 }]);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("Arrange asks the canvas to put nodes in place", () => {
+    render(<StructureBuilder close={() => {}} currentId={0} />);
+    const arrange = vi.fn();
+    window.addEventListener("arrangestrings", arrange);
+    fireEvent.click(screen.getByText("Arrange"));
+    window.removeEventListener("arrangestrings", arrange);
+    expect(arrange).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts from the structure already built in the tab, and sends nothing", () => {
     document.body.insertAdjacentHTML(
       "beforeend",
       `<textarea id="graphInputStrings0" data-kind="bitTrie"
         data-options='{"bits":8}'>5\n6</textarea>
        <textarea id="graphInputEdges0" data-edges-mode="strings"></textarea>`,
     );
+    const l = listen("buildstructure");
     render(<StructureBuilder close={() => {}} currentId={0} />);
+    l.stop();
+    expect(l.got).toEqual([]);
     expect(
       (screen.getByLabelText("Structure") as HTMLSelectElement).value,
     ).toBe("bitTrie");
-    expect((screen.getByLabelText("Input") as HTMLTextAreaElement).value).toBe(
-      "5\n6",
-    );
+    expect(box().value).toBe("5\n6");
     expect((screen.getByLabelText(/Bits/) as HTMLInputElement).value).toBe("8");
   });
 });
