@@ -78,9 +78,10 @@ describe("appliesTo / entryTitle / matchesQuery", () => {
 describe("settingsConflicts", () => {
   const base = { darkMode: false } as Settings;
 
-  it("is symmetric for the three layout modes", () => {
-    for (const a of ["treeMode", "bipartiteMode", "gridMode"] as const)
-      for (const b of ["treeMode", "bipartiteMode", "gridMode"] as const)
+  it("is symmetric for the four layout modes", () => {
+    const modes = ["treeMode", "bipartiteMode", "gridMode", "topoMode"] as const;
+    for (const a of modes)
+      for (const b of modes)
         if (a !== b) expect(conflictsOf(a), `${a}/${b}`).toContain(b);
   });
 

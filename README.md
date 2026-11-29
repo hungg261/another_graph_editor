@@ -133,7 +133,10 @@ The **From graph** half of the panel makes a new graph out of the one in the
 current tab. Pick a transformation: the panel shows the size of the result,
 and **Open in new tab** puts it into a new tab. The tab you came from is not
 touched, and the result is an ordinary graph, so it can be edited or
-transformed again. Directed / undirected stays as it is (the setting is shared
+transformed again. **Replace this tab** puts the result in place of the
+current tab's graph instead (its node weights and roots go, since the nodes are
+new; **Undo** brings everything back) and keeps the panel open, so you can
+chain transformations. Directed / undirected stays as it is (the setting is shared
 by every tab), so a transformation that needs the other setting is greyed out
 with its reason. Self-loops are ignored, like in the algorithms.
 
@@ -188,10 +191,14 @@ The **Init** button imports a whole test case in a common contest format
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
-drawn together. Hover a tab to reveal the small red cross that deletes it and
-the small **eye** that temporarily hides that testcase's graph on the canvas
-(handy when graphs overlap; the tab number is struck through while hidden).
-Hidden graphs are also skipped by the algorithms, and hiding is not saved.
+drawn together. Hover a tab to reveal three small buttons: the red cross that
+deletes it, the **eye** that temporarily hides that testcase's graph on the
+canvas (handy when graphs overlap; the tab number is struck through while
+hidden), and the **two squares** that **duplicate** it. A duplicate is a new
+tab with everything the original holds: its input boxes, the Edges / Matrix /
+Parent-Child view, node weights and labels, and a built structure with its
+options. Hidden graphs are also skipped by the algorithms, and hiding is not
+saved.
 
 > [!CAUTION]
 > Deleting a tab destroys its graph data.
@@ -253,7 +260,8 @@ There are three tabs: **Modes**, **Algos**, and **Appearance**.
 | Tree Mode | Lays nodes out in layers from the roots; non-trees show a DFS tree with back edges dotted | Undirected only |
 | Bipartite Mode | Colours and positions the two sides | Only available if the graph is bipartite |
 | Grid Mode | Arranges nodes on a grid | |
-| Relaxed Layout | Tree / Bipartite / Grid Mode and built structures only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay. Greyed out unless one of those layouts is active | Rigid: nodes are held on their layer or cell |
+| Topological Mode | Directed acyclic graphs: the k-th node of the topological order (the `#k` of Topological Sort) goes in column k, so every arrow points to the right; its row is the longest path ending in it. It is also under *Topological Sort* in Algos (the same switch) | Directed only; greyed out if the graph has a cycle. With many nodes or testcases the columns get narrow: use Expand Canvas |
+| Relaxed Layout | Tree / Bipartite / Grid / Topological Mode and built structures only pull nodes softly toward their layer or cell, so you can drag nodes away and they stay. Greyed out unless one of those layouts is active | Rigid: nodes are held on their layer or cell |
 | Lock Mode | Freezes every node in place | By default nodes repel and edges pull |
 | Mark / Unmark Nodes on Click | Click a node to mark it (double border); marked nodes can pick the source / target / root for algorithms | |
 | Fixed Mode | Keeps marked nodes in place | Needs marking |
@@ -294,7 +302,8 @@ There are three tabs: **Modes**, **Algos**, and **Appearance**.
 
 ### Algos
 
-At the top, **Graph Stats** lists for every testcase `n`, `m`, degrees (in/out
+At the top, **Graph Stats** (click its title to fold it away; it then shows
+just `n` and `m`, or the number of testcases, and the choice is remembered) lists for every testcase `n`, `m`, degrees (in/out
 when directed), components, weight range and multi-edges, and
 whether it is connected / a tree / a forest / bipartite / a DAG.
 
@@ -334,7 +343,7 @@ bridge / cut-vertex counts, next to the ones that already had one (flow,
 | | Vertex-biconnected components | undirected | Edge colour per component; cut vertices get several colours | |
 | | Bridges and cut vertices | undirected | Bridges as double lines, cut vertices as hexagons | |
 | Paths & Cycles | Shortest paths | both | `d=` distances (and the target's in the title), shortest-path tree bold, path to the target highlighted; picks BFS / 0-1 BFS / Dijkstra / Bellman-Ford from the weights (`d=-∞` for negative cycles) | source, target |
-| | Topological sort | directed | `#k` order (Kahn); otherwise one cycle in red | |
+| | Topological sort | directed | `#k` order (Kahn); otherwise one cycle in red | **Arrange in topological order** (same as Topological Mode) lays the DAG out in that order |
 | | Euler path / circuit | both | `#k` on edges in walk order, `start` / `end`; if none exists, the offending nodes are marked | |
 | | DFS order and edge types | both | `[tin,tout]`; tree edges bold, back (`B`), forward (`F`) and cross (`C`) edges labelled | root |
 | | Shortest cycle (girth) | both | Shortest cycle in red | |
@@ -373,7 +382,7 @@ what turns off:
 | Turning on … | … turns off |
 | --- | --- |
 | Bipartite Mode | Tree Mode, Grid Mode, Components, VBCC, EBCC |
-| Tree Mode, Grid Mode | each other and Bipartite Mode |
+| Tree Mode, Grid Mode, Topological Mode | each other and Bipartite Mode |
 | Components | Bipartite Mode, VBCC, EBCC |
 | Bridges | VBCC, EBCC |
 | VBCC, EBCC | each other, Bipartite Mode, Components, Bridges |

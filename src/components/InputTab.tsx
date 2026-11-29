@@ -12,6 +12,7 @@ interface Props {
   setTestCases: React.Dispatch<React.SetStateAction<TestCases>>;
   hidden: boolean;
   setHiddenTabs: React.Dispatch<React.SetStateAction<Set<number>>>;
+  onDuplicate: (tabId: number) => void;
 }
 
 export function InputTab({
@@ -24,6 +25,7 @@ export function InputTab({
   setTestCases,
   hidden,
   setHiddenTabs,
+  onDuplicate,
 }: Props) {
   const [isHoveredMain, setIsHoveredMain] = useState<boolean>(false);
   const [isHoveredSide, setIsHoveredSide] = useState<boolean>(false);
@@ -92,6 +94,36 @@ export function InputTab({
           <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
           <circle cx="12" cy="12" r="3" />
           {hidden ? <path d="M3 3l18 18" /> : <></>}
+        </svg>
+      </button>
+      {/* NOTE: a copy of this testcase, with the same input and modes */}
+      <button
+        className={`transition duration-500 absolute border-2 text-[10px] px-0
+          py-0 ease-in-out rounded-3xl bg-block border-border
+          hover:border-border-hover -bottom-2 -left-2 w-4 h-4 z-10 leading-none
+          inline-flex items-center justify-center ${
+          isHoveredMain || isHoveredSide
+              ? "visible opacity-100"
+              : "hover:visible hover:opacity-100 invisible opacity-0"
+          }`}
+        title="Duplicate this testcase"
+        aria-label="Duplicate this testcase"
+        onPointerOver={() => setIsHoveredSide(true)}
+        onPointerOut={() => setIsHoveredSide(false)}
+        onClick={() => onDuplicate(tabId)}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="10"
+          height="10"
+          fill="none"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="stroke-text"
+        >
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </svg>
       </button>
       {tabs.length >= 2 ? (

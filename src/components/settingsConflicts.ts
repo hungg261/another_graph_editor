@@ -14,12 +14,14 @@ export const CONFLICTS: Partial<Record<Key, Key[]>> = {
   bipartiteMode: [
     "treeMode",
     "gridMode",
+    "topoMode",
     "showComponents",
     "showVBCC",
     "showEBCC",
   ],
-  treeMode: ["bipartiteMode", "gridMode"],
-  gridMode: ["treeMode", "bipartiteMode"],
+  treeMode: ["bipartiteMode", "gridMode", "topoMode"],
+  gridMode: ["treeMode", "bipartiteMode", "topoMode"],
+  topoMode: ["treeMode", "bipartiteMode", "gridMode"],
   showComponents: ["bipartiteMode", "showVBCC", "showEBCC"],
   showBridges: ["showVBCC", "showEBCC"],
   showVBCC: ["showEBCC", "bipartiteMode", "showComponents", "showBridges"],
@@ -30,6 +32,7 @@ const MODE_NAMES: Partial<Record<Key, string>> = {
   treeMode: "Tree Mode",
   bipartiteMode: "Bipartite Mode",
   gridMode: "Grid Mode",
+  topoMode: "Topological Mode",
 };
 
 export function conflictsOf(key: Key): Key[] {

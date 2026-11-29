@@ -9,6 +9,7 @@ import {
 } from "./shareState";
 import { layoutStrings } from "./stringLayout";
 import { BuildRequest } from "./StructureBuilder";
+import { InputSnapshot, registerTab, takeSnapshot } from "./tabHandles";
 import {
   DEFAULT_OPTIONS,
   StringBuild,
@@ -25,7 +26,7 @@ import { InfoTitle } from "./InfoTitle";
 import { EmptySymbolMenu } from "./EmptySymbolMenu";
 import { setEmptySymbols, useEmptySymbols } from "./emptySymbols";
 
-import { EdgesMode, InputFormat } from "../types";
+import { EdgesMode } from "../types";
 import { Graph, ParsedGraph } from "../types";
 import { TestCases } from "../types";
 import { Randomizer } from "../types";
@@ -52,15 +53,6 @@ const SNAPSHOT_BOXES = [
   "graphInputRootsParChild",
   "graphInputStrings",
 ];
-
-interface InputSnapshot {
-  values: Record<string, string>;
-  edgesMode: EdgesMode;
-  matrixBase: 0 | 1;
-  format: InputFormat;
-  directed: boolean;
-  strings: { kind: StringKind; options: StringOptions };
-}
 
 interface Props {
   key: number;
@@ -492,11 +484,46 @@ export function GraphInput({
   const needsSetup = randomizerConfig.nodeCount.trim() === "";
   const summary = summarizeRandomizer(randomizerConfig);
 
+  // NOTE: a duplicated tab starts from the tab it was copied from
   useEffect(() => {
+    const start = takeSnapshot(inputId);
+    if (start !== undefined) applyInputRef.current(start);
     setTimeout(() => {
       processGraphInput();
     }, 100);
   }, []);
+
+  // NOTE: what the rest of the app may ask of this tab (see tabHandles)
+  const replaceRef = useRef((_edges: string, _labels: string) => {});
+  replaceRef.current = (edgesText: string, labelsText: string) => {
+    recordInput();
+    const put = (id: string, value: string) => {
+      const el = boxOf(id);
+      if (el !== null) el.value = value;
+    };
+    // NOTE: the old node names are gone, so what hangs on them goes too
+    put("graphInputEdges", edgesText);
+    put("graphInputNodeLabelsEdges", labelsText);
+    put("graphInputRootsEdges", "");
+    put("graphInputNodeWeights", "");
+    put("graphInputStrings", "");
+    setConvertNote(undefined);
+    setRenumberPrompt(false);
+    setFormat("edges");
+    edgesModeRef.current = "list";
+    setEdgesMode("list");
+    setParseTick((t) => t + 1);
+  };
+  const captureRef = useRef(captureInput);
+  captureRef.current = captureInput;
+  useEffect(
+    () =>
+      registerTab(inputId, {
+        capture: () => captureRef.current(),
+        replace: (e, l) => replaceRef.current(e, l),
+      }),
+    [inputId],
+  );
 
   // NOTE: re-read on List <-> Matrix, and on directed changes for matrices
   // (they are read differently for directed / undirected graphs)

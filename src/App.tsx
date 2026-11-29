@@ -213,6 +213,7 @@ function App() {
         ? (localStorage.getItem("settingsFormat") as SettingsFormat)
         : "modes",
     gridMode: false,
+    topoMode: false,
     relaxedMode: false,
     };
     ownSettings.current = base;

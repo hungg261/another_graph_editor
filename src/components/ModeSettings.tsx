@@ -105,9 +105,37 @@ export function ModeSettings({
           setSettings={setSettings}
         />
 
+        {directed ? (
+          localStorage.getItem("isDag") === "true" ? (
+            <SettingsToggleSection
+              title="Topological Mode"
+              leftLabel="Off"
+              rightLabel="On"
+              toggleId={"settingsTopoMode"}
+              settingsName={"topoMode"}
+              settings={settings}
+              setSettings={setSettings}
+            />
+          ) : (
+            <SettingsToggleSectionDimmed
+              reason="The graph has a cycle, so it has no topological order"
+              title="Topological Mode"
+              leftLabel="Off"
+              rightLabel="On"
+              toggleId={"settingsTopoMode"}
+              settingsName={"topoMode"}
+              settings={settings}
+              setSettings={setSettings}
+            />
+          )
+        ) : (
+          <></>
+        )}
+
         {settings.treeMode ||
         settings.bipartiteMode ||
         settings.gridMode ||
+        settings.topoMode ||
         hasPlacement === true ||
         settings.relaxedMode ? (
           <SettingsToggleSection

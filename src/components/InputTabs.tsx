@@ -7,6 +7,7 @@ import { StructureBuilder } from "./StructureBuilder";
 import { BuilderMode, BuilderModeSwitch } from "./BuilderModeSwitch";
 import { TransformPanel } from "./TransformPanel";
 import { toEdgeLines, toLabelLines } from "./graphTransforms";
+import { queueSnapshot, tabHandle } from "./tabHandles";
 
 import { useEffect } from "react";
 
@@ -69,6 +70,24 @@ export function InputTabs({
     setInputs(newInputs);
   }, [testCases]);
 
+  // NOTE: the copy starts from everything the original's input holds
+  const duplicateTab = (id: number) => {
+    const snap = tabHandle(id)?.capture();
+    if (snap !== undefined) queueSnapshot(testCaseNumber + 1, snap);
+    createTestCase(
+      testCaseNumber,
+      setTestCaseNumber,
+      setTestCases,
+      setTabs,
+      setCurrentId,
+      undefined,
+      undefined,
+      // NOTE: the new tab must start in the format it is copied into, or its
+      // first parse would read the wrong boxes
+      snap?.format ?? "edges",
+    );
+  };
+
   return (
     <>
       <div
@@ -96,6 +115,7 @@ export function InputTabs({
                 setTestCases={setTestCases}
                 hidden={hiddenTabs.has(tab)}
                 setHiddenTabs={setHiddenTabs}
+                onDuplicate={duplicateTab}
               />
             ))}
           </div>
@@ -190,6 +210,12 @@ export function InputTabs({
             close={() => setBuilderOpen(false)}
             switcher={
               <BuilderModeSwitch mode={builderMode} setMode={setBuilderMode} />
+            }
+            replace={(r, emptyLabel) =>
+              tabHandle(currentId)?.replace(
+                toEdgeLines(r),
+                toLabelLines(r, emptyLabel),
+              )
             }
             create={(r, emptyLabel) => {
               createTestCase(

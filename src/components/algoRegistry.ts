@@ -57,6 +57,15 @@ export interface AlgoEntry {
     list?: boolean; // several node names, space separated
     numeric?: boolean; // a number instead of a node name
   }[];
+  // NOTE: the same switch as a layout in Modes, shown under the algorithm
+  // it belongs to (the two always agree)
+  layout?: {
+    settingsName: keyof Settings;
+    toggleId: string;
+    title: string;
+    needs?: (info: GraphInfo | undefined) => boolean; // false = cannot be used
+    reason: string;
+  };
   // NOTE: a row of chips that sets a settings field
   choice?: {
     field: "treeDpKind" | "secondMstKind";
@@ -198,7 +207,14 @@ export const ALGOS: AlgoEntry[] = [
     name: tr("Topological Sort"),
     title: (info) => topoSortTitle(info),
     info: () => "topoSort",
-    keywords: ["topological", "topo", "kahn", "dag", "order"],
+    keywords: ["topological", "topo", "kahn", "dag", "order", "layout"],
+    layout: {
+      settingsName: "topoMode",
+      toggleId: "settingsTopoModeAlgo",
+      title: "Arrange in topological order",
+      needs: (info) => info === undefined || info.isDAG,
+      reason: "The graph has a cycle, so it has no topological order",
+    },
   },
   {
     group: "paths",

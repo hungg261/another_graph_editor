@@ -15,10 +15,19 @@ interface Props {
   close: () => void;
   // NOTE: puts the result into a new tab (the tab it came from is untouched)
   create: (r: TransformResult, emptyLabel: string) => void;
+  // NOTE: the result takes the place of this tab's graph (Undo brings it back)
+  replace: (r: TransformResult, emptyLabel: string) => void;
   switcher?: React.ReactNode;
 }
 
-export function TransformPanel({ graph, directed, close, create, switcher }: Props) {
+export function TransformPanel({
+  graph,
+  directed,
+  close,
+  create,
+  replace,
+  switcher,
+}: Props) {
   const empty = useEmptySymbols();
   const [kind, setKind] = useState<TransformKind>("complement");
 
@@ -115,10 +124,24 @@ export function TransformPanel({ graph, directed, close, create, switcher }: Pro
         >
           Open in new tab
         </button>
+        <button
+          disabled={result === undefined || result.error !== undefined}
+          className={btn + " disabled:opacity-40"}
+          title="Put the result in place of this tab's graph; Undo brings the old one back"
+          onClick={() => {
+            if (result !== undefined && result.error === undefined) {
+              replace(result, empty.label);
+            }
+          }}
+        >
+          Replace this tab
+        </button>
       </div>
       <div className="text-xs font-light">
         The result is an ordinary graph, so it can be changed or transformed
-        again. Directed / undirected stays as it is for every tab.
+        again. Replacing keeps the panel open, so you can go on (Undo goes back
+        one step at a time). Directed / undirected stays as it is for every
+        tab.
       </div>
     </section>
   );

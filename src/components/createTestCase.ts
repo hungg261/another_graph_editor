@@ -1,4 +1,4 @@
-import { TestCases } from "../types";
+import { InputFormat, TestCases } from "../types";
 import { getDefaultGraph } from "./utils";
 
 export interface EdgesParams {
@@ -25,6 +25,8 @@ export function createTestCase(
   setCurrentId: React.Dispatch<React.SetStateAction<number>>,
   edges: EdgesParams | undefined,
   parChild: ParChildParams | undefined,
+  // NOTE: for a tab that gets neither (a duplicate fills itself in)
+  format: InputFormat = "parentChild",
 ) {
   const newTabId = testCaseNumber + 1;
   setTestCaseNumber((testCaseNumber) => testCaseNumber + 1);
@@ -34,7 +36,7 @@ export function createTestCase(
     newTestCases.set(newTabId, {
       graphEdges: getDefaultGraph(),
       graphParChild: getDefaultGraph(),
-      inputFormat: edges ? "edges" : "parentChild",
+      inputFormat: edges ? "edges" : parChild ? "parentChild" : format,
     });
     return newTestCases;
   });

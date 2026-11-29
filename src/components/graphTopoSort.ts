@@ -12,14 +12,20 @@ import {
  * in the (lexicographically smallest) topological order via Kahn's algorithm.
  * Otherwise one directed cycle is highlighted in the alert color.
  */
-export function buildTopoSort(g: ArcGraph, ov: AlgoOverlay): void {
+/* NOTE: the order of Kahn's algorithm that always takes the smallest ready
+ * node, or undefined when there is a cycle. The badges and the topological
+ * layout both use it, so they always agree. */
+export function topoOrder(
+  nodes: string[],
+  succ: (u: string) => string[],
+): string[] | undefined {
   const indeg = new Map<string, number>();
-  for (const u of g.nodes) indeg.set(u, 0);
-  for (const u of g.nodes) {
-    for (const a of g.arcs.get(u)!) indeg.set(a.to, indeg.get(a.to)! + 1);
+  for (const u of nodes) indeg.set(u, 0);
+  for (const u of nodes) {
+    for (const v of succ(u)) if (indeg.has(v)) indeg.set(v, indeg.get(v)! + 1);
   }
 
-  const ready = g.nodes.filter((u) => indeg.get(u) === 0);
+  const ready = nodes.filter((u) => indeg.get(u) === 0);
   const order: string[] = [];
 
   while (ready.length) {
@@ -30,13 +36,19 @@ export function buildTopoSort(g: ArcGraph, ov: AlgoOverlay): void {
     const u = ready[best];
     ready.splice(best, 1);
     order.push(u);
-    for (const a of g.arcs.get(u)!) {
-      indeg.set(a.to, indeg.get(a.to)! - 1);
-      if (indeg.get(a.to) === 0) ready.push(a.to);
+    for (const v of succ(u)) {
+      if (!indeg.has(v)) continue;
+      indeg.set(v, indeg.get(v)! - 1);
+      if (indeg.get(v) === 0) ready.push(v);
     }
   }
+  return order.length === nodes.length ? order : undefined;
+}
 
-  if (order.length === g.nodes.length) {
+export function buildTopoSort(g: ArcGraph, ov: AlgoOverlay): void {
+  const order = topoOrder(g.nodes, (u) => g.arcs.get(u)!.map((a) => a.to));
+
+  if (order !== undefined) {
     order.forEach((u, i) => addBadge(ov, u, "#" + (i + 1)));
     return;
   }
