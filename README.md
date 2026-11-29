@@ -34,7 +34,7 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
-| **Algorithms** | 21 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **Algorithms** | 23 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
@@ -127,6 +127,14 @@ A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
 refused with a message instead of being drawn. Choosing another structure
 replaces an untouched example, but never text you typed.
 
+<p align="center">
+    <img src="screenshots/buildFromText.png?" />
+</p>
+
+<p align="center">
+<em>Building an Aho-Corasick Automaton with Build from…</em>
+</p>
+
 ### Transform a graph
 
 The **From graph** half of the panel makes a new graph out of the one in the
@@ -160,9 +168,9 @@ a sparse graph with a hundred nodes is already that big).
 > **omit** that line when pasting edges. A matrix may keep its leading `n`.
 > For parent arrays, make sure `p` lines up with `c`.
 
-The **Init** button imports a whole test case in a common contest format
-(with or without node values, one or many testcases); node values go to
-**Node weights**.
+The **Init** button opens 10 built-in sample presets (with 0- / 1-indexed
+switching and a live preview, including multi-testcase and node-weight
+examples).
 
 <p align="center">
     <img src="screenshots/parentChild.png?" />
@@ -191,7 +199,8 @@ The **Init** button imports a whole test case in a common contest format
 ### Multiple Testcases
 
 Click the green **+** to add a tab; each tab holds its own graph and they are
-drawn together. Hover a tab to reveal three small buttons: the red cross that
+drawn together (a new tab's graph appears in the free space beside the others,
+not on top of them). Hover a tab to reveal three small buttons: the red cross that
 deletes it, the **eye** that temporarily hides that testcase's graph on the
 canvas (handy when graphs overlap; the tab number is struck through while
 hidden), and the **two squares** that **duplicate** it. A duplicate is a new
@@ -434,8 +443,10 @@ configuration is valid.
 - **Ranges:** the **⚄** button next to a count turns it into a `min => max`
   range that is drawn on every generation (with *connected*, an impossibly
   small `m` is raised to `n - 1`).
-- Optional **node weights**, **edge weights** and **node labels**, each with its own range,
+- Optional **node weights**, **edge weights** and **node labels**, each with its own range
+  (pre-filled with `1 => 10`, `1 => 20` and `1 => 10` the first time),
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
+  `Esc` closes the dialog.
 - Graphs are simple by default. **Self-loops** (general graphs) and
   **Multi-edges** (general, DAG, bipartite) are off by default; turn them on
   to generate such graphs (m is then limited only by the 10 000-edge cap).
@@ -496,9 +507,11 @@ layout + modes + algorithms + drawings.
 Everything lives in the URL hash, so nothing is uploaded anywhere.
 
 The same data is available as a plain code: choose **Share code** in the
-Export dialog to copy it or **Download file** (readable JSON, `.age`). The
-**Import** button next to Export takes a pasted code or link, or an uploaded
-file, and replaces the current tabs with it.
+Export dialog (with the same **Graph only** / **Everything** presets and
+selective checkboxes, plus a live character count) to **Copy** it or
+**Download file** (readable JSON, `.age`). The **Import** button next to Export
+takes a pasted code or link, or an uploaded file, and replaces the current tabs
+with it.
 
 ### Image Download
 

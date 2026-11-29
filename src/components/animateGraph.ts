@@ -71,7 +71,11 @@ import { GraphRenderer } from "./drawingTools";
 
 import { FILL_PALETTE_LIGHT } from "./palettes";
 import { FILL_PALETTE_DARK } from "./palettes";
-import { Bounds, buildTestCaseBoundingBoxes } from "./testCaseBoundingBoxes";
+import {
+  Bounds,
+  buildTestCaseBoundingBoxes,
+  freeSpawnRegion,
+} from "./testCaseBoundingBoxes";
 
 import { getIdealCurvature } from "./utils";
 import { HistoryEntry, combineEntries, pushHistory } from "./history";
@@ -276,6 +280,7 @@ let algoAccentColor = ALGO_ACCENT_LIGHT;
 let algoAlertColor = ALGO_ALERT_LIGHT;
 let algoCycleColor = ALGO_CYCLE_LIGHT;
 
+let mainCanvasEl: HTMLCanvasElement | undefined = undefined;
 let canvasWidth: number;
 let canvasHeight: number;
 
@@ -454,11 +459,49 @@ function updateNodes(graphNodes: string[]): void {
     nodeMap.delete(u);
   }
 
+  // NOTE: boxes of the testcases already on screen, so the nodes of a brand
+  // new testcase can appear beside them instead of on top
+  const existingBoxes = new Map<number, Bounds>();
+  for (const u of nodes) {
+    if (nodesToConceal.has(u)) continue;
+    const p = nodeMap.get(u)?.pos;
+    if (p === undefined) continue;
+    const tc = getTestCase(u);
+    const b = existingBoxes.get(tc);
+    if (b === undefined) {
+      existingBoxes.set(tc, { xMin: p.x, xMax: p.x, yMin: p.y, yMax: p.y });
+    } else {
+      b.xMin = Math.min(b.xMin, p.x);
+      b.xMax = Math.max(b.xMax, p.x);
+      b.yMin = Math.min(b.yMin, p.y);
+      b.yMax = Math.max(b.yMax, p.y);
+    }
+  }
+  const spawnRegions = new Map<number, Bounds>();
+  const spawnCoords = (u: string): Vector2D | undefined => {
+    const tc = getTestCase(u);
+    if (existingBoxes.has(tc) || existingBoxes.size === 0) return undefined;
+    let r = spawnRegions.get(tc);
+    if (r === undefined) {
+      r = freeSpawnRegion(
+        [...existingBoxes.values()],
+        canvasWidth,
+        canvasHeight,
+        nodeRadius + casePad(),
+      );
+      spawnRegions.set(tc, r);
+    }
+    return {
+      x: r.xMin + Math.random() * (r.xMax - r.xMin),
+      y: r.yMin + Math.random() * (r.yMax - r.yMin),
+    };
+  };
+
   for (let i = 0; i < graphNodes.length; i++) {
     const u = graphNodes[i];
 
     if (!nodes.includes(u)) {
-      let coords = generateRandomCoords();
+      let coords = spawnCoords(u) ?? generateRandomCoords();
 
       if (lastDeletedNodePos.x !== -1) {
         coords = lastDeletedNodePos;
@@ -1460,12 +1503,12 @@ function renderNodes(renderer: GraphRenderer) {
       renderer.font = `${weightFontSize}px JB`;
       renderer.textBaseline = "middle";
       renderer.textAlign = "left";
+      const wText = nodeWeight.toString();
+      const wx = node.pos.x + nodeRadius * 0.75;
+      const wy = node.pos.y - nodeRadius * 0.95;
+      drawTextPill(renderer, wText, wx, wy, weightFontSize, "left");
       renderer.fillStyle = edgeLabelColor;
-      renderer.fillText(
-        nodeWeight.toString(),
-        node.pos.x + nodeRadius * 0.75,
-        node.pos.y - nodeRadius * 0.95,
-      );
+      renderer.fillText(wText, wx, wy);
     }
 
     const badges = algoOverlay?.badges.get(u);
@@ -1474,14 +1517,44 @@ function renderNodes(renderer: GraphRenderer) {
       renderer.font = `${badgeFontSize}px JB`;
       renderer.textBaseline = "middle";
       renderer.textAlign = "center";
+      const bText = badges.join(" ");
+      const by =
+        node.pos.y + nodeRadius + nodeBorderWidthHalf + badgeFontSize * 0.8;
+      drawTextPill(renderer, bText, node.pos.x, by, badgeFontSize, "center");
       renderer.fillStyle = algoAccentColor;
-      renderer.fillText(
-        badges.join(" "),
-        node.pos.x,
-        node.pos.y + nodeRadius + nodeBorderWidthHalf + badgeFontSize * 0.8,
-      );
+      renderer.fillText(bText, node.pos.x, by);
     }
   }
+}
+
+// NOTE: a canvas-coloured plate behind small text (node weights, algorithm
+// badges) so edges passing under it do not cut through the letters. The text
+// is monospace, so its width is estimated from its length.
+function drawTextPill(
+  renderer: GraphRenderer,
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  align: "left" | "center",
+): void {
+  const bg =
+    mainCanvasEl === undefined
+      ? undefined
+      : getComputedStyle(mainCanvasEl).backgroundColor;
+  if (bg === undefined || bg === "" || bg === "rgba(0, 0, 0, 0)") return;
+  const w = 0.62 * fontSize * text.length + 4;
+  const h = fontSize + 2;
+  const x0 = align === "center" ? x - w / 2 : x - 2;
+  const y0 = y - h / 2;
+  renderer.fillStyle = bg;
+  renderer.beginPath();
+  renderer.moveTo(x0, y0);
+  renderer.lineTo(x0 + w, y0);
+  renderer.lineTo(x0 + w, y0 + h);
+  renderer.lineTo(x0, y0 + h);
+  renderer.closePath();
+  renderer.fill();
 }
 
 function renderEdges(renderer: GraphRenderer) {
@@ -2011,6 +2084,7 @@ export function animateGraph(
   indicatorRenderer: GraphRenderer,
   ctxAnnotation: CanvasRenderingContext2D,
 ) {
+  mainCanvasEl = canvas;
   generateRandomCoords();
 
   // NOTE: the Arrange button of the Strings view: every node with a place
