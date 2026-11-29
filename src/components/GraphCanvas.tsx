@@ -405,7 +405,10 @@ export function GraphCanvas({
         }
       >
         <Toolbar settings={settings} setSettings={setSettings} />
-        <div onMouseEnter={loseInputFocus} className="h-full w-full relative">
+        <div
+          onMouseEnter={loseInputFocus}
+          className="h-full w-full relative select-none"
+        >
           <canvas
             ref={refMain}
             className="active:cursor-pointer border-2 border-border

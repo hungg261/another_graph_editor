@@ -57,7 +57,7 @@ export function Popover({
       </button>
       {open && (
         <div
-          className={`absolute top-full mt-1.5 z-30 border-2 border-border-hover
+          className={`absolute top-full mt-1.5 z-40 border-2 border-border-hover
             rounded-lg bg-block shadow shadow-shadow p-2 ${
               align === "right" ? "right-0" : "left-0"
             }`}

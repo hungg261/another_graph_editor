@@ -83,6 +83,27 @@ export function TextLayer({ canvasRef, settings }: Props) {
 
   useEffect(redraw, [texts, editingId, settings.darkMode]);
 
+  // NOTE: Esc / Ctrl+Enter end the edit even when the box does not have focus
+  // (so the key never reaches its own handler); ignored while an IME is
+  // composing, since Enter then confirms the composition
+  const editing = ui.draft !== null;
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.key === "Escape" || (mod && e.key === "Enter")) {
+        e.preventDefault();
+        finishDraft();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [editing]);
+
   // NOTE: Delete removes the selected block, Esc drops the selection
   useEffect(() => {
     if (!active) return;

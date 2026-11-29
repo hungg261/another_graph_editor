@@ -70,20 +70,24 @@ export function TextEditor({ ann, dark, onChange, onDone }: Props) {
       ref={ref}
       value={ann.text}
       spellCheck={false}
+      autoFocus
       rows={lines.length}
       placeholder="Type…"
       aria-label="Text annotation (basic Markdown: bold, italic, strikethrough, code, headings, lists)"
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={onKeyDown}
       onBlur={onDone}
-      className="absolute z-20 m-0 p-0 border-0 bg-transparent resize-none
+      className="absolute z-20 m-0 p-0 select-text border-0 bg-transparent resize-none
         overflow-hidden whitespace-pre outline-dashed outline-1
         outline-offset-2 outline-border-hover"
       style={{
         left: ann.x,
         top: ann.y,
         width: `${cols}ch`,
-        font: `${ann.italic ? "italic " : ""}${ann.bold ? "bold " : ""}${ann.size}px JB`,
+        fontFamily: "JB",
+        fontSize: ann.size,
+        fontWeight: ann.bold ? "bold" : "normal",
+        fontStyle: ann.italic ? "italic" : "normal",
         lineHeight: LINE_HEIGHT,
         color: annotationColor(ann.color, dark),
         textDecoration: ann.strike ? "line-through" : "none",
