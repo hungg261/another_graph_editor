@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_EMPTY,
   EmptySymbols,
@@ -64,30 +64,77 @@ function SymbolField({
   );
 }
 
+const PANEL_WIDTH = 240;
+
 export function EmptySymbolMenu() {
   const empty = useEmptySymbols();
-  const [open, setOpen] = useState<boolean>(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | undefined>();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const open = pos !== undefined;
   const changed =
     empty.matrix !== DEFAULT_EMPTY.matrix ||
     empty.weight !== DEFAULT_EMPTY.weight ||
     empty.label !== DEFAULT_EMPTY.label;
 
-  // NOTE: opens in the flow of the row (basis-full) instead of floating, so
-  // the narrow input column never clips it
+  // NOTE: `fixed` so the narrow, scrolling input column cannot clip the
+  // panel; it is kept inside the window and closes on scroll / resize
+  const toggle = () => {
+    const r = buttonRef.current?.getBoundingClientRect();
+    if (open || r === undefined) return setPos(undefined);
+    const left = Math.max(
+      8,
+      Math.min(r.left, window.innerWidth - PANEL_WIDTH - 8),
+    );
+    setPos({ left, top: r.bottom + 6 });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setPos(undefined);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!panelRef.current?.contains(t) && !buttonRef.current?.contains(t)) {
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
+
   return (
     <>
       <button
+        ref={buttonRef}
         title="Empty symbols: what means 'nothing here' in the matrix, node weights and node labels"
+        aria-haspopup="true"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         className={`px-2 rounded-md hover:bg-clear-hover hover:bg-opacity-50 ${
           open ? "bg-clear-hover" : "bg-ovr-darkened bg-opacity-50"
         } ${changed ? "text-format-bad-border" : ""}`}
       >
-        ∅ {empty.matrix} {open ? "▴" : "▾"}
+        ∅ {empty.matrix}
       </button>
       {open && (
-        <div className="basis-full flex flex-col gap-2 text-sm">
+        <div
+          ref={panelRef}
+          style={{ left: pos.left, top: pos.top, width: PANEL_WIDTH }}
+          className="fixed z-50 flex flex-col gap-2 text-sm border-2
+            border-border-hover rounded-lg bg-block shadow shadow-shadow p-2"
+        >
+          <div className="font-semibold">Empty symbols</div>
           <div className="text-xs font-light">
             The token that means "nothing here". Shared by every tab.
           </div>
