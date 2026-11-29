@@ -73,6 +73,7 @@ import { Bounds, buildTestCaseBoundingBoxes } from "./testCaseBoundingBoxes";
 
 import { getIdealCurvature } from "./utils";
 import { HistoryEntry, combineEntries, pushHistory } from "./history";
+import { Size, fitCloud } from "./layoutScale";
 import { clearTexts, textsEntry } from "./textStore";
 
 interface Vector2D {
@@ -475,7 +476,27 @@ export interface GraphLayout {
 
 let pendingLayout: GraphLayout | undefined = undefined;
 
+export function getCanvasSize(): Size | undefined {
+  return Number.isFinite(canvasWidth) && Number.isFinite(canvasHeight)
+    ? { w: canvasWidth, h: canvasHeight }
+    : undefined;
+}
+
 export function setPendingLayout(layout: GraphLayout): void {
+  // NOTE: positions saved on a bigger canvas would land off screen here, so
+  // the whole graph is shrunk and centred to fit when it does not already
+  const size = getCanvasSize();
+  if (size !== undefined) {
+    const keys = Object.keys(layout.nodes);
+    const fitted = fitCloud(
+      keys.map((k) => ({ x: layout.nodes[k].x, y: layout.nodes[k].y })),
+      size,
+      nodeRadius + 8,
+    );
+    keys.forEach((k, i) => {
+      layout.nodes[k] = { ...layout.nodes[k], x: fitted[i].x, y: fitted[i].y };
+    });
+  }
   pendingLayout = layout;
   // NOTE: drop leftovers so later, unrelated nodes don't inherit them
   setTimeout(() => {
