@@ -55,6 +55,13 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: "Smart paste (right after pasting a contest input)",
+    rows: [
+      { keys: [["Enter"]], label: "Apply the suggestion" },
+      { keys: [["Esc"]], label: "Dismiss it" },
+    ],
+  },
+  {
     title: "General",
     rows: [
       { keys: [["Ctrl", "K"]], label: "Search algorithms" },

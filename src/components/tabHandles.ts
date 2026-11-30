@@ -18,10 +18,27 @@ export interface InputSnapshot {
   strings: { kind: StringKind; options: StringOptions };
 }
 
+// NOTE: every box that holds user input; Clear / Random / view switches
+// snapshot them so they can be undone
+export const SNAPSHOT_BOXES = [
+  "graphInputEdges",
+  "graphInputParent",
+  "graphInputChild",
+  "graphInputEdgeLabels",
+  "graphInputNodeWeights",
+  "graphInputNodeLabelsEdges",
+  "graphInputNodeLabelsParChild",
+  "graphInputRootsEdges",
+  "graphInputRootsParChild",
+  "graphInputStrings",
+];
+
 export interface TabHandle {
   capture: () => InputSnapshot | undefined;
   // NOTE: edge list and node labels for the Edges view; undoable
   replace: (edges: string, labels: string) => void;
+  // NOTE: puts a whole snapshot in (Smart paste); undoable
+  restore: (snap: InputSnapshot) => void;
 }
 
 const handles = new Map<number, TabHandle>();

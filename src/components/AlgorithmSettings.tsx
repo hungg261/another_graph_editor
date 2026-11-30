@@ -21,6 +21,37 @@ interface Props {
   directed: boolean;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
+  // NOTE: the testcase tabs in order; the number on a tab is its position
+  tabs?: number[];
+}
+
+const ISO_TEXT = { yes: "yes", no: "no", unknown: "unknown (too large)" };
+
+// NOTE: what the Checker found, under its two testcase pickers
+function DiffSummary({ info }: { info: GraphInfo["diff"] }) {
+  if (info === undefined || "error" in info) return <></>;
+  const names = (list: string[]) =>
+    list.length > 6 ? `${list.slice(0, 6).join(", ")} …` : list.join(", ");
+  const line = (text: string) => <span key={text}>{text}</span>;
+  const lines = [
+    line(`Isomorphic: ${ISO_TEXT[info.iso]}`),
+    info.extraEdges > 0 ? line(`Extra edges: ${info.extraEdges}`) : null,
+    info.missingEdges > 0 ? line(`Missing edges: ${info.missingEdges}`) : null,
+    info.weightMismatch > 0
+      ? line(`Different weights: ${info.weightMismatch}`)
+      : null,
+    info.extraNodes.length > 0
+      ? line(`Extra nodes: ${names(info.extraNodes)}`)
+      : null,
+    info.missingNodes.length > 0
+      ? line(`Missing nodes: ${names(info.missingNodes)}`)
+      : null,
+  ];
+  return (
+    <div className="flex flex-col text-xs font-light" data-testid="diff-summary">
+      {lines}
+    </div>
+  );
 }
 
 interface NodeInputProps {
@@ -88,6 +119,7 @@ function loadOpenGroups(): Record<GroupId, boolean> {
     paths: false,
     flow: false,
     trees: false,
+    checker: false,
   };
   try {
     const raw = localStorage.getItem(OPEN_KEY);
@@ -98,7 +130,12 @@ function loadOpenGroups(): Record<GroupId, boolean> {
   return fallback;
 }
 
-export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
+export function AlgorithmSettings({
+  directed,
+  settings,
+  setSettings,
+  tabs = [],
+}: Props) {
   const [graphInfo, setGraphInfo] = useState<GraphInfo | undefined>(
     getGraphInfo(),
   );
@@ -208,6 +245,52 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
               setSettings={setSettings}
             />
           )
+        ) : (
+          <></>
+        )}
+        {a.tabPickers !== undefined &&
+        settings[a.settingsName] &&
+        !a.dimmed?.(graphInfo) ? (
+          <div className="flex flex-col space-y-1">
+            {a.tabPickers.map((p) => {
+              // NOTE: the one actually compared (the panel's choice may have
+              // been replaced, e.g. when that testcase is hidden)
+              const diff = graphInfo?.diff;
+              const effective =
+                diff !== undefined && !("error" in diff)
+                  ? p.field === "diffExpected"
+                    ? diff.expected
+                    : diff.output
+                  : settings[p.field];
+              return (
+                <div
+                  key={p.field}
+                  className="flex flex-wrap items-center gap-1 text-sm"
+                >
+                  <span className="font-light mr-1">{p.label}</span>
+                  {tabs.map((id, idx) => (
+                    <button
+                      key={id}
+                      aria-label={`${p.label} testcase ${idx + 1}`}
+                      aria-pressed={effective === id}
+                      className={`px-2 rounded-md ${
+                        effective === id
+                          ? "bg-clear-hover"
+                          : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+                            hover:bg-opacity-50`
+                      }`}
+                      onClick={() =>
+                        setSettings((s) => ({ ...s, [p.field]: id }))
+                      }
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+            <DiffSummary info={graphInfo?.diff} />
+          </div>
         ) : (
           <></>
         )}
