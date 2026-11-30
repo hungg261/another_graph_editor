@@ -5,6 +5,7 @@ import { ModeSettings } from "./ModeSettings";
 
 interface Props {
   hasPlacement?: boolean; // a built structure is on the canvas
+  tabs?: number[]; // the testcase tabs, in order (the Checker picks two)
   directed: boolean;
   settings: Settings;
   setSettings: React.Dispatch<React.SetStateAction<Settings>>;
@@ -12,6 +13,7 @@ interface Props {
 
 export function GraphSettings({
   hasPlacement,
+  tabs,
   directed,
   settings,
   setSettings,
@@ -92,6 +94,7 @@ export function GraphSettings({
         setSettings={setSettings}
       />
       <AlgorithmSettings
+        tabs={tabs}
         directed={directed}
         settings={settings}
         setSettings={setSettings}

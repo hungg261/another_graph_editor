@@ -8,6 +8,8 @@ import { getDefaultGraph } from "./utils";
 import { DEFAULT_OPTIONS, StringKind, StringOptions } from "./stringStructures";
 import { queueSnapshot, tabHandle, takeSnapshot } from "./tabHandles";
 import { resetHistory, undo } from "./history";
+import { PasteSuggestion, detectPaste } from "./smartPaste";
+import { caseSnapshot } from "./pasteSnapshot";
 
 // NOTE: shareState pulls in the canvas; GraphInput only reads the initial view
 vi.mock("./shareState", () => ({
@@ -462,5 +464,88 @@ describe("GraphInput: tab handles (replace and duplicate)", () => {
     expect(JSON.parse(box.getAttribute("data-options")!).bits).toBe(4);
     expect(box.value).toBe("5\n6");
     expect(testCases.get(0)!.graphEdges.nodes.length).toBeGreaterThan(2);
+  });
+});
+
+describe("GraphInput: Smart paste", () => {
+  const pasted = () => {
+    const got: { id: number; suggestion: PasteSuggestion | null }[] = [];
+    const on = (e: Event) => got.push((e as CustomEvent).detail);
+    window.addEventListener("smartpaste", on);
+    return { got, stop: () => window.removeEventListener("smartpaste", on) };
+  };
+
+  it("tells the app what a paste into the edge list looks like", () => {
+    render(<Harness />);
+    const { got, stop } = pasted();
+    typeEdges("3 2\n1 2\n2 3");
+    fireEvent.paste(edgesBox());
+    act(() => void vi.runAllTimers());
+    stop();
+    expect(got).toHaveLength(1);
+    expect(got[0].id).toBe(0);
+    expect(got[0].suggestion!.cases[0].edges).toBe("1 2\n2 3");
+  });
+
+  it("reports nothing to suggest for a plain edge list", () => {
+    render(<Harness />);
+    const { got, stop } = pasted();
+    typeEdges("1 2\n2 3");
+    fireEvent.paste(edgesBox());
+    act(() => void vi.runAllTimers());
+    stop();
+    expect(got[0].suggestion).toBeNull();
+  });
+
+  it("typing withdraws a suggestion", () => {
+    render(<Harness />);
+    const dismissed = vi.fn();
+    window.addEventListener("smartpastedismiss", dismissed);
+    typeEdges("1 2");
+    window.removeEventListener("smartpastedismiss", dismissed);
+    expect(dismissed).toHaveBeenCalled();
+  });
+
+  it("is not offered in the matrix view", () => {
+    render(<Harness />);
+    chip("Matrix").click();
+    const { got, stop } = pasted();
+    fireEvent.paste(edgesBox());
+    act(() => void vi.runAllTimers());
+    stop();
+    expect(got).toHaveLength(0);
+  });
+
+  it("applying drops the header and Undo brings it back", () => {
+    render(<Harness />);
+    typeEdges("5 2\n1 2\n2 3");
+    resetHistory();
+    const s = detectPaste(edgesBox().value)!;
+    act(() => tabHandle(0)!.restore(caseSnapshot(s.cases[0], false)));
+    expect(edgesBox().value).toBe("4\n5\n1 2\n2 3");
+    expect([...testCases.get(0)!.graphEdges.nodes].sort()).toEqual(["1", "2", "3", "4", "5"]);
+    expect(testCases.get(0)!.graphEdges.edges).toHaveLength(2);
+    act(() => undo());
+    expect(edgesBox().value).toBe("5 2\n1 2\n2 3");
+  });
+
+  it("applying a parent array switches the tab to Parent-Child", () => {
+    render(<Harness />);
+    typeEdges("5\n1 1 2 2");
+    resetHistory();
+    const s = detectPaste(edgesBox().value)!;
+    act(() => tabHandle(0)!.restore(caseSnapshot(s.cases[0], false)));
+    expect(testCases.get(0)!.inputFormat).toBe("parentChild");
+    expect(parentBox().value).toBe("1 1 2 2");
+    expect(childBox().value).toBe("2 3 4 5");
+    expect(testCases.get(0)!.graphParChild.edges).toHaveLength(4);
+  });
+
+  it("applying a functional graph turns Directed on", () => {
+    render(<Harness />);
+    typeEdges("3\n2 3 1");
+    const s = detectPaste(edgesBox().value)!;
+    act(() => tabHandle(0)!.restore(caseSnapshot(s.cases[0], s.directed)));
+    expect(directedNow).toBe(true);
   });
 });

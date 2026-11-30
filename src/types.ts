@@ -83,6 +83,7 @@ export interface Settings {
   showMatching: boolean;
   showMinCostFlow: boolean;
   showKShortest: boolean;
+  showDiff: boolean;
   showDfsOrder: boolean;
   showCycle: boolean;
   showCondensation: boolean;
@@ -104,6 +105,9 @@ export interface Settings {
   ksSource: string;
   ksTarget: string;
   ksK: string; // how many paths (a number)
+  // NOTE: the Checker's two testcases (tab ids); -1 = the first / second shown
+  diffExpected: number;
+  diffOutput: number;
   matchingKind: MatchingKind;
   dfsRoot: string;
   vtNodes: string; // key nodes of the virtual tree, space separated
@@ -155,8 +159,27 @@ export type BridgeMap = Map<string, boolean>;
 
 export type MSTMap = Map<string, boolean>;
 
-// NOTE: "cycle" marks the edges of a cycle an algorithm points out
-export type EdgeHighlight = "bold" | "dashed" | "cycle" | "accent" | "alert";
+// NOTE: "cycle" marks the edges of a cycle an algorithm points out;
+// "alertDashed" is "alert" for something that is missing (the Checker)
+export type EdgeHighlight =
+  | "bold"
+  | "dashed"
+  | "cycle"
+  | "accent"
+  | "alert"
+  | "alertDashed";
+
+// NOTE: what the Checker found when it compared two testcases
+export interface DiffInfo {
+  expected: number; // tab ids
+  output: number;
+  iso: "yes" | "no" | "unknown";
+  extraEdges: number; // in the output only
+  missingEdges: number; // in the expected only
+  weightMismatch: number;
+  extraNodes: string[]; // names as shown on the canvas
+  missingNodes: string[];
+}
 
 export interface TestCaseStats {
   id: number; // testcase number (tab order)
@@ -199,6 +222,7 @@ export interface GraphInfo {
   matchingNote?: string; // why a weighted kind fell back to cardinality
   minCostFlow?: { flow: number; cost: number } | { error: string };
   kShortest?: { k: number; found: number; length?: number } | { error: string };
+  diff?: DiffInfo | { error: string };
   girth?: number | null; // null: acyclic
   sccCount?: number;
   hldChains?: number; // chain segments on the queried path
@@ -233,6 +257,8 @@ export interface GhostEdge {
 
 export interface AlgoOverlay {
   badges: Map<string, string[]>;
+  // NOTE: nodes ringed in the alert colour (the Checker's extra / missing)
+  nodeHighlights: Map<string, "alert">;
   edges: Map<string, EdgeHighlight>;
   ghostEdges: GhostEdge[];
   edgeTexts: Map<string, string>; // replaces the edge label when present

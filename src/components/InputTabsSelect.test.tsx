@@ -213,6 +213,7 @@ describe("InputTabs: selecting several testcases", () => {
       registerTab(id, {
         capture: () => snap(`tab ${id}`),
         replace: () => {},
+        restore: () => {},
       }),
     );
     render(<Harness ids={[0, 1, 2]} />);

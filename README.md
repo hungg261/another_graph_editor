@@ -30,11 +30,11 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 
 | Area | What you get |
 | --- | --- |
-| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
+| **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs), **Smart paste** that recognises contest input (`n m` headers, trees, parent arrays, `t` tests …) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
 | **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, treap, splay tree, binary heap, union-find forest or a 2-SAT implication graph as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
-| **Algorithms** | 25 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **Algorithms** | 26 algorithms in five groups (components, paths, flow & matching, trees, checker) with search; the checker compares two testcases and tells whether they are isomorphic |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
@@ -69,6 +69,42 @@ They are shared by every tab, remembered in the browser and carried by share
 links (links made before this setting existed open with `0` for the matrix).
 A matrix that has `0` cells but no empty symbol shows a **Use 0 as empty**
 shortcut.
+
+### Smart paste
+
+Contest inputs usually come with a header the editor would read as an edge.
+After you **paste** into the *Edges* box, the editor checks the whole text and,
+when it fits one of the layouts below *exactly* (every count matches, every
+node is in range), shows a small note in the bottom-right corner, for
+example **Looks like tree, n = 5**. Nothing changes until you accept it:
+
+| | |
+| --- | --- |
+| **Enter** | Apply the suggestion. No newline is typed, and **Ctrl+Z** undoes it. |
+| **Esc** | Dismiss it. |
+| **Apply** / **✕** | The same, with the mouse. |
+
+Enter and Esc only work as the *very next key* after the paste (and while no
+other part of the page was clicked); any other key, or editing the text, puts
+them back to normal, and the note goes away by itself after about 15 seconds,
+so typing is never interrupted. Because a few texts fit two readings, the
+suggestion is never applied on its own.
+
+| Layout | What it becomes |
+| --- | --- |
+| `n m`, then `m` lines `u v` | The edges, plus the nodes that have no edge |
+| `n m`, then `m` lines `u v w` | Weighted edges |
+| `n m`, a line of `n` weights, then `m` edges | Edges and node weights |
+| `n m s t` (extra numbers after `m`), then `m` edges | The edges; the extra numbers are named in the note |
+| `n`, then `n-1` edges that really form a tree (also with `w`, or with a line of `n` node weights first) | The tree; `n-1` lines with a cycle are left alone |
+| `n`, then `n-1` parents (of nodes 2…n), or `n` parents with one `0` / `-1` for the root | A **Parent-Child** tab |
+| `n`, then `n` numbers `a₁ … aₙ` (each node points to one node) | A **functional graph**: edges `i → aᵢ`, and *Directed* is switched on |
+| `n`, then `n` lines `k v₁ … vₖ` | An adjacency list; a symmetric one becomes undirected edges, otherwise directed |
+| any of the above followed by `q` and `q` query lines | The graph; the queries are left out |
+| `t`, then `t` tests, each in any layout above | The first test fills the current tab and every other test becomes a new tab right after it (at most 50) |
+
+Nodes are `0 … n-1` when a `0` appears, otherwise `1 … n`. Only the Edges view
+is checked; pasting into the Matrix or Parent-Child boxes does nothing special.
 
 ### Build from…
 
@@ -341,7 +377,7 @@ just `n` and `m`, or the number of testcases, and the choice is remembered) list
 when directed), components, weight range and multi-edges, and
 whether it is connected / a tree / a forest / bipartite / a DAG.
 
-Below it the algorithms sit in four collapsible groups (the open/closed state
+Below it the algorithms sit in five collapsible groups (the open/closed state
 is remembered). The search box filters by name and keywords (`dinic`,
 `lca`, `scc` …); algorithms that do not apply to the
 current graph type still show up, dimmed. Every title has an **(i)** tooltip
@@ -370,6 +406,7 @@ offers what applies right now:
 | Fewer than 2 nodes | Max flow / min cut, min-cost max-flow, k shortest paths |
 | No edges | Euler path / circuit |
 | No nodes | Shortest paths, DFS order |
+| Fewer than 2 testcases | Compare Testcases |
 
 Topological sort (cycle) stays available: it shows a counterexample instead.
 Maximum matching works on every undirected graph; the weighted choices fall
@@ -408,6 +445,16 @@ bridge / cut-vertex counts, next to the ones that already had one (flow,
 | | Centroid decomposition | undirected | `lvl=` in the centroid tree, first centroid `C` and its cut edges | |
 | | Virtual tree | undirected | Key nodes plus the LCAs they need (`key` / `lca+`), compressed paths highlighted | root, keys (or marked nodes) |
 | | Tree DP | undirected | Max independent set / min vertex cover (✓ nodes) or max matching (edges), weighted by node / edge weights when given | MIS · cover · matching |
+| Checker | Compare Testcases | both | Two shown testcases, **Expected** and **Output** (default: the first two; pick others by tab number). Edges only in the Output are red, edges only in the Expected are red and dashed, an edge with the same ends but another weight is red on both sides and shows `5 ≠ 7`; a node only one side has is ringed in red and badged `extra` / `missing`. Title: `identical`, or `isomorphic` / `not isomorphic` with the extra and missing edge counts; the panel lists the counts and node names | Expected, Output (tab numbers) |
+
+**Compare Testcases** (the checker). Nodes are matched by name and edges by
+their ends (either order when undirected; parallel edges are counted, and
+self-loops too), so it answers "is my output the same graph as the answer".
+**Isomorphic** answers the other question — are they the same graph *up to
+renaming the nodes* — and ignores weights and labels. It is exact, but a huge
+adversarial graph may answer `unknown (too large)`. A hidden testcase (the
+eye) is skipped: if you picked one, the next shown testcase is compared
+instead.
 
 **Node weights** (their own box, not the labels) feed the algorithms: Rooted
 Tree adds `sw=` and `Σw=`, Tree DP maximises / minimises the total weight.

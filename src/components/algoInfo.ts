@@ -18,6 +18,7 @@ export type InfoKey =
   | "minCostFlow"
   | "matching"
   | "kShortest"
+  | "diff"
   | "dfsOrder"
   | "girth"
   | "condensation"
@@ -131,6 +132,20 @@ const INFO: Record<InfoKey, string> = {
     "the heaviest matching of any size, or the lightest among the maximum " +
     "ones (the assignment problem; same answers as the Hungarian " +
     "algorithm). Matched edges are highlighted.",
+  diff:
+    "Compares two testcases that are shown on the canvas, the Expected one " +
+    "(the answer) and the Output one (what your program printed), and marks " +
+    "what differs. Nodes are matched by name, edges by their ends (in " +
+    "either order when undirected); parallel edges are counted.\n" +
+    "• Red: in the Output only (an extra node or edge).\n" +
+    "• Red and dashed: in the Expected only (a missing edge); a missing " +
+    "node is ringed in red.\n" +
+    "• A red edge showing 5 ≠ 7: same ends, different weights.\n" +
+    'Below, "isomorphic" says whether the two graphs are the same up to ' +
+    "renaming the nodes (structure only, weights and labels are ignored), " +
+    "which is the check when any labelling is accepted. Very large " +
+    'adversarial graphs may answer "unknown".\n' +
+    "Defaults: the first two shown testcases; pick others below.",
   kShortest:
     "The k shortest loopless paths from source to target (Yen's " +
     "algorithm). Weights are the edge labels when every edge has a " +

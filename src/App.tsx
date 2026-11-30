@@ -7,6 +7,7 @@ import { CornerBar } from "./components/CornerBar";
 import { InitScreen } from "./components/InitScreen";
 import { RandomizerScreen } from "./components/RandomizerScreen";
 import { LayoutHint } from "./components/LayoutHint";
+import { SmartPasteHint } from "./components/SmartPasteHint";
 import { BuilderMode } from "./components/BuilderModeSwitch";
 import { ExportScreen } from "./components/ExportScreen";
 import { ImportScreen } from "./components/ImportScreen";
@@ -171,6 +172,7 @@ function App() {
     showMatching: false,
     showMinCostFlow: false,
     showKShortest: false,
+    showDiff: false,
     showDfsOrder: false,
     showCycle: false,
     showCondensation: false,
@@ -192,6 +194,8 @@ function App() {
     ksSource: "",
     ksTarget: "",
     ksK: "3",
+    diffExpected: -1,
+    diffOutput: -1,
     matchingKind: "max",
     dfsRoot: "",
     vtNodes: "",
@@ -333,6 +337,14 @@ function App() {
         )}
 
         <LayoutHint settings={settings} setSettings={setSettings} />
+        <SmartPasteHint
+          directed={directed}
+          testCaseNumber={testCaseNumber}
+          setTestCaseNumber={setTestCaseNumber}
+          setTestCases={setTestCases}
+          setTabs={setTabs}
+          setCurrentId={setCurrentId}
+        />
 
         {randomizer ? (
           <ModalPortal>
@@ -421,6 +433,7 @@ function App() {
           <></>
         ) : (
           <GraphSettings
+            tabs={tabs}
             hasPlacement={[...testCases.values()].some(
               (t) => t.graphEdges.placement !== undefined,
             )}

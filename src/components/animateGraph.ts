@@ -56,6 +56,7 @@ import { buildMatching } from "./graphMatching";
 import { buildMinCostFlow } from "./graphMinCostFlow";
 import { buildDfsOrder } from "./graphDfs";
 import { buildGirth } from "./graphCycle";
+import { buildDiff } from "./graphDiffOverlay";
 import { buildCondensation, stronglyConnected } from "./graphCondensation";
 import { buildStats } from "./graphStats";
 import {
@@ -341,6 +342,7 @@ let settings: Settings = {
   showMatching: false,
   showMinCostFlow: false,
   showKShortest: false,
+  showDiff: false,
   showDfsOrder: false,
   showCycle: false,
   showCondensation: false,
@@ -362,6 +364,8 @@ let settings: Settings = {
   ksSource: "",
   ksTarget: "",
   ksK: "3",
+  diffExpected: -1,
+  diffOutput: -1,
   matchingKind: "max",
   dfsRoot: "",
   vtNodes: "",
@@ -1073,6 +1077,7 @@ function buildAlgoOverlay(): void {
     matching: !directed && settings.showMatching,
     minCostFlow: settings.showMinCostFlow,
     kShortest: settings.showKShortest,
+    diff: settings.showDiff,
     dfsOrder: settings.showDfsOrder,
     cycle: settings.showCycle,
     condensation: directed && settings.showCondensation,
@@ -1180,6 +1185,20 @@ function buildAlgoOverlay(): void {
   if (want.matching) buildMatching(g, ov, settings.matchingKind);
   if (want.dfsOrder) {
     buildDfsOrder(g, directed, typed(settings.dfsRoot) ?? marked[0], ov);
+  }
+  if (want.diff) {
+    const shown = [...testCaseMap.keys()].filter((t) => !hiddenCases.has(t));
+    buildDiff(
+      g,
+      selfLoops,
+      edgeLabels,
+      directed,
+      shown,
+      settings.diffExpected,
+      settings.diffOutput,
+      labelOffset,
+      ov,
+    );
   }
   if (want.cycle) buildGirth(g, directed, ov);
   if (want.condensation) buildCondensation(g, ov);
@@ -1487,6 +1506,21 @@ function renderNodes(renderer: GraphRenderer) {
       );
     }
 
+    // NOTE: the Checker rings a node that only one of the two graphs has
+    if (algoOverlay?.nodeHighlights.has(u)) {
+      renderer.strokeStyle = algoAlertColor;
+      renderer.lineWidth = 2 * nodeBorderWidthHalf;
+      renderer.beginPath();
+      renderer.arc(
+        node.pos.x,
+        node.pos.y,
+        nodeRadius + nodeBorderWidthHalf + 4,
+        0,
+        2 * Math.PI,
+      );
+      renderer.stroke();
+    }
+
     renderer.textBaseline = "middle";
     renderer.textAlign = "center";
 
@@ -1689,7 +1723,11 @@ function renderEdges(renderer: GraphRenderer) {
       }
     }
 
-    if (algoHighlight === "dashed" || algoHighlight === "cycle") {
+    if (
+      algoHighlight === "dashed" ||
+      algoHighlight === "cycle" ||
+      algoHighlight === "alertDashed"
+    ) {
       renderer.setLineDash([6, 6]);
     }
 
@@ -1883,6 +1921,11 @@ function renderSelfLoops(renderer: GraphRenderer) {
     const idx = edgeMap.get(e);
     if (idx !== undefined) {
       color = settings.darkMode ? FILL_PALETTE_DARK[idx] : FILL_PALETTE_LIGHT[idx];
+    }
+    // NOTE: a loop the Checker points out
+    const loopHighlight = algoOverlay?.edges.get(e);
+    if (loopHighlight === "alert" || loopHighlight === "alertDashed") {
+      color = algoAlertColor;
     }
 
     const selected = drawSelfLoop(
