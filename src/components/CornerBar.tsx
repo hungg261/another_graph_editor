@@ -65,8 +65,8 @@ export function CornerBar({ extra, onShortcuts }: Props) {
           <p>
             This fork:{" "}
             {link(
-              "https://github.com/hungg261/another_graph_editor",
-              "hungg261/another_graph_editor",
+              "https://github.com/hungg261/graph-editor",
+              "hungg261/graph-editor",
             )}
             , a personal version with extra algorithms and CP tools.
           </p>
@@ -85,7 +85,7 @@ export function CornerBar({ extra, onShortcuts }: Props) {
       <a
         className="flex items-center justify-center h-7 w-7 border-2
           border-border rounded-md bg-block hover:border-border-hover"
-        href="https://github.com/hungg261/another_graph_editor"
+        href="https://github.com/hungg261/graph-editor"
         target="_blank"
         rel="noopener noreferrer"
         title="GitHub"

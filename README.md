@@ -2,7 +2,7 @@
 
 The UI and docs are English only. The last version with a Simplified Chinese
 UI and README is kept, unmaintained, on the
-[`archive/zh-final`](https://github.com/hungg261/another_graph_editor/tree/archive/zh-final)
+[`archive/zh-final`](https://github.com/hungg261/graph-editor/tree/archive/zh-final)
 branch (tag `zh-final`).
 
 > [!NOTE]
