@@ -172,6 +172,7 @@ function App() {
     showMatching: false,
     showMinCostFlow: false,
     showKShortest: false,
+    showDiff: false,
     showDfsOrder: false,
     showCycle: false,
     showCondensation: false,
@@ -193,6 +194,8 @@ function App() {
     ksSource: "",
     ksTarget: "",
     ksK: "3",
+    diffExpected: -1,
+    diffOutput: -1,
     matchingKind: "max",
     dfsRoot: "",
     vtNodes: "",
@@ -430,6 +433,7 @@ function App() {
           <></>
         ) : (
           <GraphSettings
+            tabs={tabs}
             hasPlacement={[...testCases.values()].some(
               (t) => t.graphEdges.placement !== undefined,
             )}

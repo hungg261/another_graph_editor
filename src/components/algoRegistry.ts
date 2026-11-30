@@ -37,13 +37,19 @@ export type NodeField =
   | "mqV"
   | "mqW";
 
-export type GroupId = "connectivity" | "paths" | "flow" | "trees";
+export type GroupId =
+  | "connectivity"
+  | "paths"
+  | "flow"
+  | "trees"
+  | "checker";
 
 export const GROUPS: { id: GroupId; name: string }[] = [
   { id: "connectivity", name: "Connectivity" },
   { id: "paths", name: "Paths & Cycles" },
   { id: "flow", name: "Flow & Matching" },
   { id: "trees", name: "Trees" },
+  { id: "checker", name: "Checker" },
 ];
 
 export interface AlgoEntry {
@@ -77,6 +83,8 @@ export interface AlgoEntry {
     needs?: (info: GraphInfo | undefined) => boolean; // false = cannot be used
     reason: string;
   };
+  // NOTE: rows of chips, one per shown testcase, that set a tab-id field
+  tabPickers?: { field: "diffExpected" | "diffOutput"; label: string }[];
   // NOTE: a row of chips that sets a settings field
   choice?: {
     field: "treeDpKind" | "secondMstKind" | "matchingKind";
@@ -648,6 +656,54 @@ export const ALGOS: AlgoEntry[] = [
       ],
     },
     ...NEEDS_TREE,
+  },
+
+  // --- checker ---
+  {
+    group: "checker",
+    settingsName: "showDiff",
+    toggleId: "settingsShowDiff",
+    applies: "both",
+    name: tr("Compare Testcases"),
+    title: (info) => {
+      const base = "Compare Testcases";
+      const r = info?.diff;
+      if (r === undefined) return undefined;
+      if ("error" in r) return suffix(base, r.error);
+      const same =
+        r.extraEdges + r.missingEdges + r.weightMismatch === 0 &&
+        r.extraNodes.length + r.missingNodes.length === 0;
+      if (same) return suffix(base, "identical");
+      const iso =
+        r.iso === "yes"
+          ? "isomorphic"
+          : r.iso === "no"
+            ? "not isomorphic"
+            : "isomorphism unknown";
+      return suffix(
+        base,
+        `${iso}, ${r.extraEdges} extra, ${r.missingEdges} missing`,
+      );
+    },
+    info: () => "diff",
+    keywords: [
+      "compare",
+      "diff",
+      "checker",
+      "isomorphism",
+      "isomorphic",
+      "answer",
+      "output",
+      "expected",
+      "testcase",
+      "wrong answer",
+    ],
+    tabPickers: [
+      { field: "diffExpected", label: "Expected" },
+      { field: "diffOutput", label: "Output" },
+    ],
+    dimmed: (i) => i !== undefined && i.stats.length < 2,
+    dimmedReason: "Needs at least 2 testcases",
   },
 ];
 
