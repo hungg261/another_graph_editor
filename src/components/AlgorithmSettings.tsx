@@ -15,6 +15,7 @@ import {
 } from "./algoRegistry";
 import { getGraphInfo } from "./animateGraph";
 import { GraphStats } from "./GraphStatsPanel";
+import { applyToggle, conflictsOf } from "./settingsConflicts";
 import { isNumeric } from "./utils";
 
 interface Props {
@@ -115,17 +116,82 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
 
   const searching = query.trim() !== "";
 
+  // NOTE: managing what is on: a filter, "Turn all off" and its "Restore"
+  const [onlyOn, setOnlyOn] = useState<boolean>(false);
+  const [restorable, setRestorable] = useState<(keyof Settings)[]>([]);
+
+  const isOn = (a: AlgoEntry) => Boolean(settings[a.settingsName]);
+  // NOTE: counts an algorithm that is struck through but still on (it can be
+  // switched off, and "On only" lists it); the group badges do not
+  const onCount = ALGOS.filter((a) => appliesTo(a, directed) && isOn(a)).length;
+  const anyOn = ALGOS.some(isOn);
+
+  // NOTE: once something is on again, an old "Restore" would be a surprise
+  useEffect(() => {
+    if (anyOn) setRestorable([]);
+  }, [anyOn]);
+  // NOTE: nothing left to filter to
+  useEffect(() => {
+    if (onlyOn && onCount === 0) setOnlyOn(false);
+  }, [onlyOn, onCount]);
+
+  const turnAllOff = () => {
+    setRestorable(ALGOS.filter(isOn).map((a) => a.settingsName));
+    setSettings((s) =>
+      ALGOS.reduce(
+        (acc, a) =>
+          acc[a.settingsName] ? applyToggle(acc, a.settingsName, false) : acc,
+        s,
+      ),
+    );
+  };
+
+  // NOTE: never switches off something that is on now (e.g. a mode turned on
+  // in the meantime): an algorithm that would clash with it stays off
+  const restore = () => {
+    setSettings((s) =>
+      restorable.reduce(
+        (acc, key) =>
+          conflictsOf(key).some((c) => Boolean(acc[c]))
+            ? acc
+            : applyToggle(acc, key, true),
+        s,
+      ),
+    );
+    setRestorable([]);
+  };
+  const restorableShown = restorable.filter((k) =>
+    ALGOS.some((a) => a.settingsName === k && appliesTo(a, directed)),
+  ).length;
+
+  const persistOpen = (next: Record<GroupId, boolean>) => {
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+    } catch {
+      // NOTE: storage may be unavailable (private mode)
+    }
+  };
+
   const toggleGroup = (id: GroupId) => {
     setOpen((o) => {
       const next = { ...o, [id]: !o[id] };
-      try {
-        localStorage.setItem(OPEN_KEY, JSON.stringify(next));
-      } catch {
-        // NOTE: storage may be unavailable (private mode)
-      }
+      persistOpen(next);
       return next;
     });
   };
+
+  const allOpen = GROUPS.every((g) => open[g.id]);
+  const setAllOpen = (value: boolean) => {
+    const next = Object.fromEntries(GROUPS.map((g) => [g.id, value])) as Record<
+      GroupId,
+      boolean
+    >;
+    persistOpen(next);
+    setOpen(next);
+  };
+
+  // NOTE: groups are all shown open while a filter is active
+  const filtering = searching || onlyOn;
 
   const renderEntry = (a: AlgoEntry) => {
     const title = entryTitle(a, directed, graphInfo);
@@ -243,7 +309,8 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
     const entries = ALGOS.filter(
       (a) =>
         a.group === grp.id &&
-        (searching ? matchesQuery(a, query) : appliesTo(a, directed)),
+        (searching ? matchesQuery(a, query) : appliesTo(a, directed)) &&
+        (!onlyOn || (appliesTo(a, directed) && isOn(a))),
     );
     const activeCount = entries.filter(
       (a) =>
@@ -295,6 +362,61 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
           )}
         </div>
 
+        {/* NOTE: one quiet row; it only offers what can be done right now */}
+        {onCount > 0 || restorableShown > 0 || !filtering ? (
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-2">
+              {onCount > 0 ? (
+                <button
+                  aria-pressed={onlyOn}
+                  title="Show only the algorithms that are on"
+                  className={`px-2 rounded-md ${
+                    onlyOn
+                      ? "bg-clear-hover"
+                      : `bg-ovr-darkened bg-opacity-50 hover:bg-clear-hover
+                        hover:bg-opacity-50`
+                  }`}
+                  onClick={() => setOnlyOn((v) => !v)}
+                >
+                  On only · {onCount}
+                </button>
+              ) : (
+                <></>
+              )}
+              {onCount > 0 ? (
+                <button
+                  className="font-light text-border-hover hover:text-text"
+                  onClick={turnAllOff}
+                >
+                  Turn all off
+                </button>
+              ) : restorableShown > 0 ? (
+                <button
+                  className="font-light text-border-hover hover:text-text"
+                  title="Turn the algorithms back on that were just turned off"
+                  onClick={restore}
+                >
+                  Restore {restorableShown}
+                </button>
+              ) : (
+                <></>
+              )}
+            </span>
+            {filtering ? (
+              <></>
+            ) : (
+              <button
+                className="font-light text-border-hover hover:text-text"
+                onClick={() => setAllOpen(!allOpen)}
+              >
+                {allOpen ? "Collapse all" : "Expand all"}
+              </button>
+            )}
+          </div>
+        ) : (
+          <></>
+        )}
+
         {groups.length === 0 ? (
           <div className="text-sm font-light text-border-hover">No match</div>
         ) : (
@@ -302,14 +424,14 @@ export function AlgorithmSettings({ directed, settings, setSettings }: Props) {
         )}
 
         {groups.map(({ grp, entries, activeCount }) => {
-          const isOpen = searching || open[grp.id];
+          const isOpen = filtering || open[grp.id];
           return (
             <div key={grp.id} className="flex flex-col space-y-3">
               <button
                 className="flex items-center justify-between text-left
                   border-b-2 border-border hover:border-border-hover pb-1"
                 onClick={() => toggleGroup(grp.id)}
-                disabled={searching}
+                disabled={filtering}
               >
                 <span className="font-semibold">
                   <span className="inline-block w-4">{isOpen ? "▾" : "▸"}</span>

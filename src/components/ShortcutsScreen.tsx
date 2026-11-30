@@ -55,6 +55,14 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: "Testcases",
+    rows: [
+      { keys: [["Ctrl", "Click"]], label: "Select several testcases" },
+      { keys: [["Shift", "Click"]], label: "Select a range of testcases" },
+      { keys: [["Esc"]], label: "Leave selecting" },
+    ],
+  },
+  {
     title: "General",
     rows: [
       { keys: [["Ctrl", "K"]], label: "Search algorithms" },
