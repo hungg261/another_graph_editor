@@ -188,6 +188,72 @@ describe("GraphInput", () => {
     expect(pairs).toEqual(["1 2", "2 3"]);
   });
 
+  describe("quick-fill Child Array", () => {
+    const fill = (parent: string, button: string) => {
+      render(<Harness />);
+      fireEvent.click(chip("Parent-Child"));
+      fireEvent.change(parentBox(), { target: { value: parent } });
+      fireEvent.click(chip(button));
+    };
+
+    it("2.. fills 2 3 4 for a parent array p2..pn", () => {
+      fill("1 1 2", "2..");
+      expect(childBox().value).toBe("2 3 4");
+      const g = testCases.get(0)!.graphParChild;
+      expect(g.nodes).toHaveLength(4);
+      expect(g.edges).toHaveLength(3);
+    });
+
+    it("1.. fills 1 2 3 for a functional graph", () => {
+      fill("2 3 1", "1..");
+      expect(childBox().value).toBe("1 2 3");
+      expect(testCases.get(0)!.graphParChild.edges).toHaveLength(3);
+    });
+
+    it("0.. fills 0 1 2 for a 0-indexed functional graph", () => {
+      fill("1 2 0", "0..");
+      expect(childBox().value).toBe("0 1 2");
+    });
+
+    it("1.. works for a 0-indexed tree p1..p(n-1)", () => {
+      fill("0 0 1", "1..");
+      expect(childBox().value).toBe("1 2 3");
+      expect(testCases.get(0)!.graphParChild.nodes).toHaveLength(4);
+    });
+
+    it("a parent of -1 marks a root and creates no node -1", () => {
+      fill("-1 1 1", "1..");
+      expect(parentBox().value).toBe("1 1 1");
+      expect(childBox().value).toBe("1 2 3");
+      const g = testCases.get(0)!.graphParChild;
+      expect(g.nodes).toHaveLength(3);
+      expect(g.edges).toHaveLength(2);
+    });
+
+    it("fills the parent array when only the child array has numbers", () => {
+      render(<Harness />);
+      fireEvent.click(chip("Parent-Child"));
+      fireEvent.change(childBox(), { target: { value: "2 3 1" } });
+      fireEvent.click(chip("1.."));
+      expect(parentBox().value).toBe("1 2 3");
+      expect(childBox().value).toBe("2 3 1");
+      // NOTE: i -> f_i, so the edges follow the pasted array
+      const g = testCases.get(0)!.graphParChild;
+      expect(g.adj.get(g.nodes.find((u) => u.endsWith("1"))!)).toEqual([
+        g.nodes.find((u) => u.endsWith("2")),
+      ]);
+    });
+
+    it("does nothing when both arrays are empty or untouched", () => {
+      render(<Harness />);
+      fireEvent.click(chip("Parent-Child"));
+      const before = childBox().value;
+      fireEvent.click(chip("2.."));
+      expect(parentBox().value).toBe("");
+      expect(childBox().value).toBe(before);
+    });
+  });
+
   it("does not change anything when clicking the active view", () => {
     render(<Harness />);
     typeEdges("1 2");
