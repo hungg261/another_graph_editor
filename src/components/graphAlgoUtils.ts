@@ -28,6 +28,41 @@ export function compareNodes(a: string, b: string): number {
   return sa < sb ? -1 : sa > sb ? 1 : 0;
 }
 
+/* NOTE: the two ends of an algorithm that has a source and a sink (target).
+ * Typed or marked ends are kept; a missing one is filled from the same
+ * testcase as the other end, so that several tabs on the canvas are not
+ * joined by the default. With neither, the first testcase that has two nodes
+ * gives its smallest and largest node. Needs at least 2 nodes.
+ */
+export function pickEnds(
+  g: ArcGraph,
+  first: string | undefined,
+  second: string | undefined,
+): [string, string] {
+  let a = first !== undefined && g.arcs.has(first) ? first : undefined;
+  let b = second !== undefined && g.arcs.has(second) ? second : undefined;
+  if (a === b) b = undefined;
+
+  const prefix = (u: string) => u.substring(0, u.length - stripNode(u).length);
+  const mates = (u: string) => g.nodes.filter((x) => prefix(x) === prefix(u));
+  const others = (list: string[], not: string) => list.filter((x) => x !== not);
+
+  if (a !== undefined && b === undefined) {
+    const pool = others(mates(a), a);
+    const list = pool.length ? pool : others(g.nodes, a);
+    b = list[list.length - 1];
+  } else if (a === undefined && b !== undefined) {
+    const pool = others(mates(b), b);
+    a = (pool.length ? pool : others(g.nodes, b))[0];
+  } else if (a === undefined) {
+    const lead = g.nodes.find((u) => mates(u).length >= 2) ?? g.nodes[0];
+    const pool = mates(lead).length >= 2 ? mates(lead) : g.nodes;
+    a = pool[0];
+    b = pool[pool.length - 1];
+  }
+  return [a!, b!];
+}
+
 export function buildArcGraph(
   nodes: string[],
   edges: string[],

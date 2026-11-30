@@ -3,6 +3,7 @@ import {
   ArcGraph,
   addBadge,
   highlightEdge,
+  pickEnds,
   setEdgeText,
 } from "./graphAlgoUtils";
 
@@ -15,7 +16,8 @@ import {
  * cut (source side -> sink side in the final residual graph) are drawn in
  * the alert color.
  *
- * Defaults: source = smallest node, sink = largest node.
+ * Defaults: source = smallest node, sink = largest node (of the same
+ * testcase when several are shown).
  */
 
 interface FlowArc {
@@ -33,11 +35,7 @@ export function buildMaxFlow(
   ov: AlgoOverlay,
 ): void {
   if (g.nodes.length < 2) return;
-  if (source === undefined || !g.arcs.has(source)) source = g.nodes[0];
-  if (sink === undefined || !g.arcs.has(sink) || sink === source) {
-    sink = g.nodes[g.nodes.length - 1];
-    if (sink === source) sink = g.nodes[g.nodes.length - 2];
-  }
+  [source, sink] = pickEnds(g, source, sink);
 
   const id = new Map<string, number>();
   g.nodes.forEach((u, i) => id.set(u, i));

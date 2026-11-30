@@ -42,10 +42,14 @@ function DiffSummary({ info }: { info: GraphInfo["diff"] }) {
       ? line(`Different weights: ${info.weightMismatch}`)
       : null,
     info.extraNodes.length > 0
-      ? line(`Extra nodes: ${names(info.extraNodes)}`)
+      ? line(
+          `Extra nodes (${info.extraNodes.length}): ${names(info.extraNodes)}`,
+        )
       : null,
     info.missingNodes.length > 0
-      ? line(`Missing nodes: ${names(info.missingNodes)}`)
+      ? line(
+          `Missing nodes (${info.missingNodes.length}): ${names(info.missingNodes)}`,
+        )
       : null,
   ];
   return (

@@ -429,7 +429,7 @@ export function GraphInput({
         lines.push(r.weights ? `${u} ${v} ${r.weights[i]}` : `${u} ${v}`);
       });
       set("graphInputEdges", lines.join("\n"));
-      set("graphInputNodeLabelsEdges", r.nodeLabels ?? "");
+      set("graphInputNodeLabelsEdges", "");
     } else {
       const parents = r.edges.map(([u]) => u);
       const children = r.edges.map(([, v]) => v);
@@ -440,7 +440,7 @@ export function GraphInput({
       set("graphInputParent", parents.join(" "));
       set("graphInputChild", children.join(" "));
       set("graphInputEdgeLabels", r.weights ? r.weights.join(" ") : "");
-      set("graphInputNodeLabelsParChild", r.nodeLabels ?? "");
+      set("graphInputNodeLabelsParChild", "");
     }
     set("graphInputNodeWeights", r.nodeWeights ?? "");
     processGraphInput();
@@ -1244,11 +1244,30 @@ export function GraphInput({
               whitespace-nowrap"
             onClick={() => {
               setConvertNote(undefined);
+              // NOTE: a built structure goes back to an empty edge list
+              // (undo restores the structure, mode included)
+              if (view === "strings") {
+                recordInput();
+                for (const id of [
+                  "graphInputStrings",
+                  "graphInputEdges",
+                  "graphInputNodeLabelsEdges",
+                  "graphInputRootsEdges",
+                ]) {
+                  const el = boxOf(id);
+                  if (el !== null) el.value = "";
+                }
+                strBuildRef.current = undefined;
+                edgesModeRef.current = "list";
+                setEdgesMode("list");
+                processGraphInput();
+                return;
+              }
               // NOTE: clear every box that holds the graph itself (node
               // labels and roots are kept)
               const boxes =
                 inputFormat === "edges"
-                  ? [view === "strings" ? "graphInputStrings" : "graphInputEdges"]
+                  ? ["graphInputEdges"]
                   : [
                       "graphInputParent",
                       "graphInputChild",

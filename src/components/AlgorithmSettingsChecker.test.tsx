@@ -108,8 +108,8 @@ describe("AlgorithmSettings: Checker", () => {
     expect(summary).toContain("Isomorphic: no");
     expect(summary).toContain("Extra edges: 1");
     expect(summary).toContain("Missing edges: 2");
-    expect(summary).toContain("Extra nodes: 9");
-    expect(summary).toContain("Missing nodes: 3, 4");
+    expect(summary).toContain("Extra nodes (1): 9");
+    expect(summary).toContain("Missing nodes (2): 3, 4");
   });
 
   it("says identical when nothing differs", () => {

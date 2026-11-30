@@ -1038,6 +1038,7 @@ function buildAlgoOverlay(): void {
     hasTree: !directed && treeComponents(g).length > 0,
     nodeCount: g.nodes.length,
     edgeCount: g.edges.length,
+    edgesNumeric,
     stats: buildStats(g, directed, edgeLabels, nodeWeightMap, (t) =>
       testCaseMap.get(t) ?? t,
     ),
@@ -1233,6 +1234,9 @@ export function updateHidden(hidden: Set<number>): void {
   hiddenCases = hidden;
 }
 
+// NOTE: every edge carries a numeric weight (gates the weighted algorithms)
+let edgesNumeric = true;
+
 export function updateGraph(testCases: TestCases) {
   nodesToConceal.clear();
 
@@ -1346,7 +1350,7 @@ export function updateGraph(testCases: TestCases) {
     }
   }
 
-  localStorage.setItem("isEdgeNumeric", isEdgeNumeric.toString());
+  edgesNumeric = isEdgeNumeric;
 
   placement =
     rawCells.size > 0
@@ -1701,7 +1705,7 @@ function renderEdges(renderer: GraphRenderer) {
     let thickness = edgeBorderWidthHalf;
 
     if (
-      localStorage.getItem("isEdgeNumeric") === "true" &&
+      edgesNumeric &&
       settings.showMSTs &&
       mstMap !== undefined &&
       mstMap.get(e)

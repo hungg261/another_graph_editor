@@ -212,6 +212,7 @@ export interface GraphInfo {
   hasTree: boolean; // some component is a tree with at least 2 nodes
   nodeCount: number; // visible nodes
   edgeCount: number; // visible edges
+  edgesNumeric: boolean; // every edge has a numeric weight
   stats: TestCaseStats[];
   euler?: "circuit" | "path" | "none";
   maxFlow?: number;
@@ -303,13 +304,12 @@ export interface Randomizer {
   kind: GraphKind;
   direction: RandomDirection;
   shuffle: boolean; // randomly relabel the nodes (and shuffle edge order)
-  hasNodeLabel: boolean;
-  nodeLabelMin: string;
-  nodeLabelMax: string;
-  hasEdgeLabel: boolean;
+  hasEdgeLabel: boolean; // edge weights
   edgeLabelMin: string;
   edgeLabelMax: string;
+  edgeLabelPerm: boolean; // a permutation of 1..m instead of a range
   hasNodeWeight: boolean;
   nodeWeightMin: string;
   nodeWeightMax: string;
+  nodeWeightPerm: boolean; // a permutation of 1..n instead of a range
 }

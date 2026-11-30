@@ -99,7 +99,7 @@ suggestion is never applied on its own.
 | `n`, then `n-1` edges that really form a tree (also with `w`, or with a line of `n` node weights first) | The tree; `n-1` lines with a cycle are left alone |
 | `n`, then `n-1` parents (of nodes 2…n), or `n` parents with one `0` / `-1` for the root | A **Parent-Child** tab |
 | `n`, then `n` numbers `a₁ … aₙ` (each node points to one node) | A **functional graph**: edges `i → aᵢ`, and *Directed* is switched on |
-| `n`, then `n` lines `k v₁ … vₖ` | An adjacency list; a symmetric one becomes undirected edges, otherwise directed |
+| `n`, then `n` lines `k v₁ … vₖ` | An adjacency list, nodes `1 … n` or `0 … n-1`; a symmetric one becomes undirected edges, otherwise directed |
 | any of the above followed by `q` and `q` query lines | The graph; the queries are left out |
 | `t`, then `t` tests, each in any layout above | The first test fills the current tab and every other test becomes a new tab right after it (at most 50) |
 
@@ -464,7 +464,11 @@ needs whole numbers for its capacities, otherwise every edge counts as 1.
 
 Algorithms that take nodes read them from the small text boxes under the
 toggle (leave empty for the default) or from nodes you **marked** on the
-canvas (first = source/u, second = target/v).
+canvas (first = source/u, second = target/v). When several testcases are
+shown and a source / sink / target is left empty, Max flow, Min-cost max-flow
+and K shortest paths use the smallest and largest node of one testcase (the
+first with two nodes, or the one that holds the end you did set), so tabs are
+never joined by the default.
 
 > [!NOTE]
 > Algorithms that label edges (Euler, flow, DFS) replace the edge's own
@@ -529,8 +533,10 @@ configuration is valid.
 - **Ranges:** the **⚄** button next to a count turns it into a `min => max`
   range that is drawn on every generation (with *connected*, an impossibly
   small `m` is raised to `n - 1`).
-- Optional **node weights**, **edge weights** and **node labels**, each with its own range
-  (pre-filled with `1 => 10`, `1 => 20` and `1 => 10` the first time),
+- Optional **node weights** and **edge weights**, each with its own range
+  (pre-filled with `1 => 10` and `1 => 20` the first time) or the **Perm**
+  chip: a random permutation of `1 … n` (nodes) or `1 … m` (edges), so every
+  weight is different (handy for a unique MST, HLD, Cartesian trees…),
   0- / 1-indexing, and *Shuffle ids* to relabel nodes and mix the edge order.
   `Esc` closes the dialog.
 - Graphs are simple by default. **Self-loops** (general graphs) and

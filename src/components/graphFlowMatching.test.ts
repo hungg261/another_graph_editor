@@ -512,3 +512,43 @@ describe("k shortest paths (Yen)", () => {
     expect(ov2.info.kShortest).toHaveProperty("error");
   });
 });
+
+describe("default source / sink with several testcases", () => {
+  // NOTE: "⋅" is the hidden prefix of the second testcase
+  const two = () => makeGraph(["1 2 5", "2 3 5", "⋅1 ⋅2 7", "⋅2 ⋅3 7"], true);
+
+  it("max flow stays inside the first testcase", () => {
+    const tg = two();
+    const ov = newOverlay();
+    buildMaxFlow(tg.g, true, undefined, undefined, ov);
+    expect(ov.info.maxFlow).toBe(5);
+  });
+
+  it("a typed source takes its sink from its own testcase", () => {
+    const tg = two();
+    const ov = newOverlay();
+    buildMaxFlow(tg.g, true, "⋅1", undefined, ov);
+    expect(ov.info.maxFlow).toBe(7);
+  });
+
+  it("a typed sink takes its source from its own testcase", () => {
+    const tg = two();
+    const ov = newOverlay();
+    buildMaxFlow(tg.g, true, undefined, "⋅3", ov);
+    expect(ov.info.maxFlow).toBe(7);
+  });
+
+  it("skips a first testcase with a single node", () => {
+    const tg = makeGraph(["9", "⋅1 ⋅2 4"], true);
+    const ov = newOverlay();
+    buildMaxFlow(tg.g, true, undefined, undefined, ov);
+    expect(ov.info.maxFlow).toBe(4);
+  });
+
+  it("k shortest paths stay inside one testcase", () => {
+    const tg = two();
+    const ov = newOverlay();
+    buildKShortest(tg.g, undefined, undefined, 1, ov);
+    expect(ov.info.kShortest).toMatchObject({ found: 1 });
+  });
+});
