@@ -15,7 +15,9 @@ export type InfoKey =
   | "rootedTree"
   | "euler"
   | "maxFlow"
+  | "minCostFlow"
   | "matching"
+  | "kShortest"
   | "dfsOrder"
   | "girth"
   | "condensation"
@@ -109,10 +111,35 @@ const INFO: Record<InfoKey, string> = {
     "cut are red. Undirected edges carry flow in either direction.\n" +
     "Defaults: S = smallest node, T = largest node. Type nodes below, or " +
     "mark nodes on click (1st = S, 2nd = T).",
+  minCostFlow:
+    "Min-cost max-flow from S to T: the largest flow, and among those the " +
+    "cheapest (successive shortest paths with SPFA, so negative costs " +
+    "work).\n" +
+    "Edge label: cap:cost. A plain number is a cost with capacity 1 " +
+    "(assignment problems); an edge without a label has capacity 1 and " +
+    "cost 0. Edges show flow/capacity·$cost; used edges are bold. " +
+    "Undirected edges carry flow either way and need cost ≥ 0.\n" +
+    "Defaults: S = smallest node, T = largest node. Type nodes below, or " +
+    "mark nodes on click (1st = S, 2nd = T).",
   matching:
-    "Maximum bipartite matching (Hopcroft–Karp). Sides come from a " +
-    "2-coloring (L / R); matched edges are highlighted.\n" +
-    "If the graph is not bipartite, an odd cycle is drawn in red.",
+    "Maximum matching.\n" +
+    "• Bipartite graph: Hopcroft–Karp; sides L / R from a 2-coloring.\n" +
+    "• Any other graph: Edmonds' blossom algorithm. Badges follow the " +
+    "Gallai–Edmonds decomposition: D = missed by some maximum matching, " +
+    "A = next to D, C = the rest. Dashed edges lie inside a shrunk blossom.\n" +
+    "• Max / Min weight (bipartite graph, numeric weight on every edge): " +
+    "the heaviest matching of any size, or the lightest among the maximum " +
+    "ones (the assignment problem; same answers as the Hungarian " +
+    "algorithm). Matched edges are highlighted.",
+  kShortest:
+    "The k shortest loopless paths from source to target (Yen's " +
+    "algorithm). Weights are the edge labels when every edge has a " +
+    "non-negative number, otherwise every edge counts 1; parallel edges " +
+    "give different paths. The k-th path is drawn in the accent colour and " +
+    "the shorter ones dashed; with fewer than k paths the last one found " +
+    "is the accent one.\n" +
+    "Defaults: source = smallest node, target = largest node, k = 3 (at " +
+    "most 50). Type nodes below, or mark nodes on click.",
   dfsOrder:
     "DFS from the root (smallest node by default), neighbours in increasing " +
     "order. [tin,tout]: tin = visit order, tout = largest tin in the " +

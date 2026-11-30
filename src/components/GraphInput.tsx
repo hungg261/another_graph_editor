@@ -1035,6 +1035,9 @@ export function GraphInput({
                       strStatus.aux.some((a) => a.kind === "suffix")
                         ? "blue = suffix link"
                         : "",
+                      strStatus.aux.some((a) => a.kind === "conflict")
+                        ? "red = x and ¬x conflict"
+                        : "",
                     ]
                       .filter((t) => t !== "")
                       .join(", ")}

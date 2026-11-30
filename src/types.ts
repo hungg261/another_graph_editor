@@ -18,7 +18,7 @@ export interface Graph {
     width: number;
     height: number;
   };
-  auxLinks?: { u: string; v: string; kind: "fail" | "dict" | "suffix" }[];
+  auxLinks?: { u: string; v: string; kind: "fail" | "dict" | "suffix" | "conflict" }[];
 }
 
 export interface TestCase {
@@ -36,6 +36,7 @@ export interface TestCase {
 
 export type TreeDpKind = "mis" | "cover" | "matching";
 export type SecondMstKind = "strict" | "nonstrict";
+export type MatchingKind = "max" | "maxWeight" | "minWeight";
 
 // NOTE: "strings" = the edges are built from the Strings view (trie, ...)
 export type EdgesMode = "list" | "matrix" | "strings";
@@ -80,6 +81,8 @@ export interface Settings {
   showEuler: boolean;
   showFlow: boolean;
   showMatching: boolean;
+  showMinCostFlow: boolean;
+  showKShortest: boolean;
   showDfsOrder: boolean;
   showCycle: boolean;
   showCondensation: boolean;
@@ -96,6 +99,12 @@ export interface Settings {
   lcaV: string;
   flowSource: string;
   flowSink: string;
+  mcfSource: string;
+  mcfSink: string;
+  ksSource: string;
+  ksTarget: string;
+  ksK: string; // how many paths (a number)
+  matchingKind: MatchingKind;
   dfsRoot: string;
   vtNodes: string; // key nodes of the virtual tree, space separated
   treeDpKind: TreeDpKind;
@@ -185,6 +194,11 @@ export interface GraphInfo {
   maxFlow?: number;
   matching?: number;
   bipartite?: boolean;
+  matchingGeneral?: boolean; // Edmonds' blossom was used (not bipartite)
+  matchingWeight?: number; // total weight when a weighted kind ran
+  matchingNote?: string; // why a weighted kind fell back to cardinality
+  minCostFlow?: { flow: number; cost: number } | { error: string };
+  kShortest?: { k: number; found: number; length?: number } | { error: string };
   girth?: number | null; // null: acyclic
   sccCount?: number;
   hldChains?: number; // chain segments on the queried path

@@ -1,5 +1,11 @@
 import { formatNumber } from "./graphAlgoUtils";
-import { GraphInfo, SecondMstKind, Settings, TreeDpKind } from "../types";
+import {
+  GraphInfo,
+  MatchingKind,
+  SecondMstKind,
+  Settings,
+  TreeDpKind,
+} from "../types";
 import {
   InfoKey,
   algoInfo,
@@ -20,6 +26,11 @@ export type NodeField =
   | "lcaV"
   | "flowSource"
   | "flowSink"
+  | "mcfSource"
+  | "mcfSink"
+  | "ksSource"
+  | "ksTarget"
+  | "ksK"
   | "dfsRoot"
   | "vtNodes"
   | "mqU"
@@ -68,8 +79,11 @@ export interface AlgoEntry {
   };
   // NOTE: a row of chips that sets a settings field
   choice?: {
-    field: "treeDpKind" | "secondMstKind";
-    options: { value: TreeDpKind | SecondMstKind; label: string }[];
+    field: "treeDpKind" | "secondMstKind" | "matchingKind";
+    options: {
+      value: TreeDpKind | SecondMstKind | MatchingKind;
+      label: string;
+    }[];
   };
 }
 
@@ -279,6 +293,32 @@ export const ALGOS: AlgoEntry[] = [
     info: () => "girth",
     keywords: ["cycle", "girth", "loop"],
   },
+  {
+    group: "paths",
+    settingsName: "showKShortest",
+    toggleId: "settingsShowKShortest",
+    applies: "both",
+    name: tr("K Shortest Paths"),
+    title: (info) => {
+      const base = "K Shortest Paths";
+      const r = info?.kShortest;
+      if (r === undefined) return undefined;
+      if ("error" in r) return suffix(base, r.error);
+      if (r.found === 0) return suffix(base, "no path");
+      if (r.found < r.k) {
+        return suffix(base, `only ${r.found} · len=${formatNumber(r.length!)}`);
+      }
+      return suffix(base, `#${r.k} len=${formatNumber(r.length!)}`);
+    },
+    info: () => "kShortest",
+    keywords: ["k shortest", "kth", "k-th", "yen", "second shortest", "path"],
+    inputs: [
+      { field: "ksSource", label: "Source" },
+      { field: "ksTarget", label: "Target" },
+      { field: "ksK", label: "k", numeric: true },
+    ],
+    ...NEEDS_TWO_NODES,
+  },
 
   // --- flow & matching ---
   {
@@ -301,18 +341,77 @@ export const ALGOS: AlgoEntry[] = [
   },
   {
     group: "flow",
+    settingsName: "showMinCostFlow",
+    toggleId: "settingsShowMinCostFlow",
+    applies: "both",
+    name: tr("Min-Cost Max-Flow"),
+    title: (info) => {
+      const r = info?.minCostFlow;
+      if (r === undefined) return undefined;
+      if ("error" in r) return suffix("Min-Cost Max-Flow", r.error);
+      return suffix(
+        "Min-Cost Max-Flow",
+        `flow=${r.flow} cost=${formatNumber(r.cost)}`,
+      );
+    },
+    info: () => "minCostFlow",
+    keywords: [
+      "min cost",
+      "min-cost",
+      "mcmf",
+      "mcf",
+      "flow",
+      "assignment",
+      "transport",
+      "spfa",
+    ],
+    inputs: [
+      { field: "mcfSource", label: "Source" },
+      { field: "mcfSink", label: "Sink" },
+    ],
+    ...NEEDS_TWO_NODES,
+  },
+  {
+    group: "flow",
     settingsName: "showMatching",
     toggleId: "settingsShowMatching",
     applies: "undirected",
-    name: tr("Bipartite Matching"),
+    name: tr("Maximum Matching"),
     title: (info) => {
-      const base = "Bipartite Matching";
-      if (info?.bipartite === false) return suffix(base, "not bipartite");
+      const base = "Maximum Matching";
       if (info?.matching === undefined) return undefined;
-      return suffix(base, `|M|=${info.matching}`);
+      const w =
+        info.matchingWeight === undefined
+          ? ""
+          : ` w=${formatNumber(info.matchingWeight)}`;
+      const note =
+        info.matchingNote === undefined
+          ? ""
+          : ` · size only: ${info.matchingNote.replace("weighted matching ", "")}`;
+      return suffix(base, `|M|=${info.matching}${w}`) + note;
     },
     info: () => "matching",
-    keywords: ["matching", "bipartite", "hopcroft", "karp", "kuhn"],
+    keywords: [
+      "matching",
+      "bipartite",
+      "hopcroft",
+      "karp",
+      "kuhn",
+      "blossom",
+      "edmonds",
+      "general",
+      "hungarian",
+      "assignment",
+      "weighted",
+    ],
+    choice: {
+      field: "matchingKind",
+      options: [
+        { value: "max", label: "Max size" },
+        { value: "maxWeight", label: "Max weight" },
+        { value: "minWeight", label: "Min weight" },
+      ],
+    },
   },
 
   // --- trees ---

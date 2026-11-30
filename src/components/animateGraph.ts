@@ -51,7 +51,9 @@ import {
 } from "./graphTrees";
 import { buildEuler } from "./graphEuler";
 import { buildMaxFlow } from "./graphFlow";
+import { buildKShortest } from "./graphKShortest";
 import { buildMatching } from "./graphMatching";
+import { buildMinCostFlow } from "./graphMinCostFlow";
 import { buildDfsOrder } from "./graphDfs";
 import { buildGirth } from "./graphCycle";
 import { buildCondensation, stronglyConnected } from "./graphCondensation";
@@ -337,6 +339,8 @@ let settings: Settings = {
   showEuler: false,
   showFlow: false,
   showMatching: false,
+  showMinCostFlow: false,
+  showKShortest: false,
   showDfsOrder: false,
   showCycle: false,
   showCondensation: false,
@@ -353,6 +357,12 @@ let settings: Settings = {
   lcaV: "",
   flowSource: "",
   flowSink: "",
+  mcfSource: "",
+  mcfSink: "",
+  ksSource: "",
+  ksTarget: "",
+  ksK: "3",
+  matchingKind: "max",
   dfsRoot: "",
   vtNodes: "",
   treeDpKind: "mis",
@@ -1061,6 +1071,8 @@ function buildAlgoOverlay(): void {
     euler: settings.showEuler,
     flow: settings.showFlow,
     matching: !directed && settings.showMatching,
+    minCostFlow: settings.showMinCostFlow,
+    kShortest: settings.showKShortest,
     dfsOrder: settings.showDfsOrder,
     cycle: settings.showCycle,
     condensation: directed && settings.showCondensation,
@@ -1154,7 +1166,18 @@ function buildAlgoOverlay(): void {
     const sink = typed(settings.flowSink) ?? marked.find((u) => u !== source);
     buildMaxFlow(g, directed, source, sink, ov);
   }
-  if (want.matching) buildMatching(g, ov);
+  if (want.minCostFlow) {
+    const source = typed(settings.mcfSource) ?? marked[0];
+    const sink = typed(settings.mcfSink) ?? marked.find((u) => u !== source);
+    buildMinCostFlow(g, edgeLabels, directed, source, sink, ov);
+  }
+  if (want.kShortest) {
+    const source = typed(settings.ksSource) ?? marked[0];
+    const target = typed(settings.ksTarget) ?? marked.find((u) => u !== source);
+    const k = settings.ksK.trim();
+    buildKShortest(g, source, target, isNumeric(k) ? Number(k) : 3, ov);
+  }
+  if (want.matching) buildMatching(g, ov, settings.matchingKind);
   if (want.dfsOrder) {
     buildDfsOrder(g, directed, typed(settings.dfsRoot) ?? marked[0], ov);
   }
@@ -1226,7 +1249,8 @@ export function updateGraph(testCases: TestCases) {
           u: a.u,
           v: a.v,
           label: "", // NOTE: the colour tells the kind; the panel has a key
-          highlight: a.kind === "dict" ? "alert" : "accent",
+          highlight:
+            a.kind === "dict" || a.kind === "conflict" ? "alert" : "accent",
           faint: true,
         });
       }

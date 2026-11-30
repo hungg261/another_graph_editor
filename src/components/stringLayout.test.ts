@@ -38,8 +38,9 @@ describe("layoutStrings: every structure", () => {
           expect(y).toBeGreaterThanOrEqual(0);
           expect(y).toBeLessThanOrEqual(p.height - 1);
         }
-        // NOTE: one row per depth, the root on top
-        expect(p.pos[0][1]).toBe(0);
+        // NOTE: one row per depth, the root on top (an implication graph has
+        // no root: node 0 is just the first variable)
+        if (k.id !== "twoSat") expect(p.pos[0][1]).toBe(0);
         b.depth.forEach((d, u) => expect(p.pos[u][1]).toBe(d - 1));
       }
     }

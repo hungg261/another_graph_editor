@@ -134,10 +134,10 @@ describe("StructureBuilder panel", () => {
     expect(l.got).toEqual([{ id: 0, changed: false }]);
   });
 
-  it("lists the structures in two groups and shows each one's options", () => {
+  it("lists the structures in three groups and shows each one's options", () => {
     const l = listen("buildstructure");
     render(<StructureBuilder close={() => {}} currentId={0} relaxed={false} setRelaxed={() => {}} />);
-    expect(document.querySelectorAll("optgroup")).toHaveLength(2);
+    expect(document.querySelectorAll("optgroup")).toHaveLength(3);
     pick("segmentTree");
     fireEvent.change(screen.getByLabelText("Node holds"), { target: { value: "max" } });
     pick("binaryHeap");

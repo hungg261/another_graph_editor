@@ -32,9 +32,9 @@ Made with React, TypeScript, Tailwind CSS, and HTML Canvas.
 | --- | --- |
 | **Input** | Edge list, LeetCode-style lists, parent/child arrays, adjacency matrix, node labels, edge weights, multiple testcases (tabs) |
 | **Graphs** | Directed / undirected, multi-edges, label offset (0- ↔ 1-indexed) |
-| **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, binary heap or union-find forest as a graph, tidily laid out |
+| **Build from…** | Turn the current graph into its complement, line graph, condensation, block-cut tree… in a new tab, or type strings or numbers and get a trie, bit trie, Aho-Corasick, suffix trie / tree / automaton, Prüfer tree, Huffman tree, segment tree, Cartesian tree, BST, AVL tree, treap, splay tree, binary heap, union-find forest or a 2-SAT implication graph as a graph, tidily laid out |
 | **Layouts** | Force-directed, tree, bipartite, grid; lock, fix or relax nodes |
-| **Algorithms** | 23 algorithms in four groups (components, paths, flow & matching, trees) with search |
+| **Algorithms** | 25 algorithms in four groups (components, paths, flow & matching, trees) with search |
 | **CP tools** | Graph stats, export as problem input / DOT, share / import links and files (pick what to include), random graph generator with presets |
 | **Look** | Light / dark theme, node colouring, pen and text annotations, adjustable sizes, PNG / SVG download |
 
@@ -120,8 +120,16 @@ The **Numbers** group takes numbers (separated by blanks, commas or lines; at mo
 | **Cartesian tree** | An array. | The root holds the **min or max** (leftmost on ties), left and right are the trees of the parts on each side. Labels are `index:value`; the in-order walk gives the array back. |
 | **Binary search tree** | Keys in insertion order. | Edges `L` / `R`; repeated keys are ignored. |
 | **AVL tree** | Keys in insertion order. | The same, rotated after every insertion so the two sides of any node differ in height by at most 1. |
+| **Treap** | `key:priority` tokens in insertion order (a key alone gets a priority from its value, so the picture is the same for any order). | A BST on the keys and a max-heap on the priorities, edges `L` / `R`, labels `key\|priority`; repeated keys are ignored. |
+| **Splay tree** | Operations in order: a key inserts it, `?key` looks it up. | After every operation the node (or, for a missing `?key`, the last node on its way) is rotated to the root with zig, zig-zig and zig-zag steps. Edges `L` / `R`; the last access is the root. |
 | **Binary heap** | Values in insertion order. | Each value is pushed and sifted up (min or max on top). Node `i` is slot `i` of the array, the children of `i` are `2i+1` and `2i+2`; the array is shown under the box. |
 | **Union-find forest** | One union `a b` per line, elements `0, 1, 2…`. | Arrows go from a root down to the elements hanging from it; a root of a set with more than one element is labelled `n=size`. **Union by size** and **path compression** can be switched on and off. |
+
+The **Logic** group has one structure:
+
+| Structure | Input | Result |
+| --- | --- | --- |
+| **2-SAT implication graph** | One clause per line: `x1 or !x2`, `(a ∨ ¬b)`, `p \| ~q` or numbers like `1 -2` (a single literal is a unit clause; at most 400 clauses). | Two nodes per variable (`x` and `¬x`); a clause `(a ∨ b)` adds `¬a → b` and `¬b → a`, labelled with the clause number. The strongly connected components decide it: if some `x` and `¬x` share one it is unsatisfiable and a dashed red link joins them, otherwise `✓` marks the true literals and the assignment is listed under the box. Arrows point down the layers of the condensation. |
 
 A blank inside a word is shown as `␣`. Anything bigger than 1500 nodes is
 refused with a message instead of being drawn. Choosing another structure
@@ -332,12 +340,14 @@ are on *and* usable.
 | --- | --- |
 | No component is a tree (connected, `m = n - 1`, ≥ 2 nodes) | Tree diameter, rooted tree, centroid, HLD, sack, centroid decomposition, virtual tree, tree DP |
 | Some edge has no numeric weight | Minimum spanning tree, second best MST, interactive MST |
-| Fewer than 2 nodes | Max flow / min cut |
+| Fewer than 2 nodes | Max flow / min cut, min-cost max-flow, k shortest paths |
 | No edges | Euler path / circuit |
 | No nodes | Shortest paths, DFS order |
 
-Topological sort (cycle) and bipartite matching (odd cycle) stay available:
-they show a counterexample instead.
+Topological sort (cycle) stays available: it shows a counterexample instead.
+Maximum matching works on every undirected graph; the weighted choices fall
+back to maximum size when the graph is not bipartite or an edge has no
+numeric weight, and the title says why (`size only: …`).
 
 The result is also written on the title: component count, `d=` to the target,
 `diam=`, DFS edge-type counts (`B F C` when directed), MST total weight, and
@@ -356,8 +366,10 @@ bridge / cut-vertex counts, next to the ones that already had one (flow,
 | | Euler path / circuit | both | `#k` on edges in walk order, `start` / `end`; if none exists, the offending nodes are marked | |
 | | DFS order and edge types | both | `[tin,tout]`; tree edges bold, back (`B`), forward (`F`) and cross (`C`) edges labelled | root |
 | | Shortest cycle (girth) | both | Shortest cycle in red | |
+| | K shortest paths | both | Yen's algorithm: the k-th shortest loopless path in the accent colour, the shorter ones dashed; weights are the edge labels when every edge has a non-negative number, otherwise 1 each; title `#k len=…` (or `only j`); k up to 50 (default 3) | source, target, k |
 | Flow & Matching | Max flow / min cut | both | `flow/capacity` on edges (weights, or 1 each), min cut in red, total flow | source, sink |
-| | Bipartite matching | undirected | `L` / `R` sides and matched edges; if not bipartite, an odd cycle | |
+| | Min-cost max-flow | both | Edge label `cap:cost` (a plain number is a cost with capacity 1, no label is capacity 1 and cost 0); edges show `flow/cap·$cost`, used edges bold, title `flow=… cost=…`; negative costs are fine on directed graphs | source, sink |
+| | Maximum matching | undirected | Bipartite: `L` / `R` sides and matched edges (Hopcroft–Karp). Not bipartite: Edmonds' blossom algorithm, with a Gallai–Edmonds badge per node (`D` missed by some maximum matching, `A` next to `D`, `C` the rest) and dashed edges inside shrunk blossoms. **Max weight** / **Min weight** (bipartite, numeric weight on every edge): the heaviest matching of any size, or the lightest among the maximum ones (the assignment problem), title `w=…` | |
 | Trees | Minimum spanning tree(s) | undirected | MST edges bold, total weight in the title; needs a numeric weight (integer or decimal) on every edge | |
 | | Second best MST | undirected | The cheapest tree that differs from the MST by one edge swap (Kruskal + max edge on the tree path): added edge blue (`+w`), removed edge red (`−w`), the cycle dashed; title shows `total=… (+Δ)` or `none`. Choose **Strict (>)** or **Non-strict (≥)**; needs a numeric weight on every edge | |
 | | Interactive MST | undirected | Pretends an edge u–v of weight w is added (drawn dashed, not really added): if it closes a cycle and is lighter than the heaviest tree edge on it, that edge turns red and the title shows `old → new`; otherwise `unchanged`, `joins trees` or `self-loop` | u, v, w (typed, or two marked nodes) |
