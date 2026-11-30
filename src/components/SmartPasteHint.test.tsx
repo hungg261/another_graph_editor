@@ -147,7 +147,8 @@ describe("SmartPasteHint: several tests", () => {
     expect(props.setTestCaseNumber).toHaveBeenCalledTimes(1);
     expect(props.setCurrentId).toHaveBeenLastCalledWith(0);
 
-    const place = props.setTabs.mock.calls.at(-1)![0] as (t: number[]) => number[];
+    const calls = props.setTabs.mock.calls;
+    const place = calls[calls.length - 1][0] as (t: number[]) => number[];
     expect(place([0, 1, 5])).toEqual([0, 5, 1]);
     expect(screen.getByRole("status").textContent).toContain("2 testcases");
   });
