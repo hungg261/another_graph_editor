@@ -15,6 +15,7 @@ const info = (over: Partial<GraphInfo>): GraphInfo =>
     nodeCount: 5,
     edgeCount: 4,
     hasTree: true,
+    edgesNumeric: true,
     stats: [],
     ...over,
   }) as GraphInfo;
@@ -46,7 +47,6 @@ const sendInfo = (i: GraphInfo) =>
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem("isEdgeNumeric", "true");
 });
 afterEach(cleanup);
 

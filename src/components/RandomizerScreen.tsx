@@ -448,87 +448,6 @@ export function RandomizerScreen({
             </div>
 
             <div className="flex justify-between items-center">
-              <div>Node Label</div>
-              <label className="relative inline w-12">
-                <input
-                  type="checkbox"
-                  checked={randomizerConfig.hasNodeLabel}
-                  id="randomizerHasNodeLabel"
-                  className="peer invisible"
-                  onChange={() => {
-                    const flipped = !randomizerConfig.hasNodeLabel;
-                    setRandomizerConfig({
-                      ...randomizerConfig,
-                      hasNodeLabel: flipped,
-                    });
-                    localStorage.setItem(
-                      "randomizerHasNodeLabel",
-                      flipped ? "true" : "false",
-                    );
-                  }}
-                />
-                <span
-                  className="absolute top-0 left-0 w-12 h-6 cursor-pointer
-                    rounded-full bg-toggle-uncheck border-none transition-all
-                    duration-75 hover:bg-toggle-hover
-                    peer-checked:bg-toggle-check"
-                ></span>
-                <span
-                  className="absolute top-0.5 left-0.5 w-5 h-5 bg-toggle-circle
-                    rounded-full transition-all duration-75 cursor-pointer
-                    peer-checked:translate-x-6"
-                ></span>
-              </label>
-            </div>
-
-            {!randomizerConfig.hasNodeLabel ? (
-              <></>
-            ) : (
-              <div className="flex justify-between items-center">
-                <div>Inclusive Range [min, max]</div>
-                <div className="flex space-x-3 items-center">
-                  <input
-                    type="text"
-                    id="randomizerNodeLabelMin"
-                    defaultValue={randomizerConfig.nodeLabelMin}
-                    className="outline-none px-2 py-1 bg-ovr-darkened rounded-md
-                      w-12 opacity-50 focus:opacity-100 text-center"
-                    onKeyDown={handleTextAreaKeyDown}
-                    onChange={(e) => {
-                      setRandomizerConfig({
-                        ...randomizerConfig,
-                        nodeLabelMin: e.target.value,
-                      });
-                      localStorage.setItem(
-                        "randomizerNodeLabelMin",
-                        e.target.value,
-                      );
-                    }}
-                  ></input>
-                  <div className="font-bold text-toggle-uncheck">{"=>"}</div>
-                  <input
-                    type="text"
-                    id="randomizerNodeLabelMax"
-                    defaultValue={randomizerConfig.nodeLabelMax}
-                    className="outline-none px-2 py-1 bg-ovr-darkened rounded-md
-                      w-12 opacity-50 focus:opacity-100 text-center"
-                    onKeyDown={handleTextAreaKeyDown}
-                    onChange={(e) => {
-                      setRandomizerConfig({
-                        ...randomizerConfig,
-                        nodeLabelMax: e.target.value,
-                      });
-                      localStorage.setItem(
-                        "randomizerNodeLabelMax",
-                        e.target.value,
-                      );
-                    }}
-                  ></input>
-                </div>
-              </div>
-            )}
-
-            <div className="flex justify-between items-center">
               <div title="Give every node a random integer weight (written to Node weights)">
                 Node Weights
               </div>
@@ -565,8 +484,10 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>Weight range [min, max]</div>
+                <div>{randomizerConfig.nodeWeightPerm ? "Permutation 1..n" : "Weight range [min, max]"}</div>
                 <div className="flex space-x-3 items-center">
+                  {!randomizerConfig.nodeWeightPerm ? (
+                    <>
                   <input
                     type="text"
                     placeholder="min"
@@ -596,6 +517,25 @@ export function RandomizerScreen({
                       store("randomizerNodeWeightMax", v);
                     }}
                   ></input>
+                    </>
+                  ) : (
+                    <></>
+                  )}
+                  <button
+                    className={`px-2 h-7 rounded-md border-2 text-sm ${
+                      randomizerConfig.nodeWeightPerm
+                        ? "bg-randomize border-randomize"
+                        : "border-border hover:border-border-hover"
+                    }`}
+                    title="Use each of 1..n exactly once, in random order (pairwise distinct weights)"
+                    onClick={() => {
+                      const flipped = !randomizerConfig.nodeWeightPerm;
+                      setRandomizerConfig((c) => ({ ...c, nodeWeightPerm: flipped }));
+                      store("randomizerNodeWeightPerm", String(flipped));
+                    }}
+                  >
+                    Perm
+                  </button>
                 </div>
               </div>
             )}
@@ -640,8 +580,10 @@ export function RandomizerScreen({
               <></>
             ) : (
               <div className="flex justify-between items-center">
-                <div>Weight range [min, max]</div>
+                <div>{randomizerConfig.edgeLabelPerm ? "Permutation 1..m" : "Weight range [min, max]"}</div>
                 <div className="flex space-x-3 items-center">
+                  {!randomizerConfig.edgeLabelPerm ? (
+                    <>
                   <input
                     type="text"
                     placeholder="min"
@@ -681,6 +623,25 @@ export function RandomizerScreen({
                       );
                     }}
                   ></input>
+                    </>
+                  ) : (
+                    <></>
+                  )}
+                  <button
+                    className={`px-2 h-7 rounded-md border-2 text-sm ${
+                      randomizerConfig.edgeLabelPerm
+                        ? "bg-randomize border-randomize"
+                        : "border-border hover:border-border-hover"
+                    }`}
+                    title="Use each of 1..m exactly once, in random order (pairwise distinct weights)"
+                    onClick={() => {
+                      const flipped = !randomizerConfig.edgeLabelPerm;
+                      setRandomizerConfig((c) => ({ ...c, edgeLabelPerm: flipped }));
+                      store("randomizerEdgeLabelPerm", String(flipped));
+                    }}
+                  >
+                    Perm
+                  </button>
                 </div>
               </div>
             )}

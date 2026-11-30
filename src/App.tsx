@@ -276,18 +276,6 @@ function App() {
     kind: loadKind(),
     direction: loadDirection(),
     shuffle: localStorage.getItem("randomizerShuffle") !== "false",
-    hasNodeLabel:
-      localStorage.getItem("randomizerHasNodeLabel") !== null
-        ? localStorage.getItem("randomizerHasNodeLabel")! == "true"
-        : false,
-    nodeLabelMin:
-      localStorage.getItem("randomizerNodeLabelMin") !== null
-        ? localStorage.getItem("randomizerNodeLabelMin")!
-        : "1",
-    nodeLabelMax:
-      localStorage.getItem("randomizerNodeLabelMax") !== null
-        ? localStorage.getItem("randomizerNodeLabelMax")!
-        : "10",
     hasEdgeLabel:
       localStorage.getItem("randomizerHasEdgeLabel") !== null
         ? localStorage.getItem("randomizerHasEdgeLabel")! == "true"
@@ -300,9 +288,11 @@ function App() {
       localStorage.getItem("randomizerEdgeLabelMax") !== null
         ? localStorage.getItem("randomizerEdgeLabelMax")!
         : "20",
+    edgeLabelPerm: localStorage.getItem("randomizerEdgeLabelPerm") === "true",
     hasNodeWeight: localStorage.getItem("randomizerHasNodeWeight") === "true",
     nodeWeightMin: localStorage.getItem("randomizerNodeWeightMin") ?? "1",
     nodeWeightMax: localStorage.getItem("randomizerNodeWeightMax") ?? "10",
+    nodeWeightPerm: localStorage.getItem("randomizerNodeWeightPerm") === "true",
   });
 
   return (

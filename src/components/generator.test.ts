@@ -28,9 +28,8 @@ const base: Randomizer = {
   kind: "general",
   direction: "undirected",
   shuffle: true,
-  hasNodeLabel: false,
-  nodeLabelMin: "1",
-  nodeLabelMax: "9",
+  edgeLabelPerm: false,
+  nodeWeightPerm: false,
   hasEdgeLabel: false,
   edgeLabelMin: "1",
   edgeLabelMax: "9",
@@ -213,15 +212,12 @@ describe("generateRandom invariants", () => {
     }
   });
 
-  it("adds weights, node labels and node weights inside their ranges", () => {
+  it("adds edge weights and node weights inside their ranges", () => {
     const r = generateRandom(
       cfg({
         hasEdgeLabel: true,
         edgeLabelMin: "-3",
         edgeLabelMax: "3",
-        hasNodeLabel: true,
-        nodeLabelMin: "10",
-        nodeLabelMax: "12",
         hasNodeWeight: true,
         nodeWeightMin: "5",
         nodeWeightMax: "5",
@@ -229,10 +225,33 @@ describe("generateRandom invariants", () => {
     );
     expect(r.weights).toHaveLength(r.edges.length);
     for (const w of r.weights!) expect(w >= -3 && w <= 3).toBe(true);
-    const labels = r.nodeLabels!.split(" ").map(Number);
-    expect(labels).toHaveLength(8);
-    for (const l of labels) expect(l >= 10 && l <= 12).toBe(true);
     expect(r.nodeWeights).toBe("5 5 5 5 5 5 5 5");
+  });
+
+  it("permutes 1..n for node weights and 1..m for edge weights", () => {
+    for (let i = 0; i < 30; i++) {
+      const r = generateRandom(
+        cfg({ hasNodeWeight: true, nodeWeightPerm: true, hasEdgeLabel: true, edgeLabelPerm: true }),
+      );
+      const nw = r.nodeWeights!.split(" ").map(Number);
+      expect(nw).toHaveLength(r.n);
+      expect([...nw].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: r.n }, (_, k) => k + 1),
+      );
+      const ew = r.weights!;
+      expect(ew).toHaveLength(r.edges.length);
+      expect([...ew].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: r.edges.length }, (_, k) => k + 1),
+      );
+    }
+  });
+
+  it("says perm in the summary", () => {
+    const s = summarizeRandomizer(
+      cfg({ hasNodeWeight: true, nodeWeightPerm: true, hasEdgeLabel: true, edgeLabelPerm: true }),
+    );
+    expect(s).toContain("w perm");
+    expect(s).toContain("nw perm");
   });
 
   it("throws RandomizerError for an invalid configuration", () => {
@@ -257,10 +276,11 @@ describe("validateRandomizer", () => {
     [{ kind: "functional", nodeCount: "1", nodeCountMax: "1" }, "minNodes"],
     [{ nodeCount: String(MAX_NODES + 1), nodeCountMax: String(MAX_NODES + 1), edgeCount: "0", edgeCountMax: "0" }, "tooLarge"],
     [{ hasEdgeLabel: true, edgeLabelMin: "5", edgeLabelMax: "1" }, "weightRange"],
-    [{ hasNodeLabel: true, nodeLabelMin: "a" }, "labelRange"],
+    [{ hasEdgeLabel: true, edgeLabelPerm: true, edgeLabelMin: "x" }, undefined],
+    [{ hasNodeWeight: true, nodeWeightPerm: true, nodeWeightMin: "" }, undefined],
     [{ hasNodeWeight: true, nodeWeightMin: "9", nodeWeightMax: "1" }, "nodeWeightRange"],
     [{ kind: "grid", nodeCount: "0", nodeCountMax: "0", edgeCount: "3", edgeCountMax: "3" }, "min1"],
-  ] as [Partial<Randomizer>, string][])("%j -> %s", (over, code) => {
+  ] as [Partial<Randomizer>, string | undefined][])("%j -> %s", (over, code) => {
     expect(validateRandomizer(cfg(over))?.code).toBe(code);
   });
 

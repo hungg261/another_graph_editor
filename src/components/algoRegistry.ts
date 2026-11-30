@@ -121,7 +121,7 @@ const NEEDS_EDGE: Gate = {
 };
 
 const NEEDS_NUMERIC_EDGES: Gate = {
-  dimmed: () => localStorage.getItem("isEdgeNumeric") !== "true",
+  dimmed: (i) => i !== undefined && !i.edgesNumeric,
   dimmedReason: "Needs a numeric weight on every edge",
 };
 

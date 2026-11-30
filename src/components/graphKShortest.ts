@@ -4,6 +4,7 @@ import {
   addBadge,
   formatNumber,
   highlightEdge,
+  pickEnds,
 } from "./graphAlgoUtils";
 
 /* NOTE: <<- Summary ->>
@@ -173,11 +174,7 @@ export function buildKShortest(
   ov: AlgoOverlay,
 ): void {
   if (g.nodes.length < 2) return;
-  if (source === undefined || !g.arcs.has(source)) source = g.nodes[0];
-  if (target === undefined || !g.arcs.has(target) || target === source) {
-    target = g.nodes[g.nodes.length - 1];
-    if (target === source) target = g.nodes[g.nodes.length - 2];
-  }
+  [source, target] = pickEnds(g, source, target);
   k = Math.max(1, Math.min(MAX_K, Math.floor(k)));
 
   if (g.hasNegative) {

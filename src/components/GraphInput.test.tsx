@@ -34,9 +34,8 @@ const randomizer: Randomizer = {
   kind: "general",
   direction: "undirected",
   shuffle: true,
-  hasNodeLabel: false,
-  nodeLabelMin: "1",
-  nodeLabelMax: "9",
+  edgeLabelPerm: false,
+  nodeWeightPerm: false,
   hasEdgeLabel: false,
   edgeLabelMin: "1",
   edgeLabelMax: "9",
@@ -375,12 +374,16 @@ describe("GraphInput: built structures", () => {
     expect(edgesBox().value.split("\n")).toHaveLength(2);
   });
 
-  it("Clear empties the strings, not the generated edges box", () => {
+  it("Clear goes back to an empty edge list, and Undo brings the structure back", () => {
     render(<Harness />);
     build("trie", "ab");
     fireEvent.click(screen.getByText("Clear"));
     expect(stringsBox().value).toBe("");
-    expect(graph().nodes).toEqual(["0"]);
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("list");
+    expect(graph().nodes).toEqual([]);
+    act(() => undo());
+    expect(edgesBox().getAttribute("data-edges-mode")).toBe("strings");
+    expect(stringsBox().value).toBe("ab");
   });
 
   it("works from Parent-Child too", () => {

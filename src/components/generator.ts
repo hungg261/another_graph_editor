@@ -132,7 +132,6 @@ export type RandErr =
   | { code: "tooFew"; min: number; n: number }
   | { code: "minNodes"; min: number }
   | { code: "tooLarge" }
-  | { code: "labelRange" }
   | { code: "weightRange" }
   | { code: "nodeWeightRange" };
 
@@ -154,8 +153,6 @@ export function randErrText(err: RandErr): string {
       return `n must be at least ${err.min} for this graph`;
     case "tooLarge":
       return `Too large: at most ${MAX_NODES} nodes and ${MAX_EDGES} edges`;
-    case "labelRange":
-      return "invalid node label range";
     case "weightRange":
       return "invalid edge weight range";
     case "nodeWeightRange":
@@ -297,13 +294,18 @@ export function validateRandomizer(cfg: Randomizer): RandErr | undefined {
     return { code: "tooLarge" };
   }
 
-  if (cfg.hasNodeLabel && !intRangeOk(cfg.nodeLabelMin, cfg.nodeLabelMax)) {
-    return { code: "labelRange" };
-  }
-  if (cfg.hasEdgeLabel && !intRangeOk(cfg.edgeLabelMin, cfg.edgeLabelMax)) {
+  if (
+    cfg.hasEdgeLabel &&
+    !cfg.edgeLabelPerm &&
+    !intRangeOk(cfg.edgeLabelMin, cfg.edgeLabelMax)
+  ) {
     return { code: "weightRange" };
   }
-  if (cfg.hasNodeWeight && !intRangeOk(cfg.nodeWeightMin, cfg.nodeWeightMax)) {
+  if (
+    cfg.hasNodeWeight &&
+    !cfg.nodeWeightPerm &&
+    !intRangeOk(cfg.nodeWeightMin, cfg.nodeWeightMax)
+  ) {
     return { code: "nodeWeightRange" };
   }
   return undefined;
@@ -318,6 +320,17 @@ function shuffled<T>(a: T[]): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+// NOTE: 1..k in a random order (Fisher-Yates), for pairwise distinct weights
+function permutation(k: number): number[] {
+  return shuffled(Array.from({ length: k }, (_, i) => i + 1));
+}
+
+function drawInts(k: number, min: string, max: string): number[] {
+  const lo = parseInt(min);
+  const hi = parseInt(max);
+  return Array.from({ length: k }, () => randInt(lo, hi));
 }
 
 const pairKey = (u: number, v: number, n: number) =>
@@ -586,7 +599,6 @@ export interface RandomResult {
   directed: boolean;
   edges: Edge[]; // node ids already include `indexing`
   weights?: number[]; // one per edge
-  nodeLabels?: string; // one per node, space separated
   nodeWeights?: string; // one per node, space separated
 }
 
@@ -637,23 +649,16 @@ export function generateRandom(cfg: Randomizer): RandomResult {
   };
 
   if (cfg.hasEdgeLabel) {
-    const lo = parseInt(cfg.edgeLabelMin);
-    const hi = parseInt(cfg.edgeLabelMax);
-    result.weights = edges.map(() => randInt(lo, hi));
-  }
-  if (cfg.hasNodeLabel) {
-    const lo = parseInt(cfg.nodeLabelMin);
-    const hi = parseInt(cfg.nodeLabelMax);
-    result.nodeLabels = Array.from({ length: n }, () => randInt(lo, hi)).join(
-      " ",
-    );
+    result.weights = cfg.edgeLabelPerm
+      ? permutation(edges.length)
+      : drawInts(edges.length, cfg.edgeLabelMin, cfg.edgeLabelMax);
   }
   if (cfg.hasNodeWeight) {
-    const lo = parseInt(cfg.nodeWeightMin);
-    const hi = parseInt(cfg.nodeWeightMax);
-    result.nodeWeights = Array.from({ length: n }, () => randInt(lo, hi)).join(
-      " ",
-    );
+    result.nodeWeights = (
+      cfg.nodeWeightPerm
+        ? permutation(n)
+        : drawInts(n, cfg.nodeWeightMin, cfg.nodeWeightMax)
+    ).join(" ");
   }
   return result;
 }
@@ -690,11 +695,18 @@ export function summarizeRandomizer(cfg: Randomizer): string {
   }
   parts.push(cfg.indexing === 1 ? "1-idx" : "0-idx");
   if (cfg.hasEdgeLabel) {
-    parts.push(`w ${cfg.edgeLabelMin.trim()}..${cfg.edgeLabelMax.trim()}`);
+    parts.push(
+      cfg.edgeLabelPerm
+        ? "w perm"
+        : `w ${cfg.edgeLabelMin.trim()}..${cfg.edgeLabelMax.trim()}`,
+    );
   }
   if (cfg.hasNodeWeight) {
-    parts.push(`nw ${cfg.nodeWeightMin.trim()}..${cfg.nodeWeightMax.trim()}`);
+    parts.push(
+      cfg.nodeWeightPerm
+        ? "nw perm"
+        : `nw ${cfg.nodeWeightMin.trim()}..${cfg.nodeWeightMax.trim()}`,
+    );
   }
-  if (cfg.hasNodeLabel) parts.push("labels");
   return parts.join(" · ");
 }

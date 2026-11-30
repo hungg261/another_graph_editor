@@ -148,6 +148,19 @@ describe("detectPaste: adjacency list", () => {
     expect(s.cases[0].edges).toBe("1 2\n2 3");
     expect(s.directed).toBe(true);
   });
+
+  it("reads a 0-based list (0 .. n-1)", () => {
+    const s = detectPaste(lines("3", "1 1", "2 0 2", "1 1"))!;
+    expect(s.cases[0].kind).toBe("adjList");
+    expect(s.cases[0].edges).toBe("0 1\n1 2");
+    expect(s.directed).toBe(false);
+  });
+
+  it("rejects a list that fits neither 0..n-1 nor 1..n", () => {
+    expect(detectPaste(lines("2", "1 3", "1 1"))?.cases[0].kind).not.toBe(
+      "adjList",
+    );
+  });
 });
 
 describe("detectPaste: several tests", () => {

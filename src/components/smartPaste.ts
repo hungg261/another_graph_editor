@@ -330,8 +330,7 @@ function candidates(lines: Lines, pos: number): Block[] {
 
   // NOTE: "n" and n lines "k v1 .. vk"
   if (pos + 1 + n <= lines.length) {
-    const pairs: [number, number][] = [];
-    const seen = new Set<string>();
+    const rows: number[][] = [];
     let ok = true;
     for (let i = 0; i < n && ok; i++) {
       const row = ints(lines[pos + 1 + i]);
@@ -339,12 +338,17 @@ function candidates(lines: Lines, pos: number): Block[] {
         ok = false;
         break;
       }
-      for (const v of row.slice(1)) {
-        if (v < 1 || v > n) ok = false;
-        else pairs.push([i + 1, v]);
-      }
+      rows.push(row.slice(1));
     }
-    if (ok) {
+    // NOTE: a 0 among the neighbours means the nodes are 0..n-1
+    const base = ok ? baseFor(rows.flat(), n) : null;
+    if (base === null) ok = false;
+    if (ok && base !== null) {
+      const pairs: [number, number][] = [];
+      const seen = new Set<string>();
+      rows.forEach((row, i) => {
+        for (const v of row) pairs.push([base + i, v]);
+      });
       for (const [u, v] of pairs) seen.add(`${u} ${v}`);
       const symmetric = pairs.every(([u, v]) => seen.has(`${v} ${u}`));
       const shown = symmetric
@@ -355,7 +359,7 @@ function candidates(lines: Lines, pos: number): Block[] {
           "adjList",
           `adjacency list, n = ${n}`,
           n,
-          1,
+          base,
           shown,
           null,
           undefined,
