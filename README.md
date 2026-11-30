@@ -253,6 +253,23 @@ Parent-Child view, node weights and labels, and a built structure with its
 options. Hidden graphs are also skipped by the algorithms, and hiding is not
 saved.
 
+**Selecting several testcases.** `Ctrl`/`⌘`-click a tab (or **Select**, at the
+right of the *Undirected / Directed* row, shown once there are three or more
+tabs) to start selecting; while selecting, a plain click picks or drops a tab,
+`Shift`-click picks the range from the last one picked (or from the shown tab),
+and the tabs' small corner buttons step aside. A bar appears under the tabs:
+
+| Control | What it does |
+| --- | --- |
+| **All** / **Invert** | Select every tab, or swap the selection (the quick way to delete *all but a few*) |
+| **eye** icon | Hide the selected graphs on the canvas, or show them again when they are all hidden; the selection stays |
+| **two squares** icon | Duplicate every selected tab, in tab order |
+| **Delete N** | Asks `Delete N? Yes · Cancel` in place, then deletes them. At least one testcase always stays, so it is greyed out when everything is selected |
+| **Done** or `Esc` | Leave selecting |
+
+If the tab being shown is deleted, the nearest remaining tab before it (else
+after it) is shown. Delete and Duplicate end the selection.
+
 > [!CAUTION]
 > Deleting a tab destroys its graph data.
 
@@ -371,6 +388,16 @@ through and locked** instead of silently doing nothing; hover it to see why.
 If it was already on, it stays on (struck through, can be switched off) and
 wakes up again once the graph fits. The group badge only counts algorithms that
 are on *and* usable.
+
+A quiet row under the search box helps to keep track of what is on. It only
+offers what applies right now:
+
+| Control | What it does |
+| --- | --- |
+| **On only · N** | Shows only the algorithms that are on (combines with the search box; every group is opened while it is active). It also lists a struck-through algorithm that is still on, so you can switch it off, which the group badge does not count. It lets go by itself when nothing is on any more |
+| **Turn all off** | Switches every algorithm off (modes such as Tree Mode are not touched) |
+| **Restore N** | Appears after *Turn all off* and turns exactly those algorithms back on. It never switches off something that is on now: an algorithm that clashes with, say, a mode you turned on meanwhile stays off. Turning any algorithm on by hand forgets it |
+| **Expand all** / **Collapse all** | Opens or closes every group at once (remembered like opening one by hand); one link that says whichever applies |
 
 | Struck through when | Algorithms |
 | --- | --- |

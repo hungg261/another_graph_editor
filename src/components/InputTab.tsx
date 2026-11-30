@@ -1,4 +1,3 @@
-import { TestCases } from "../types";
 import { useRef, useState } from "react";
 
 interface Props {
@@ -7,12 +6,16 @@ interface Props {
   positionIdx: number;
   currentId: number;
   tabs: number[];
-  setTabs: React.Dispatch<React.SetStateAction<number[]>>;
   setCurrentId: React.Dispatch<React.SetStateAction<number>>;
-  setTestCases: React.Dispatch<React.SetStateAction<TestCases>>;
   hidden: boolean;
   setHiddenTabs: React.Dispatch<React.SetStateAction<Set<number>>>;
   onDuplicate: (tabId: number) => void;
+  onDelete: (tabId: number) => void;
+  // NOTE: selecting several tabs (see tabSelection): while `selecting`, a click
+  // picks the tab instead of showing it and the corner buttons step aside
+  selecting?: boolean;
+  selected?: boolean;
+  onSelect?: (tabId: number, mods: { ctrl: boolean; shift: boolean }) => void;
 }
 
 export function InputTab({
@@ -20,12 +23,14 @@ export function InputTab({
   positionIdx,
   currentId,
   tabs,
-  setTabs,
   setCurrentId,
-  setTestCases,
   hidden,
   setHiddenTabs,
   onDuplicate,
+  onDelete,
+  selecting = false,
+  selected = false,
+  onSelect,
 }: Props) {
   const [isHoveredMain, setIsHoveredMain] = useState<boolean>(false);
   const [isHoveredSide, setIsHoveredSide] = useState<boolean>(false);
@@ -46,7 +51,12 @@ export function InputTab({
   return (
     <div className="relative">
       <button
-        className={
+        aria-pressed={selecting ? selected : undefined}
+        className={`${
+          selected
+            ? "outline outline-2 outline-offset-2 outline-clear-normal "
+            : ""
+        }${
           currentId === tabId
             ? `w-7 h-7 border-2 border-clear-normal duration-150 ease-in-out
               transition hover:rounded-3xl bg-clear-hover hover:bg-clear-active
@@ -56,10 +66,15 @@ export function InputTab({
               transition hover:rounded-3xl bg-block hover:border-border-hover
               hover:bg-bg-tab-hover rounded-md px-2 py-1 inline-flex
               items-center justify-center active:bg-tab-active font-semibold`
-        }
+        }`}
         id={tabId.toString()}
-        onClick={() => {
-          setCurrentId(tabId);
+        onClick={(e) => {
+          const mods = { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey };
+          if (onSelect !== undefined && (selecting || mods.ctrl || mods.shift)) {
+            onSelect(tabId, mods);
+          } else {
+            setCurrentId(tabId);
+          }
         }}
         onPointerOver={showMain}
         onPointerOut={hideMain}
@@ -68,6 +83,10 @@ export function InputTab({
           {positionIdx + 1}
         </span>
       </button>
+      {selecting ? (
+        <></>
+      ) : (
+      <>
       {/* NOTE: temporarily hide this testcase's graph on the canvas */}
       <button
         className={`transition duration-150 absolute border-2 text-[10px] px-0
@@ -155,32 +174,15 @@ export function InputTab({
               }`}
             onPointerOver={() => setIsHoveredSide(true)}
             onPointerOut={() => setIsHoveredSide(false)}
-            onClick={() => {
-              setTabs((tabs) => {
-                const curIdx = tabs.indexOf(tabId);
-                setCurrentId(
-                  curIdx === 0 ? tabs[curIdx + 1] : tabs[curIdx - 1],
-                );
-                return [...tabs].filter((u) => u != tabId);
-              });
-              setTestCases((testCases) => {
-                const newTestCases = new Map(testCases);
-                newTestCases.delete(tabId);
-                return newTestCases;
-              });
-              setHiddenTabs((s) => {
-                if (!s.has(tabId)) return s;
-                const next = new Set(s);
-                next.delete(tabId);
-                return next;
-              });
-            }}
+            onClick={() => onDelete(tabId)}
           >
             𝖷
           </button>
         </>
       ) : (
         <></>
+      )}
+      </>
       )}
     </div>
   );

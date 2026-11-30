@@ -8,8 +8,18 @@ import { BuilderMode, BuilderModeSwitch } from "./BuilderModeSwitch";
 import { TransformPanel } from "./TransformPanel";
 import { toEdgeLines, toLabelLines } from "./graphTransforms";
 import { queueSnapshot, tabHandle } from "./tabHandles";
+import { TabSelectionBar } from "./TabSelectionBar";
+import {
+  afterDelete,
+  allHidden,
+  allSelected,
+  hideToggle,
+  invertSelected,
+  rangeSelected,
+  toggleSelected,
+} from "./tabSelection";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
   tabs: number[];
@@ -70,22 +80,90 @@ export function InputTabs({
     setInputs(newInputs);
   }, [testCases]);
 
-  // NOTE: the copy starts from everything the original's input holds
-  const duplicateTab = (id: number) => {
-    const snap = tabHandle(id)?.capture();
-    if (snap !== undefined) queueSnapshot(testCaseNumber + 1, snap);
-    createTestCase(
-      testCaseNumber,
-      setTestCaseNumber,
-      setTestCases,
-      setTabs,
-      setCurrentId,
-      undefined,
-      undefined,
-      // NOTE: the new tab must start in the format it is copied into, or its
-      // first parse would read the wrong boxes
-      snap?.format ?? "edges",
-    );
+  // NOTE: selecting several testcases (see tabSelection): a mode with its own
+  // bar; a plain click picks tabs instead of showing them while it is on
+  const [selecting, setSelecting] = useState<boolean>(false);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [anchor, setAnchor] = useState<number | undefined>(undefined);
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+    setAnchor(undefined);
+  };
+
+  // NOTE: a tab that is gone cannot stay selected
+  useEffect(() => {
+    setSelected((sel) => {
+      const kept = [...sel].filter((t) => tabs.includes(t));
+      return kept.length === sel.size ? sel : new Set(kept);
+    });
+    setAnchor((a) => (a !== undefined && tabs.includes(a) ? a : undefined));
+  }, [tabs]);
+
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        setSelecting(false);
+        setSelected(new Set());
+        setAnchor(undefined);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting]);
+
+  const onSelect = (id: number, mods: { ctrl: boolean; shift: boolean }) => {
+    setSelecting(true);
+    if (mods.shift) {
+      // NOTE: the range runs from the last tab picked (or the one shown)
+      const from = anchor ?? currentId;
+      setAnchor(from);
+      setSelected((sel) => rangeSelected(tabs, from, id, sel));
+    } else {
+      setAnchor(id);
+      setSelected((sel) => toggleSelected(sel, id));
+    }
+  };
+
+  // NOTE: one way to delete, for the ✕ of a tab and for the selection
+  const deleteTabs = (ids: Set<number>) => {
+    const left = afterDelete(tabs, currentId, ids);
+    if (left === undefined) return;
+    setCurrentId(left.current);
+    setTabs(left.tabs);
+    setTestCases((cases) => {
+      const next = new Map(cases);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
+    setHiddenTabs((hidden) => {
+      const next = new Set(hidden);
+      for (const id of ids) next.delete(id);
+      return next.size === hidden.size ? hidden : next;
+    });
+  };
+
+  // NOTE: each copy starts from everything the original's input holds; the
+  // i-th copy is tab testCaseNumber + i + 1 (createTestCase counts up)
+  const duplicateTabs = (ids: number[]) => {
+    ids.forEach((id, i) => {
+      const snap = tabHandle(id)?.capture();
+      if (snap !== undefined) queueSnapshot(testCaseNumber + i + 1, snap);
+      createTestCase(
+        testCaseNumber + i,
+        setTestCaseNumber,
+        setTestCases,
+        setTabs,
+        setCurrentId,
+        undefined,
+        undefined,
+        // NOTE: the new tab must start in the format it is copied into, or its
+        // first parse would read the wrong boxes
+        snap?.format ?? "edges",
+      );
+    });
   };
 
   return (
@@ -112,12 +190,14 @@ export function InputTabs({
                 positionIdx={idx}
                 currentId={currentId}
                 tabs={tabs}
-                setTabs={setTabs}
                 setCurrentId={setCurrentId}
-                setTestCases={setTestCases}
                 hidden={hiddenTabs.has(tab)}
                 setHiddenTabs={setHiddenTabs}
-                onDuplicate={duplicateTab}
+                onDuplicate={(id) => duplicateTabs([id])}
+                onDelete={(id) => deleteTabs(new Set([id]))}
+                selecting={selecting}
+                selected={selected.has(tab)}
+                onSelect={onSelect}
               />
             ))}
           </div>
@@ -182,7 +262,46 @@ export function InputTabs({
               {label}
             </button>
           ))}
+          {/* NOTE: only worth a button once there are several testcases */}
+          {tabs.length >= 3 ? (
+            <button
+              className={`ml-auto text-xs font-light ${
+                selecting ? "text-text" : "text-border-hover hover:text-text"
+              }`}
+              aria-pressed={selecting}
+              title="Select several testcases (or Ctrl-click, Shift-click)"
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+            >
+              Select
+            </button>
+          ) : (
+            <></>
+          )}
         </div>
+
+        {selecting ? (
+          <TabSelectionBar
+            count={selected.size}
+            total={tabs.length}
+            allHidden={allHidden(hiddenTabs, selected)}
+            onAll={() => setSelected(allSelected(tabs))}
+            onInvert={() => setSelected(invertSelected(tabs, selected))}
+            onToggleHidden={() =>
+              setHiddenTabs((hidden) => hideToggle(hidden, selected))
+            }
+            onDuplicate={() => {
+              duplicateTabs(tabs.filter((t) => selected.has(t)));
+              stopSelecting();
+            }}
+            onDelete={() => {
+              deleteTabs(selected);
+              stopSelecting();
+            }}
+            onDone={stopSelecting}
+          />
+        ) : (
+          <></>
+        )}
 
         {builderOpen && builderMode === "text" ? (
           <StructureBuilder
