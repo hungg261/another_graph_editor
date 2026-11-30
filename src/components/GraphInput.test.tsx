@@ -230,11 +230,26 @@ describe("GraphInput", () => {
       expect(g.edges).toHaveLength(2);
     });
 
-    it("does nothing when the parent array is empty", () => {
+    it("fills the parent array when only the child array has numbers", () => {
+      render(<Harness />);
+      fireEvent.click(chip("Parent-Child"));
+      fireEvent.change(childBox(), { target: { value: "2 3 1" } });
+      fireEvent.click(chip("1.."));
+      expect(parentBox().value).toBe("1 2 3");
+      expect(childBox().value).toBe("2 3 1");
+      // NOTE: i -> f_i, so the edges follow the pasted array
+      const g = testCases.get(0)!.graphParChild;
+      expect(g.adj.get(g.nodes.find((u) => u.endsWith("1"))!)).toEqual([
+        g.nodes.find((u) => u.endsWith("2")),
+      ]);
+    });
+
+    it("does nothing when both arrays are empty or untouched", () => {
       render(<Harness />);
       fireEvent.click(chip("Parent-Child"));
       const before = childBox().value;
       fireEvent.click(chip("2.."));
+      expect(parentBox().value).toBe("");
       expect(childBox().value).toBe(before);
     });
   });

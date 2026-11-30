@@ -58,6 +58,9 @@ interface Props {
   hidden?: boolean; // the Build panel stands in for this card
 }
 
+// NOTE: what the child array holds until the user types in it
+const DEFAULT_CHILD = "1 2 3 4 5 6 7 8 9";
+
 export function GraphInput({
   testCases,
   setTestCases,
@@ -656,20 +659,35 @@ export function GraphInput({
         ? "strings"
         : "edges";
 
-  // NOTE: fills the child array with start, start+1, ... (one per parent);
-  // a parent of -1 marks a root, so it becomes the child itself (a lone node)
-  const fillChild = (start: number) => {
+  // NOTE: fills start, start+1, ... into the array that is still empty: the
+  // child array when the parent array is filled (a tree p2..pn), otherwise
+  // the parent array when the child array holds numbers (a functional graph
+  // i -> f_i). The untouched default child text counts as empty. A parent of
+  // -1 marks a root, so it becomes the child itself (a lone node).
+  const fillArray = (start: number) => {
     const parentBox = boxOf("graphInputParent");
     const childBox = boxOf("graphInputChild");
     if (parentBox === null || childBox === null) return;
-    const parents = parentBox.value.split(/\s+/).filter((u) => u.length);
-    if (parents.length === 0) return;
-    recordInput();
-    const children = parents.map((_, i) => String(start + i));
-    parentBox.value = parents
-      .map((p, i) => (p === "-1" ? children[i] : p))
-      .join(" ");
-    childBox.value = children.join(" ");
+    const words = (s: string) => s.split(/\s+/).filter((u) => u.length);
+    const parents = words(parentBox.value);
+    const children =
+      childBox.value.trim() === DEFAULT_CHILD ? [] : words(childBox.value);
+    const seq = (k: number) =>
+      Array.from({ length: k }, (_, i) => String(start + i));
+
+    if (parents.length > 0) {
+      recordInput();
+      const filled = seq(parents.length);
+      parentBox.value = parents
+        .map((p, i) => (p === "-1" ? filled[i] : p))
+        .join(" ");
+      childBox.value = filled.join(" ");
+    } else if (children.length > 0) {
+      recordInput();
+      parentBox.value = seq(children.length).join(" ");
+    } else {
+      return;
+    }
     processGraphInput();
   };
 
@@ -1141,7 +1159,21 @@ export function GraphInput({
         )}
 
         <div className={isParChild ? "flex flex-col space-y-3" : "hidden"}>
-          {sectionTitle("Parent Array", true)}
+          <div className="flex items-center justify-between">
+            {sectionTitle("Parent Array", true)}
+            <div className="flex gap-1 text-xs">
+              {[0, 1, 2].map((s) => (
+                <button
+                  key={s}
+                  className={chip(false)}
+                  title={`Fill the empty array with ${s}, ${s + 1}, ${s + 2}, … (the child array if the parent array has numbers, otherwise the parent array)`}
+                  onClick={() => fillArray(s)}
+                >
+                  {s}..
+                </button>
+              ))}
+            </div>
+          </div>
           <textarea
             wrap="off"
             name="graphInputParent"
@@ -1151,27 +1183,13 @@ export function GraphInput({
             onKeyDown={handleTextAreaKeyDown}
             className={taClass(true)}
           ></textarea>
-          <div className="flex items-center justify-between">
-            {sectionTitle("Child Array", true)}
-            <div className="flex gap-1 text-xs">
-              {[0, 1, 2].map((s) => (
-                <button
-                  key={s}
-                  className={chip(false)}
-                  title={`Fill with ${s}, ${s + 1}, ${s + 2}, … (one per parent)`}
-                  onClick={() => fillChild(s)}
-                >
-                  {s}..
-                </button>
-              ))}
-            </div>
-          </div>
+          {sectionTitle("Child Array", true)}
           <textarea
             wrap="off"
             name="graphInputChild"
             id={"graphInputChild" + inputId}
             rows={1}
-            defaultValue={"1 2 3 4 5 6 7 8 9"}
+            defaultValue={DEFAULT_CHILD}
             onChange={processGraphInput}
             onKeyDown={handleTextAreaKeyDown}
             className={taClass(true)}
