@@ -9,7 +9,13 @@ import {
 } from "./shareState";
 import { layoutStrings } from "./stringLayout";
 import { BuildRequest } from "./StructureBuilder";
-import { InputSnapshot, registerTab, takeSnapshot } from "./tabHandles";
+import {
+  InputSnapshot,
+  SNAPSHOT_BOXES,
+  registerTab,
+  takeSnapshot,
+} from "./tabHandles";
+import { detectPaste } from "./smartPaste";
 import {
   DEFAULT_OPTIONS,
   StringBuild,
@@ -38,21 +44,6 @@ import {
   summarizeRandomizer,
   validateRandomizer,
 } from "./generator";
-
-// NOTE: every box that holds user input; Clear / Random / view switches
-// snapshot them so they can be undone
-const SNAPSHOT_BOXES = [
-  "graphInputEdges",
-  "graphInputParent",
-  "graphInputChild",
-  "graphInputEdgeLabels",
-  "graphInputNodeWeights",
-  "graphInputNodeLabelsEdges",
-  "graphInputNodeLabelsParChild",
-  "graphInputRootsEdges",
-  "graphInputRootsParChild",
-  "graphInputStrings",
-];
 
 interface Props {
   key: number;
@@ -238,6 +229,9 @@ export function GraphInput({
     const snap = captureInput();
     if (snap !== undefined) pushHistory(inputEntry(snap));
   };
+
+  const recordInputRef = useRef(recordInput);
+  recordInputRef.current = recordInput;
 
   const boxOf = (id: string) =>
     document.getElementById(id + inputId) as HTMLTextAreaElement | null;
@@ -521,6 +515,10 @@ export function GraphInput({
       registerTab(inputId, {
         capture: () => captureRef.current(),
         replace: (e, l) => replaceRef.current(e, l),
+        restore: (snap) => {
+          recordInputRef.current();
+          applyInputRef.current(snap);
+        },
       }),
     [inputId],
   );
@@ -630,6 +628,22 @@ export function GraphInput({
     if (e.key === "Escape") {
       e.currentTarget.blur();
     }
+  };
+
+  // NOTE: Smart paste: after a paste, look at the whole box and tell the
+  // suggestion corner what it holds (null clears an older suggestion). The
+  // input event of the paste itself comes first, and dismisses.
+  const handlePaste = () => {
+    if (edgesModeRef.current !== "list") return;
+    setTimeout(() => {
+      const box = boxOf("graphInputEdges");
+      if (box === null) return;
+      window.dispatchEvent(
+        new CustomEvent("smartpaste", {
+          detail: { id: inputId, suggestion: detectPaste(box.value) },
+        }),
+      );
+    }, 0);
   };
 
   const inputFormat = testCases.get(inputId)?.inputFormat;
@@ -1078,7 +1092,12 @@ export function GraphInput({
               ? `[n]\na11 a12 ...\na21 a22 ...\n('${empty.matrix}' = no edge)`
               : "u v [w]\n..."
           }
-          onChange={processGraphInput}
+          onChange={() => {
+            // NOTE: an edit means the suggestion made for the paste is stale
+            window.dispatchEvent(new Event("smartpastedismiss"));
+            processGraphInput();
+          }}
+          onPaste={handlePaste}
           onKeyDown={handleTextAreaKeyDown}
           rows={8}
           className={taClass(!isParChild && view !== "strings", !inputStatus)}
