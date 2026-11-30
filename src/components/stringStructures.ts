@@ -25,7 +25,10 @@ import {
   buildHuffman,
   buildPrufer,
   buildSegmentTree,
+  buildSplay,
+  buildTreap,
 } from "./treeStructures";
+import { buildTwoSat } from "./twoSat";
 
 export type StringKind =
   | "trie"
@@ -40,8 +43,11 @@ export type StringKind =
   | "cartesianTree"
   | "bst"
   | "avl"
+  | "treap"
+  | "splay"
   | "binaryHeap"
-  | "dsu";
+  | "dsu"
+  | "twoSat";
 
 export interface StringOptions {
   bits: number; // bitTrie: width of every number, 0 = just enough
@@ -69,7 +75,7 @@ export const DEFAULT_OPTIONS: StringOptions = {
 
 export interface KindInfo {
   id: StringKind;
-  group: "Strings" | "Numbers";
+  group: "Strings" | "Numbers" | "Logic";
   name: string;
   hint: string;
   example: string;
@@ -174,6 +180,22 @@ export const STRING_KINDS: KindInfo[] = [
     placeholder: "keys in insertion order, e.g.\n1 2 3 4 5",
   },
   {
+    id: "treap",
+    group: "Numbers",
+    name: "Treap",
+    hint: "key:priority pairs in insertion order. A BST on the keys and a max-heap on the priorities, so the shape does not depend on the order. A key alone gets a priority from its value. Labels are key|priority.",
+    example: "5:50 3:80 8:20 1:40 4:90 7:70 9:60",
+    placeholder: "key:priority, e.g.\n5:50 3:80 8:20",
+  },
+  {
+    id: "splay",
+    group: "Numbers",
+    name: "Splay tree",
+    hint: "Operations in order: a key inserts it, ?key looks it up. Every access rotates the node up to the root (zig, zig-zig, zig-zag).",
+    example: "5 3 8 1 4 7 9 ?1 ?8",
+    placeholder: "e.g.\n5 3 8 1 4 ?1",
+  },
+  {
     id: "binaryHeap",
     group: "Numbers",
     name: "Binary heap",
@@ -188,6 +210,14 @@ export const STRING_KINDS: KindInfo[] = [
     hint: "One union per line: a b. Elements are 0, 1, 2, …; arrows go from a root down to the elements hanging from it. n= is the size of a set.",
     example: "0 1\n2 3\n0 2\n4 5\n6 4\n3 6",
     placeholder: "one union per line\n0 1\n2 3",
+  },
+  {
+    id: "twoSat",
+    group: "Logic",
+    name: "2-SAT implication graph",
+    hint: "One clause per line, like x1 or !x2 (also ¬, ~, -2, ∨, |). The clause (a ∨ b) adds ¬a → b and ¬b → a; edge labels are clause numbers. If x and ¬x share a strongly connected component it is unsatisfiable (dashed red link); otherwise ✓ marks the true literals.",
+    example: "x1 or x2\n!x1 or x3\n!x2 or !x3\nx2 or x3",
+    placeholder: "one clause per line\nx1 or !x2\n!x1 or x3",
   },
 ];
 
@@ -227,7 +257,7 @@ export const MAX_TEXT = 700; // longest string of a suffix structure
 export interface AuxLink {
   from: number;
   to: number;
-  kind: "fail" | "dict" | "suffix";
+  kind: "fail" | "dict" | "suffix" | "conflict";
 }
 
 export interface StringBuild {
@@ -680,6 +710,22 @@ export function buildStrings(
       return fromRaw(buildBst(text, false));
     case "avl":
       return fromRaw(buildBst(text, true));
+    case "treap":
+      return fromRaw(buildTreap(text));
+    case "splay":
+      return fromRaw(buildSplay(text));
+    case "twoSat": {
+      const r = buildTwoSat(text);
+      const b = fromRaw(r);
+      // NOTE: an implication graph is not an ordered tree
+      delete b.ordered;
+      b.aux = r.conflicts.map(([from, to]) => ({
+        from,
+        to,
+        kind: "conflict" as const,
+      }));
+      return b;
+    }
     case "binaryHeap":
       return fromRaw(buildHeap(text, o.top));
     case "dsu":

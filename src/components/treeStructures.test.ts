@@ -355,3 +355,90 @@ describe("number structures in general", () => {
     expect(toEdgeText(buildStrings("binaryHeap", "1 2 3"))).toBe("0 1\n0 2");
   });
 });
+
+describe("Treap", () => {
+  const distinct = fc.uniqueArray(fc.integer({ min: -50, max: 50 }), { minLength: 1, maxLength: 25 });
+
+  it("is a BST on keys and a max-heap on priorities, whatever the order", () => {
+    fc.assert(
+      fc.property(
+        distinct,
+        fc.array(fc.integer({ min: 0, max: 20 }), { minLength: 25, maxLength: 25 }),
+        (a, pri) => {
+          const b = buildStrings("treap", a.map((k, i) => `${k}:${pri[i]}`).join(" "));
+          expectTree(b);
+          const key = (l: string) => Number(l.split("|")[0]);
+          expect(inorder(b, key)).toEqual([...a].sort((x, y) => x - y));
+          for (const [u, v] of b.edges) {
+            expect(Number(b.labels[v].split("|")[1])).toBeLessThanOrEqual(Number(b.labels[u].split("|")[1]));
+          }
+        },
+      ),
+    );
+  });
+
+  it("the shape does not depend on the insertion order (distinct priorities)", () => {
+    const a = buildStrings("treap", "5:50 3:80 8:20 1:40 4:90 7:70 9:60");
+    const c = buildStrings("treap", "9:60 7:70 4:90 1:40 8:20 3:80 5:50");
+    expect(a.labels[0]).toBe("4|90");
+    expect(c.labels[0]).toBe("4|90");
+    expect(toEdgeText(a)).toBe(toEdgeText(c));
+  });
+
+  it("gives bare keys a stable priority and rejects junk", () => {
+    const a = buildStrings("treap", "5 3 8");
+    const c = buildStrings("treap", "8 5 3");
+    expect(toEdgeText(a)).toBe(toEdgeText(c));
+    expect(a.warnings.join(" ")).toMatch(/without a priority/);
+    expect(buildStrings("treap", "5:x").error).toMatch(/not key/);
+    expect(buildStrings("treap", "5:1 5:2").warnings.join(" ")).toMatch(/1 repeated key ignored/);
+  });
+});
+
+describe("Splay tree", () => {
+  it("the last access ends at the root, in-order stays sorted", () => {
+    fc.assert(
+      fc.property(
+        distinct(),
+        fc.array(fc.integer({ min: -50, max: 50 }), { maxLength: 10 }),
+        (a, probes) => {
+          const text = [...a.map(String), ...probes.map((p) => `?${p}`)].join(" ");
+          const b = buildStrings("splay", text);
+          expectTree(b);
+          expect(inorder(b)).toEqual([...a].sort((x, y) => x - y));
+        },
+      ),
+    );
+  });
+
+  it("inserting splays the new key to the root", () => {
+    const b = buildStrings("splay", "1 2 3");
+    expect(b.labels[0]).toBe("3");
+    expect(inorder(b)).toEqual([1, 2, 3]);
+  });
+
+  it("zig-zig on a path: accessing the deepest node of 1-2-3", () => {
+    // NOTE: inserting 3, 2, 1 gives root 1 -> right 2 -> right 3 after splaying 1
+    // (each insert splays to the root); then ?3 does a zig-zig
+    const b = buildStrings("splay", "3 2 1 ?3");
+    expect(b.labels[0]).toBe("3");
+    expect(inorder(b)).toEqual([1, 2, 3]);
+    expect(b.warnings[0]).toMatch(/3, is now the root/);
+  });
+
+  it("a missing key splays its neighbour and says so", () => {
+    const b = buildStrings("splay", "5 3 8 ?6");
+    expect(["5", "8"]).toContain(b.labels[0]);
+    expect(b.warnings.join(" ")).toMatch(/\?6 is missing/);
+  });
+
+  it("limits and junk", () => {
+    expect(buildStrings("splay", "1 ?x").error).toMatch(/not a key/);
+    expect(buildStrings("splay", "").nodes).toBe(1);
+    expect(buildStrings("splay", Array.from({ length: 401 }, (_, i) => i).join(" ")).error).toMatch(/Too many/);
+  });
+});
+
+function distinct() {
+  return fc.uniqueArray(fc.integer({ min: -50, max: 50 }), { minLength: 1, maxLength: 25 });
+}

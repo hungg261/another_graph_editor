@@ -1249,7 +1249,8 @@ export function updateGraph(testCases: TestCases) {
           u: a.u,
           v: a.v,
           label: "", // NOTE: the colour tells the kind; the panel has a key
-          highlight: a.kind === "dict" ? "alert" : "accent",
+          highlight:
+            a.kind === "dict" || a.kind === "conflict" ? "alert" : "accent",
           faint: true,
         });
       }

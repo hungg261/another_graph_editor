@@ -145,6 +145,9 @@ export function StructureBuilder({
     build.aux.some((a) => a.kind === "fail") ? "blue = failure link" : "",
     build.aux.some((a) => a.kind === "dict") ? "red = dictionary link" : "",
     build.aux.some((a) => a.kind === "suffix") ? "blue = suffix link" : "",
+    build.aux.some((a) => a.kind === "conflict")
+      ? "red = x and ¬x conflict"
+      : "",
   ].filter((t) => t !== "");
 
   return (
@@ -193,7 +196,7 @@ export function StructureBuilder({
             border-border rounded-md px-1 py-0.5 focus:outline-none
             focus:border-border-active"
         >
-          {(["Strings", "Numbers"] as KindInfo["group"][]).map((g) => (
+          {(["Strings", "Numbers", "Logic"] as KindInfo["group"][]).map((g) => (
             <optgroup key={g} label={g}>
               {STRING_KINDS.filter((k) => k.group === g).map((k) => (
                 <option key={k.id} value={k.id}>

@@ -316,6 +316,169 @@ export function buildBst(text: string, balance: boolean): Raw {
   return numbered(make(root!), warnings);
 }
 
+/* <<- Treap: a BST on the keys, a max-heap on the priorities ->> */
+
+interface PNode {
+  key: number;
+  pri: number;
+  left?: PNode;
+  right?: PNode;
+}
+
+// NOTE: a priority from the key alone, so the picture does not depend on the
+// order the keys are typed in
+const autoPriority = (key: number) =>
+  (Math.imul(key | 0, 2654435761) >>> 0) % 100;
+
+function insertTreap(node: PNode | undefined, add: PNode): PNode {
+  if (node === undefined) return add;
+  if (add.key < node.key) {
+    node.left = insertTreap(node.left, add);
+    if (node.left.pri > node.pri) {
+      const x = node.left;
+      node.left = x.right;
+      x.right = node;
+      return x;
+    }
+  } else {
+    node.right = insertTreap(node.right, add);
+    if (node.right.pri > node.pri) {
+      const y = node.right;
+      node.right = y.left;
+      y.left = node;
+      return y;
+    }
+  }
+  return node;
+}
+
+export function buildTreap(text: string): Raw {
+  const tokens = text.split(/[\s,]+/).filter((t) => t.length > 0);
+  if (tokens.length === 0) return none("Enter key:priority pairs, e.g. 5:50 3:80 8:20 (a key alone gets a priority from its value).");
+  if (tokens.length > MAX_ITEMS) return fail(`Too many keys (${tokens.length}, the limit is ${MAX_ITEMS}).`);
+  const seen = new Set<number>();
+  let root: PNode | undefined;
+  let repeated = 0;
+  let automatic = 0;
+  for (const t of tokens) {
+    const m = /^(-?\d+)(?::(-?\d+))?$/.exec(t);
+    if (m === null) return fail(`"${t}" is not key or key:priority (integers).`);
+    const key = Number(m[1]);
+    if (seen.has(key)) {
+      repeated++;
+      continue;
+    }
+    seen.add(key);
+    if (m[2] === undefined) automatic++;
+    root = insertTreap(root, { key, pri: m[2] === undefined ? autoPriority(key) : Number(m[2]) });
+  }
+  const warnings = ["Labels are key|priority: a BST on the keys, a max-heap on the priorities."];
+  if (automatic > 0) warnings.push(`${automatic} key${automatic === 1 ? "" : "s"} without a priority got one from its value.`);
+  if (repeated > 0) warnings.push(`${repeated} repeated key${repeated === 1 ? "" : "s"} ignored.`);
+  const make = (n: PNode): TNode => ({
+    label: `${n.key}|${n.pri}`,
+    kids: [
+      ...(n.left ? [{ to: make(n.left), via: "L" }] : []),
+      ...(n.right ? [{ to: make(n.right), via: "R" }] : []),
+    ],
+  });
+  return numbered(make(root!), warnings);
+}
+
+/* <<- Splay tree: every access rotates the node up to the root ->> */
+
+interface SNode {
+  key: number;
+  left?: SNode;
+  right?: SNode;
+  parent?: SNode;
+}
+
+// NOTE: one rotation that lifts x above its parent
+function liftSplay(x: SNode): void {
+  const p = x.parent!;
+  const g = p.parent;
+  if (p.left === x) {
+    p.left = x.right;
+    if (x.right) x.right.parent = p;
+    x.right = p;
+  } else {
+    p.right = x.left;
+    if (x.left) x.left.parent = p;
+    x.left = p;
+  }
+  p.parent = x;
+  x.parent = g;
+  if (g) {
+    if (g.left === p) g.left = x;
+    else g.right = x;
+  }
+}
+
+// NOTE: bottom-up splaying: zig-zig, zig-zag, and a final zig
+function splayUp(x: SNode): void {
+  while (x.parent) {
+    const p = x.parent;
+    const g = p.parent;
+    if (!g) liftSplay(x);
+    else if ((g.left === p) === (p.left === x)) {
+      liftSplay(p);
+      liftSplay(x);
+    } else {
+      liftSplay(x);
+      liftSplay(x);
+    }
+  }
+}
+
+export function buildSplay(text: string): Raw {
+  const tokens = text.split(/[\s,]+/).filter((t) => t.length > 0);
+  if (tokens.length === 0) return none("Enter operations in order: a key inserts it, ?key looks it up. Either way the node is splayed to the root.");
+  if (tokens.length > MAX_ITEMS) return fail(`Too many operations (${tokens.length}, the limit is ${MAX_ITEMS}).`);
+  let root: SNode | undefined;
+  const notes: string[] = [];
+  let last = "";
+  for (const t of tokens) {
+    const m = /^(\?)?(-?\d+)$/.exec(t);
+    if (m === null) return fail(`"${t}" is not a key or ?key (integers).`);
+    const find = m[1] === "?";
+    const key = Number(m[2]);
+    // NOTE: walk down to the key, or to the last node on its way
+    let at = root;
+    let prev: SNode | undefined;
+    while (at !== undefined && at.key !== key) {
+      prev = at;
+      at = key < at.key ? at.left : at.right;
+    }
+    let target: SNode | undefined;
+    if (at !== undefined) target = at;
+    else if (find) {
+      target = prev;
+      if (target !== undefined) notes.push(`?${key} is missing; ${target.key} was splayed instead.`);
+    } else {
+      target = { key, parent: prev };
+      if (prev === undefined) root = target;
+      else if (key < prev.key) prev.left = target;
+      else prev.right = target;
+    }
+    if (target !== undefined) {
+      splayUp(target);
+      root = target;
+      last = String(target.key);
+    }
+  }
+  if (root === undefined) return none("Nothing to show: only lookups of missing keys.");
+  const make = (n: SNode): TNode => ({
+    label: String(n.key),
+    kids: [
+      ...(n.left ? [{ to: make(n.left), via: "L" }] : []),
+      ...(n.right ? [{ to: make(n.right), via: "R" }] : []),
+    ],
+  });
+  const warnings = [`The last access, ${last}, is now the root.`, ...notes.slice(0, 3)];
+  return numbered(make(root), warnings);
+}
+
 /* <<- Binary heap: the array is the node numbering ->> */
 
 export function buildHeap(text: string, top: TreeOptions["top"]): Raw {

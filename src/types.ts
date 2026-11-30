@@ -18,7 +18,7 @@ export interface Graph {
     width: number;
     height: number;
   };
-  auxLinks?: { u: string; v: string; kind: "fail" | "dict" | "suffix" }[];
+  auxLinks?: { u: string; v: string; kind: "fail" | "dict" | "suffix" | "conflict" }[];
 }
 
 export interface TestCase {

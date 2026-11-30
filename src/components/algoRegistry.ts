@@ -384,7 +384,11 @@ export const ALGOS: AlgoEntry[] = [
         info.matchingWeight === undefined
           ? ""
           : ` w=${formatNumber(info.matchingWeight)}`;
-      return suffix(base, `|M|=${info.matching}${w}`);
+      const note =
+        info.matchingNote === undefined
+          ? ""
+          : ` · size only: ${info.matchingNote.replace("weighted matching ", "")}`;
+      return suffix(base, `|M|=${info.matching}${w}`) + note;
     },
     info: () => "matching",
     keywords: [
