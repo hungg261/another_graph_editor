@@ -656,6 +656,23 @@ export function GraphInput({
         ? "strings"
         : "edges";
 
+  // NOTE: fills the child array with start, start+1, ... (one per parent);
+  // a parent of -1 marks a root, so it becomes the child itself (a lone node)
+  const fillChild = (start: number) => {
+    const parentBox = boxOf("graphInputParent");
+    const childBox = boxOf("graphInputChild");
+    if (parentBox === null || childBox === null) return;
+    const parents = parentBox.value.split(/\s+/).filter((u) => u.length);
+    if (parents.length === 0) return;
+    recordInput();
+    const children = parents.map((_, i) => String(start + i));
+    parentBox.value = parents
+      .map((p, i) => (p === "-1" ? children[i] : p))
+      .join(" ");
+    childBox.value = children.join(" ");
+    processGraphInput();
+  };
+
   const setFormat = (format: "edges" | "parentChild") => {
     setTestCases((testCases) => {
       const newTestCases = new Map(testCases);
@@ -1134,7 +1151,21 @@ export function GraphInput({
             onKeyDown={handleTextAreaKeyDown}
             className={taClass(true)}
           ></textarea>
-          {sectionTitle("Child Array", true)}
+          <div className="flex items-center justify-between">
+            {sectionTitle("Child Array", true)}
+            <div className="flex gap-1 text-xs">
+              {[0, 1, 2].map((s) => (
+                <button
+                  key={s}
+                  className={chip(false)}
+                  title={`Fill with ${s}, ${s + 1}, ${s + 2}, … (one per parent)`}
+                  onClick={() => fillChild(s)}
+                >
+                  {s}..
+                </button>
+              ))}
+            </div>
+          </div>
           <textarea
             wrap="off"
             name="graphInputChild"

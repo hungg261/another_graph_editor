@@ -210,7 +210,10 @@ a sparse graph with a hundred nodes is already that big).
 > [!IMPORTANT]
 > If a problem's input starts with `n m` (as on [Codeforces](https://codeforces.com/)),
 > **omit** that line when pasting edges. A matrix may keep its leading `n`.
-> For parent arrays, make sure `p` lines up with `c`.
+> For parent arrays, make sure `p` lines up with `c`. The `0..`, `1..` and `2..`
+> buttons next to **Child Array** fill `c` from the length of `p` (`2..` for a
+> tree given as `p₂ … pₙ`, `1..` / `0..` for a functional graph); a `-1` in `p`
+> marks a root.
 
 The **Init** button opens 10 built-in sample presets (with 0- / 1-indexed
 switching and a live preview, including multi-testcase and node-weight
